@@ -108,7 +108,8 @@ const CheckIn = () => {
     }
     initialize();
     return () => {
-      videoRef.current?.srcObject?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
+      const stream = videoRef.current?.srcObject as MediaStream | null;
+      stream?.getTracks().forEach(t => t.stop());
     };
   }, []);
 
