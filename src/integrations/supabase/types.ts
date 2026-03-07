@@ -14,10 +14,147 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      event_settings: {
+        Row: {
+          check_in_open: boolean | null
+          event_date: string | null
+          event_name: string | null
+          face_threshold: number | null
+          id: string
+        }
+        Insert: {
+          check_in_open?: boolean | null
+          event_date?: string | null
+          event_name?: string | null
+          face_threshold?: number | null
+          id?: string
+        }
+        Update: {
+          check_in_open?: boolean | null
+          event_date?: string | null
+          event_name?: string | null
+          face_threshold?: number | null
+          id?: string
+        }
+        Relationships: []
+      }
+      participants: {
+        Row: {
+          checked_in_at: string | null
+          college: string | null
+          created_at: string | null
+          email: string | null
+          face_descriptor: Json | null
+          id: string
+          is_present: boolean | null
+          is_team_leader: boolean | null
+          name: string
+          phone: string | null
+          photo_url: string | null
+          registration_id: string
+          team_id: string | null
+          team_member_number: number
+          team_name: string
+        }
+        Insert: {
+          checked_in_at?: string | null
+          college?: string | null
+          created_at?: string | null
+          email?: string | null
+          face_descriptor?: Json | null
+          id?: string
+          is_present?: boolean | null
+          is_team_leader?: boolean | null
+          name: string
+          phone?: string | null
+          photo_url?: string | null
+          registration_id: string
+          team_id?: string | null
+          team_member_number: number
+          team_name: string
+        }
+        Update: {
+          checked_in_at?: string | null
+          college?: string | null
+          created_at?: string | null
+          email?: string | null
+          face_descriptor?: Json | null
+          id?: string
+          is_present?: boolean | null
+          is_team_leader?: boolean | null
+          name?: string
+          phone?: string | null
+          photo_url?: string | null
+          registration_id?: string
+          team_id?: string | null
+          team_member_number?: number
+          team_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participants_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "team_attendance_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          college: string | null
+          fully_checked_in: boolean | null
+          id: string
+          payment_screenshot_url: string | null
+          payment_verified: boolean | null
+          registered_at: string | null
+          team_name: string
+        }
+        Insert: {
+          college?: string | null
+          fully_checked_in?: boolean | null
+          id?: string
+          payment_screenshot_url?: string | null
+          payment_verified?: boolean | null
+          registered_at?: string | null
+          team_name: string
+        }
+        Update: {
+          college?: string | null
+          fully_checked_in?: boolean | null
+          id?: string
+          payment_screenshot_url?: string | null
+          payment_verified?: boolean | null
+          registered_at?: string | null
+          team_name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      team_attendance_summary: {
+        Row: {
+          checked_in_count: number | null
+          college: string | null
+          first_checkin: string | null
+          fully_checked_in: boolean | null
+          id: string | null
+          last_checkin: string | null
+          payment_screenshot_url: string | null
+          payment_verified: boolean | null
+          pending_count: number | null
+          team_name: string | null
+          total_members: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never
