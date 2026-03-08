@@ -1,0 +1,1 @@
+UPDATE event_settings SET event_date = '2026-03-28' WHERE id = '4d379a1e-3819-40f0-a6c1-4dd1a1a3f0d3'
