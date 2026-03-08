@@ -26,8 +26,8 @@ const Arrivals = () => {
   useEffect(() => {
     async function fetchStats() {
       const [{ count: total }, { count: present }, { data: teams }] = await Promise.all([
-        supabase.from('participants').select('*', { count: 'exact', head: true }),
-        supabase.from('participants').select('*', { count: 'exact', head: true }).eq('is_present', true),
+        supabase.from('public_participants').select('*', { count: 'exact', head: true }),
+        supabase.from('public_participants').select('*', { count: 'exact', head: true }).eq('is_present', true),
         supabase.from('team_attendance_summary').select('fully_checked_in'),
       ]);
       setTotalCount(total || 0);
@@ -37,7 +37,7 @@ const Arrivals = () => {
 
     async function fetchArrivals() {
       const { data } = await supabase
-        .from('participants')
+        .from('public_participants')
         .select('id, name, photo_url, team_name, college, is_team_leader, team_member_number, checked_in_at, registration_id')
         .eq('is_present', true)
         .order('checked_in_at', { ascending: false })
@@ -46,7 +46,7 @@ const Arrivals = () => {
       if (data && data.length > 0) {
         const enriched = await Promise.all(data.map(async (p: any) => {
           const { data: teamData } = await supabase
-            .from('participants')
+            .from('public_participants')
             .select('is_present')
             .eq('team_name', p.team_name);
           const total = teamData?.length || 0;
