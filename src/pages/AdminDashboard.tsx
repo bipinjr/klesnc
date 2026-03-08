@@ -8,6 +8,7 @@ interface Participant {
 }
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState({ total: 0, checkedIn: 0, pending: 0, rate: 0, totalTeams: 0, teamsFullyDone: 0, teamsPartial: 0, paymentVerified: 0 });
   const [recentCheckins, setRecentCheckins] = useState<Participant[]>([]);
 
