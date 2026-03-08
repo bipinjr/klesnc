@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Search, Download, Trash2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { resolvePhotoUrls } from '@/lib/storage';
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
   AlertDialogDescription, AlertDialogFooter, AlertDialogCancel
