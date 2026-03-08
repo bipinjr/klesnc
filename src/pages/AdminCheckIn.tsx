@@ -222,7 +222,7 @@ const AdminCheckIn = () => {
         scanIntervalRef.current = null;
       }
     };
-  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus]);
+  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus, scanMode]);
 
   // Visibility change — pause/resume scanning
   useEffect(() => {
