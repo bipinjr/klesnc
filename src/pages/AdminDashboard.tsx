@@ -67,6 +67,20 @@ const AdminDashboard = () => {
     <div style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
       <h1 className="text-2xl font-display font-bold text-foreground mb-6">Dashboard Overview</h1>
 
+      {/* Kiosk Launch Card */}
+      <div className="glass rounded-2xl p-6 mb-7 flex items-center justify-between" style={{ borderColor: 'rgba(124,58,237,0.4)', background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(168,85,247,0.08))', boxShadow: '0 0 40px rgba(124,58,237,0.1)' }}>
+        <div>
+          <h3 className="text-foreground text-lg font-display font-bold mb-1">📷 Face Check-In Kiosk</h3>
+          <p className="text-sm text-muted-foreground">Launch the full-screen face authentication attendance kiosk</p>
+        </div>
+        <button
+          onClick={() => navigate('/admin/checkin')}
+          className="px-7 py-3.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all duration-200 whitespace-nowrap"
+        >
+          🚀 Launch Kiosk
+        </button>
+      </div>
+
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {statCards.map((s, i) => (
