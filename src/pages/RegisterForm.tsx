@@ -207,7 +207,7 @@ const RegisterForm = () => {
       console.warn('Face models failed:', e);
     }
 
-    navigate(`/register/success?team=${team.id}&suffix=${suffix}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants!.length}`);
+    navigate(`/register/success?team=${team.id}&prefix=KLEHACK&startNum=${nextNum}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants!.length}`);
   };
 
   const stepLabels = ['Team Details', 'Member Details', 'Payment', 'Confirmation'];
