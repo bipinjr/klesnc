@@ -25,6 +25,9 @@ const AdminCheckIn = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
   const [cameraError, setCameraError] = useState(false);
   const [loadingModels, setLoadingModels] = useState(false);
