@@ -50,6 +50,22 @@ const AdminTeams = () => {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const [activeBattleCard, setActiveBattleCard] = useState<TeamSummary | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteTeam = async (teamName: string) => {
+    setDeleting(true);
+    try {
+      await supabase.from('participants').delete().eq('team_name', teamName);
+      await supabase.from('teams').delete().eq('team_name', teamName);
+      setTeams(prev => prev.filter(t => t.team_name !== teamName));
+      toast.success(`Team "${teamName}" deleted`);
+    } catch {
+      toast.error('Failed to delete team');
+    }
+    setDeleting(false);
+    setDeleteTarget(null);
+  };
 
   useEffect(() => {
     const fetch = async () => {
