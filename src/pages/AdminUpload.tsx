@@ -4,6 +4,32 @@ import { toast } from 'sonner';
 import Papa from 'papaparse';
 import * as faceapi from '@vladmandic/face-api';
 
+async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img1 = new Image();
+    img1.crossOrigin = 'anonymous';
+    img1.onload = () => resolve(img1);
+    img1.onerror = () => {
+      fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`)
+        .then(res => res.blob())
+        .then(blob => {
+          const blobUrl = URL.createObjectURL(blob);
+          const img2 = new Image();
+          img2.onload = () => { resolve(img2); URL.revokeObjectURL(blobUrl); };
+          img2.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('CORS proxy load failed')); };
+          img2.src = blobUrl;
+        })
+        .catch(() => {
+          const img3 = new Image();
+          img3.onload = () => resolve(img3);
+          img3.onerror = () => reject(new Error('All image load methods failed'));
+          img3.src = url + '?t=' + Date.now();
+        });
+    };
+    img1.src = url;
+  });
+}
+
 function convertDriveLink(url: string) {
   if (!url) return null;
   const f = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
@@ -33,7 +59,7 @@ const AdminUpload = () => {
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState({ current: 0, total: 0, inserted: 0, skipped: 0 });
   const [processingFaces, setProcessingFaces] = useState(false);
-  const [faceProgress, setFaceProgress] = useState({ current: 0, total: 0, processed: 0, noFace: 0, failed: 0, currentName: '' });
+  const [faceProgress, setFaceProgress] = useState({ current: 0, total: 0, processed: 0, noFace: 0, failed: 0, currentName: '', failDetails: [] as string[] });
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Manual form state
@@ -175,9 +201,7 @@ const AdminUpload = () => {
       for (let i = 0; i < 4; i++) {
         if (photoUrls[i]) {
           try {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = rej; img.src = photoUrls[i]!; });
+            const img = await loadImageForFaceApi(photoUrls[i]!);
             const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
             if (det) {
               await supabase.from('participants')
@@ -219,26 +243,31 @@ const AdminUpload = () => {
     }
 
     let processed = 0, noFace = 0, failed = 0;
+    const failDetails: string[] = [];
 
     for (let i = 0; i < unprocessed.length; i++) {
       const p = unprocessed[i];
-      setFaceProgress({ current: i + 1, total: unprocessed.length, processed, noFace, failed, currentName: `${p.name} (${p.team_name})` });
+      setFaceProgress({ current: i + 1, total: unprocessed.length, processed, noFace, failed, currentName: `${p.name} (${p.team_name})`, failDetails });
       try {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = rej; img.src = p.photo_url!; });
+        const img = await loadImageForFaceApi(p.photo_url!);
         const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
         if (det) {
           await supabase.from('participants')
             .update({ face_descriptor: Array.from(det.descriptor) as any })
             .eq('id', p.id);
           processed++;
-        } else noFace++;
-      } catch { failed++; }
+        } else {
+          noFace++;
+          failDetails.push(`⚠️ ${p.name} — No face detected in image`);
+        }
+      } catch (e: any) {
+        failed++;
+        failDetails.push(`❌ ${p.name} — ${e.message || 'Image load error'}`);
+      }
       await new Promise(r => setTimeout(r, 50));
     }
 
-    setFaceProgress({ current: unprocessed.length, total: unprocessed.length, processed, noFace, failed, currentName: '' });
+    setFaceProgress({ current: unprocessed.length, total: unprocessed.length, processed, noFace, failed, currentName: '', failDetails });
     toast.success(`Faces processed: ✅ ${processed}, ⚠️ ${noFace} no face, ❌ ${failed} failed`);
     setProcessingFaces(false);
   }, []);
@@ -271,6 +300,13 @@ const AdminUpload = () => {
               <div className="text-destructive">❌ Failed: {faceProgress.failed}</div>
             </div>
             {faceProgress.currentName && <div className="mt-3 text-xs text-muted-foreground">Now: {faceProgress.currentName}</div>}
+            {faceProgress.failDetails && faceProgress.failDetails.length > 0 && (
+              <div className="mt-3 max-h-32 overflow-y-auto rounded-lg bg-muted/30 p-2 space-y-1">
+                {faceProgress.failDetails.slice(-10).map((d, i) => (
+                  <div key={i} className="text-xs text-muted-foreground">{d}</div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
