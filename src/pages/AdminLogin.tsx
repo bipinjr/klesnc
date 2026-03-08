@@ -15,15 +15,31 @@ const AdminLogin = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
+      setLoading(false);
       setShake(true);
       setTimeout(() => setShake(false), 500);
       toast.error('Invalid credentials');
-    } else {
-      navigate('/admin/dashboard');
+      return;
     }
+    // Check admin role
+    const { data: role } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', data.user.id)
+      .eq('role', 'admin')
+      .maybeSingle();
+    if (!role) {
+      await supabase.auth.signOut();
+      setLoading(false);
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
+      toast.error('You do not have admin access');
+      return;
+    }
+    setLoading(false);
+    navigate('/admin/dashboard');
   };
 
   return (
