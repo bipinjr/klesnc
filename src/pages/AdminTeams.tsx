@@ -153,6 +153,7 @@ const AdminTeams = () => {
               <th className="text-left px-5 py-3">Payment</th>
               <th className="text-left px-5 py-3">Status</th>
               <th className="text-left px-5 py-3">Card</th>
+              <th className="text-left px-5 py-3">Actions</th>
             </tr>
           </thead>
           <tbody>
