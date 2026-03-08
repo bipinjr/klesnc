@@ -40,6 +40,7 @@ const CheckIn = () => {
   const [teamTotal, setTeamTotal] = useState(0);
   const [teamPaymentVerified, setTeamPaymentVerified] = useState(false);
   const [checkedInCount, setCheckedInCount] = useState(0);
+  const [checkInClosed, setCheckInClosed] = useState(false);
 
   // Initialize
   useEffect(() => {
