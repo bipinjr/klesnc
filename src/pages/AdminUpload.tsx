@@ -59,7 +59,7 @@ const AdminUpload = () => {
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState({ current: 0, total: 0, inserted: 0, skipped: 0 });
   const [processingFaces, setProcessingFaces] = useState(false);
-  const [faceProgress, setFaceProgress] = useState({ current: 0, total: 0, processed: 0, noFace: 0, failed: 0, currentName: '' });
+  const [faceProgress, setFaceProgress] = useState({ current: 0, total: 0, processed: 0, noFace: 0, failed: 0, currentName: '', failDetails: [] as string[] });
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Manual form state
