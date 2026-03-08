@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
 import { resolvePhotoUrls } from '@/lib/storage';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface TeamSummary {
   team_name: string; college: string; payment_verified: boolean; payment_screenshot_url: string;
