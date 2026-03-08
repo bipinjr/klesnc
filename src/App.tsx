@@ -38,6 +38,7 @@ const App = () => (
         }}
       />
       <BrowserRouter>
+        <HomeButton />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/register" element={<RegisterLanding />} />
