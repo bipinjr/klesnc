@@ -300,6 +300,13 @@ const AdminUpload = () => {
               <div className="text-destructive">❌ Failed: {faceProgress.failed}</div>
             </div>
             {faceProgress.currentName && <div className="mt-3 text-xs text-muted-foreground">Now: {faceProgress.currentName}</div>}
+            {faceProgress.failDetails && faceProgress.failDetails.length > 0 && (
+              <div className="mt-3 max-h-32 overflow-y-auto rounded-lg bg-muted/30 p-2 space-y-1">
+                {faceProgress.failDetails.slice(-10).map((d, i) => (
+                  <div key={i} className="text-xs text-muted-foreground">{d}</div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
