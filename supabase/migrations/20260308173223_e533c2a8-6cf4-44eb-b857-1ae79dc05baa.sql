@@ -1,0 +1,1 @@
+UPDATE participants SET photo_url = 'https://randomuser.me/api/portraits/men/' || (team_member_number + (abs(hashtext(team_name)) % 50)) || '.jpg' WHERE photo_url LIKE '%pravatar%';
