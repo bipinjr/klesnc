@@ -172,6 +172,66 @@ export type Database = {
       }
     }
     Views: {
+      public_participants: {
+        Row: {
+          checked_in_at: string | null
+          college: string | null
+          created_at: string | null
+          id: string | null
+          is_present: boolean | null
+          is_team_leader: boolean | null
+          name: string | null
+          photo_url: string | null
+          registration_id: string | null
+          team_id: string | null
+          team_member_number: number | null
+          team_name: string | null
+        }
+        Insert: {
+          checked_in_at?: string | null
+          college?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_present?: boolean | null
+          is_team_leader?: boolean | null
+          name?: string | null
+          photo_url?: string | null
+          registration_id?: string | null
+          team_id?: string | null
+          team_member_number?: number | null
+          team_name?: string | null
+        }
+        Update: {
+          checked_in_at?: string | null
+          college?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_present?: boolean | null
+          is_team_leader?: boolean | null
+          name?: string | null
+          photo_url?: string | null
+          registration_id?: string | null
+          team_id?: string | null
+          team_member_number?: number | null
+          team_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participants_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "team_attendance_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_attendance_summary: {
         Row: {
           checked_in_count: number | null
