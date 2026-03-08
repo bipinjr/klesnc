@@ -397,7 +397,7 @@ const CheckIn = () => {
             <div className="text-5xl mb-3">🔄</div>
             <h2 className="text-2xl font-display font-bold text-foreground mb-2">Already Checked In</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              {matchedParticipant.name} — checked in at {matchedParticipant.checked_in_at ? new Date(matchedParticipant.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+              {matchedParticipant.name} — checked in at {matchedParticipant.checked_in_at ? new Date(matchedParticipant.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}
             </p>
             <div className="bg-muted/20 rounded-xl p-3 mb-4 text-left">
               <p className="text-sm font-medium text-foreground mb-2">Team: {matchedParticipant.team_name}</p>

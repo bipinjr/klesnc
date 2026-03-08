@@ -118,7 +118,7 @@ const AdminTeams = () => {
                                 <div className="text-xs text-muted-foreground">{m.college} · {m.registration_id}</div>
                               </div>
                               <span className={`text-xs px-2 py-1 rounded-full ${m.is_present ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'}`}>
-                                {m.is_present ? `✅ ${new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '⏳ Pending'}
+                                {m.is_present ? `✅ ${new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}` : '⏳ Pending'}
                               </span>
                             </div>
                           ))}
