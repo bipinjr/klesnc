@@ -65,17 +65,20 @@ const Arrivals = () => {
     const channel = supabase
       .channel('arrivals-feed')
       .on('postgres_changes', {
-        event: 'UPDATE',
+        event: '*',
         schema: 'public',
         table: 'participants',
-      }, (payload: any) => {
-        if (payload.new.is_present && !payload.old.is_present) {
-          // Refetch everything for simplicity
-          fetchArrivals();
-          fetchStats();
-        }
+      }, () => {
+        fetchArrivals();
+        fetchStats();
       })
       .subscribe();
+
+    // Polling fallback every 5 seconds
+    const pollInterval = setInterval(() => {
+      fetchArrivals();
+      fetchStats();
+    }, 5000);
 
     // Live clock
     const clockInterval = setInterval(() => {
@@ -92,6 +95,7 @@ const Arrivals = () => {
     return () => {
       supabase.removeChannel(channel);
       clearInterval(clockInterval);
+      clearInterval(pollInterval);
     };
   }, []);
 
