@@ -5,8 +5,8 @@ const HomeButton = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Don't show on home page itself
-  if (location.pathname === '/') return null;
+  // Don't show on home page or check-in camera page
+  if (location.pathname === '/' || location.pathname === '/checkin') return null;
 
   return (
     <button
