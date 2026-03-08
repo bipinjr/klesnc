@@ -602,7 +602,7 @@ const AdminCheckIn = () => {
                       <span>{m.is_present ? '✅' : '⏳'}</span>
                       <span className="text-foreground">{m.is_team_leader && '👑 '}{m.name}{m.id === matchedParticipant.id && <span className="text-xs text-primary ml-1">(you)</span>}</span>
                     </div>
-                    <span className="text-xs text-muted-foreground">{m.is_present ? new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Pending'}</span>
+                    <span className="text-xs text-muted-foreground">{m.is_present ? new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Pending'}</span>
                   </div>
                 ))}
                 <div className="flex items-center justify-between text-sm border-t border-border/50 pt-2 mt-2">
