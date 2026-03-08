@@ -93,7 +93,6 @@ const AdminLayout = () => {
           <Outlet />
         </div>
       </main>
-      </main>
     </div>
   );
 };
