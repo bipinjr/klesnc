@@ -201,9 +201,7 @@ const AdminUpload = () => {
       for (let i = 0; i < 4; i++) {
         if (photoUrls[i]) {
           try {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = rej; img.src = photoUrls[i]!; });
+            const img = await loadImageForFaceApi(photoUrls[i]!);
             const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
             if (det) {
               await supabase.from('participants')
