@@ -169,7 +169,7 @@ const AdminCheckIn = () => {
 
   // Scan loop
   useEffect(() => {
-    if (!readyToScan || !faceMatcher) return;
+    if (!readyToScan || !faceMatcher || scanMode !== 'face') return;
 
     scanIntervalRef.current = setInterval(async () => {
       if (kioskState !== 'scanning' || !videoRef.current) return;
