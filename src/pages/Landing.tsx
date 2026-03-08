@@ -40,18 +40,26 @@ const Landing = () => {
           Smart Attendance Powered by Face Recognition Technology
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12" style={{ animation: 'fadeSlideIn 0.8s ease-out' }}>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6" style={{ animation: 'fadeSlideIn 0.8s ease-out' }}>
           <button
-            onClick={() => navigate('/admin/login')}
+            onClick={() => navigate('/register')}
             className="px-8 py-3.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all duration-200 text-base"
           >
-            Admin Login
+            🚀 Register Your Team
           </button>
           <button
             onClick={() => navigate('/checkin')}
             className="px-8 py-3.5 rounded-xl font-semibold border border-primary text-primary hover:bg-primary/10 btn-glow transition-all duration-200 text-base"
           >
             Participant Check-In
+          </button>
+        </div>
+        <div className="flex justify-center gap-4 mb-12" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
+          <button onClick={() => navigate('/admin/login')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
+            Admin Login →
+          </button>
+          <button onClick={() => navigate('/register/track')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
+            Track Registration →
           </button>
         </div>
 
