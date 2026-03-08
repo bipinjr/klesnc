@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Landing from "./pages/Landing";
 import AdminLogin from "./pages/AdminLogin";
 import AdminLayout from "./components/AdminLayout";
@@ -12,7 +12,7 @@ import AdminParticipants from "./pages/AdminParticipants";
 import AdminTeams from "./pages/AdminTeams";
 import AdminReport from "./pages/AdminReport";
 import AdminSettings from "./pages/AdminSettings";
-import CheckIn from "./pages/CheckIn";
+import AdminCheckIn from "./pages/AdminCheckIn";
 import RegisterLanding from "./pages/RegisterLanding";
 import RegisterForm from "./pages/RegisterForm";
 import RegisterSuccess from "./pages/RegisterSuccess";
@@ -51,8 +51,9 @@ const App = () => (
             <Route path="teams" element={<AdminTeams />} />
             <Route path="report" element={<AdminReport />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="checkin" element={<AdminCheckIn />} />
           </Route>
-          <Route path="/checkin" element={<CheckIn />} />
+          <Route path="/checkin" element={<Navigate to="/admin/login" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

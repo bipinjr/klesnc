@@ -48,10 +48,10 @@ const Landing = () => {
             🚀 Register Your Team
           </button>
           <button
-            onClick={() => navigate('/checkin')}
+            onClick={() => navigate('/admin/login')}
             className="px-8 py-3.5 rounded-xl font-semibold border border-primary text-primary hover:bg-primary/10 btn-glow transition-all duration-200 text-base"
           >
-            Participant Check-In
+            🔒 Admin Check-In Login
           </button>
         </div>
         <div className="flex justify-center gap-4 mb-12" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>

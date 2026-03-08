@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home } from 'lucide-react';
+import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home, Camera } from 'lucide-react';
 
 const navItems = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
@@ -9,8 +9,9 @@ const navItems = [
   { label: 'Manage Participants', path: '/admin/participants', icon: Users },
   { label: 'Teams View', path: '/admin/teams', icon: Building2 },
   { label: 'Attendance Report', path: '/admin/report', icon: FileBarChart },
+  { label: 'Check-In Kiosk', path: '/admin/checkin', icon: Camera, highlight: true },
   { label: 'Settings', path: '/admin/settings', icon: Settings },
-];
+] as const;
 
 const AdminLayout = () => {
   const { user, loading, signOut } = useAuth();
@@ -48,10 +49,13 @@ const AdminLayout = () => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${active ? 'active-nav text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'}`}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${active ? 'active-nav text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'} ${'highlight' in item && item.highlight ? 'text-primary' : ''}`}
               >
                 <item.icon size={18} />
                 {item.label}
+                {'highlight' in item && item.highlight && (
+                  <span className="ml-auto w-2 h-2 rounded-full bg-success" style={{ boxShadow: '0 0 8px rgba(16,185,129,0.8)', animation: 'pulse 2s ease-in-out infinite' }} />
+                )}
               </button>
             );
           })}
