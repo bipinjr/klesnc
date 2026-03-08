@@ -245,26 +245,31 @@ const AdminUpload = () => {
     }
 
     let processed = 0, noFace = 0, failed = 0;
+    const failDetails: string[] = [];
 
     for (let i = 0; i < unprocessed.length; i++) {
       const p = unprocessed[i];
-      setFaceProgress({ current: i + 1, total: unprocessed.length, processed, noFace, failed, currentName: `${p.name} (${p.team_name})` });
+      setFaceProgress({ current: i + 1, total: unprocessed.length, processed, noFace, failed, currentName: `${p.name} (${p.team_name})`, failDetails });
       try {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = rej; img.src = p.photo_url!; });
+        const img = await loadImageForFaceApi(p.photo_url!);
         const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
         if (det) {
           await supabase.from('participants')
             .update({ face_descriptor: Array.from(det.descriptor) as any })
             .eq('id', p.id);
           processed++;
-        } else noFace++;
-      } catch { failed++; }
+        } else {
+          noFace++;
+          failDetails.push(`⚠️ ${p.name} — No face detected in image`);
+        }
+      } catch (e: any) {
+        failed++;
+        failDetails.push(`❌ ${p.name} — ${e.message || 'Image load error'}`);
+      }
       await new Promise(r => setTimeout(r, 50));
     }
 
-    setFaceProgress({ current: unprocessed.length, total: unprocessed.length, processed, noFace, failed, currentName: '' });
+    setFaceProgress({ current: unprocessed.length, total: unprocessed.length, processed, noFace, failed, currentName: '', failDetails });
     toast.success(`Faces processed: ✅ ${processed}, ⚠️ ${noFace} no face, ❌ ${failed} failed`);
     setProcessingFaces(false);
   }, []);
