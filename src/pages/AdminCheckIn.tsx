@@ -81,6 +81,7 @@ const AdminCheckIn = () => {
   const [checkedInCount, setCheckedInCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
+  const [checkInClosed, setCheckInClosed] = useState(false);
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
