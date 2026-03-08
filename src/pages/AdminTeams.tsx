@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface TeamSummary {
   team_name: string; college: string; payment_verified: boolean; payment_screenshot_url: string;
@@ -55,10 +56,13 @@ const AdminTeams = () => {
       const { data: parts } = await supabase.from('participants').select('*').order('team_member_number');
       if (!teamsData || !parts) return;
 
+      // Resolve photo URLs (bucket is private)
+      const resolvedParts = await resolvePhotoUrls(parts);
+
       const result: TeamSummary[] = teamsData.map((t: any) => ({
         team_name: t.team_name, college: t.college, payment_verified: t.payment_verified,
         payment_screenshot_url: t.payment_screenshot_url,
-        members: parts.filter((p: any) => p.team_name === t.team_name),
+        members: resolvedParts.filter((p: any) => p.team_name === t.team_name),
       }));
       setTeams(result);
     };

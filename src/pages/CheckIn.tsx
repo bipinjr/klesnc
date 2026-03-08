@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import * as faceapi from '@vladmandic/face-api';
 import confetti from 'canvas-confetti';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface ParticipantData {
   id: string; name: string; email: string; college: string; team_name: string;
@@ -39,6 +40,7 @@ const CheckIn = () => {
   const [teamTotal, setTeamTotal] = useState(0);
   const [teamPaymentVerified, setTeamPaymentVerified] = useState(false);
   const [checkedInCount, setCheckedInCount] = useState(0);
+  const [checkInClosed, setCheckInClosed] = useState(false);
 
   // Initialize
   useEffect(() => {
@@ -94,14 +96,24 @@ const CheckIn = () => {
       }
 
       // STEP 4 — FaceMatcher
-      const { data: settings } = await supabase.from('event_settings').select('face_threshold').limit(1).single();
+      const { data: settings } = await supabase.from('event_settings').select('face_threshold, check_in_open').limit(1).single();
+      
+      // Enforce check_in_open
+      if (settings && settings.check_in_open === false) {
+        setCheckInClosed(true);
+        return;
+      }
+      
       const threshold = settings?.face_threshold || 0.6;
 
-      const labeled = data.map((p: any) =>
+      // Resolve photo URLs (bucket is private)
+      const resolvedData = await resolvePhotoUrls(data as any[]);
+
+      const labeled = resolvedData.map((p: any) =>
         new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(p.face_descriptor)])
       );
       setFaceMatcher(new faceapi.FaceMatcher(labeled, threshold));
-      setParticipantsCache(data as ParticipantData[]);
+      setParticipantsCache(resolvedData as ParticipantData[]);
 
       // STEP 5 — ready
       setReadyToScan(true);
@@ -191,6 +203,21 @@ const CheckIn = () => {
     }, 300);
     return () => clearInterval(interval);
   }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus]);
+
+  if (checkInClosed) {
+    return (
+      <div className="fixed inset-0 bg-background flex items-center justify-center">
+        <div className="glass-bright rounded-2xl p-8 max-w-md text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+          <div className="text-5xl mb-4">🚫</div>
+          <h2 className="text-2xl font-display font-bold text-foreground mb-2">Check-In Closed</h2>
+          <p className="text-muted-foreground mb-6">The check-in kiosk has been disabled by an administrator.</p>
+          <button onClick={() => navigate('/')} className="px-6 py-3 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all">
+            Back to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">

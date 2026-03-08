@@ -4,6 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import * as faceapi from '@vladmandic/face-api';
 import confetti from 'canvas-confetti';
 import jsQR from 'jsqr';
+import { toast } from 'sonner';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface ParticipantData {
   id: string; name: string; email: string; college: string; team_name: string;
@@ -79,6 +81,7 @@ const AdminCheckIn = () => {
   const [checkedInCount, setCheckedInCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
+  const [checkInClosed, setCheckInClosed] = useState(false);
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
@@ -349,14 +352,24 @@ const AdminCheckIn = () => {
         return;
       }
 
-      const { data: settings } = await supabase.from('event_settings').select('face_threshold').limit(1).single();
+      const { data: settings } = await supabase.from('event_settings').select('face_threshold, check_in_open').limit(1).single();
+      
+      // Enforce check_in_open
+      if (settings && settings.check_in_open === false) {
+        setCheckInClosed(true);
+        return;
+      }
+      
       const threshold = settings?.face_threshold || 0.6;
 
-      const labeled = data.map((p: any) =>
+      // Resolve photo URLs (bucket is private)
+      const resolvedData = await resolvePhotoUrls(data as any[]);
+
+      const labeled = resolvedData.map((p: any) =>
         new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(p.face_descriptor)])
       );
       setFaceMatcher(new faceapi.FaceMatcher(labeled, threshold));
-      setParticipantsCache(data as ParticipantData[]);
+      setParticipantsCache(resolvedData as ParticipantData[]);
       setReadyToScan(true);
     }
     initialize();
@@ -534,6 +547,21 @@ const AdminCheckIn = () => {
   const successPhotoSrc = photoTab === 'Arrival' && arrivalSelfie
     ? arrivalSelfie
     : matchedParticipant?.photo_url || '/placeholder.svg';
+
+  if (checkInClosed) {
+    return (
+      <div className="fixed inset-0 bg-background flex items-center justify-center">
+        <div className="glass-bright rounded-2xl p-8 max-w-md text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+          <div className="text-5xl mb-4">🚫</div>
+          <h2 className="text-2xl font-display font-bold text-foreground mb-2">Check-In Closed</h2>
+          <p className="text-muted-foreground mb-6">The check-in kiosk has been disabled by an administrator.</p>
+          <button onClick={() => navigate('/admin/dashboard')} className="px-6 py-3 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all">
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">

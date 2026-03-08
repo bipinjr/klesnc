@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface ArrivalParticipant {
   id: string;
@@ -52,7 +53,8 @@ const Arrivals = () => {
           const checkedIn = teamData?.filter((m: any) => m.is_present).length || 0;
           return { ...p, teamTotal: total, teamCheckedIn: checkedIn } as ArrivalParticipant;
         }));
-        setRecentArrivals(enriched);
+        const resolved = await resolvePhotoUrls(enriched);
+        setRecentArrivals(resolved);
       }
     }
 

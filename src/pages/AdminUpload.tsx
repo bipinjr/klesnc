@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
 import * as faceapi from '@vladmandic/face-api';
+import { getSignedPhotoUrl } from '@/lib/storage';
 
 async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -10,21 +11,12 @@ async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
     img1.crossOrigin = 'anonymous';
     img1.onload = () => resolve(img1);
     img1.onerror = () => {
-      fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`)
-        .then(res => res.blob())
-        .then(blob => {
-          const blobUrl = URL.createObjectURL(blob);
-          const img2 = new Image();
-          img2.onload = () => { resolve(img2); URL.revokeObjectURL(blobUrl); };
-          img2.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('CORS proxy load failed')); };
-          img2.src = blobUrl;
-        })
-        .catch(() => {
-          const img3 = new Image();
-          img3.onload = () => resolve(img3);
-          img3.onerror = () => reject(new Error('All image load methods failed'));
-          img3.src = url + '?t=' + Date.now();
-        });
+      // Retry with cache-bust (no third-party proxy)
+      const img2 = new Image();
+      img2.crossOrigin = 'anonymous';
+      img2.onload = () => resolve(img2);
+      img2.onerror = () => reject(new Error('Failed to load image'));
+      img2.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
     };
     img1.src = url;
   });
@@ -156,8 +148,8 @@ const AdminUpload = () => {
           const path = `${teamName}/${members[i].regId}.${ext}`;
           const { data } = await supabase.storage.from('participant-photos').upload(path, members[i].photo!, { upsert: true });
           if (data) {
-            const { data: urlData } = supabase.storage.from('participant-photos').getPublicUrl(path);
-            photoUrls.push(urlData.publicUrl);
+            // Store relative path (bucket is private)
+            photoUrls.push(path);
           } else photoUrls.push(null);
         } else photoUrls.push(null);
       }
@@ -249,7 +241,9 @@ const AdminUpload = () => {
       const p = unprocessed[i];
       setFaceProgress({ current: i + 1, total: unprocessed.length, processed, noFace, failed, currentName: `${p.name} (${p.team_name})`, failDetails });
       try {
-        const img = await loadImageForFaceApi(p.photo_url!);
+        // Get signed URL for private bucket
+        const signedUrl = await getSignedPhotoUrl(p.photo_url);
+        const img = await loadImageForFaceApi(signedUrl);
         const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
         if (det) {
           await supabase.from('participants')

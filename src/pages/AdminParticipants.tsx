@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Search, Download, Trash2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { resolvePhotoUrls } from '@/lib/storage';
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
   AlertDialogDescription, AlertDialogFooter, AlertDialogCancel
@@ -30,7 +31,9 @@ const AdminParticipants = () => {
 
   const fetchParticipants = async () => {
     const { data } = await supabase.from('participants').select('*').order('team_name').order('team_member_number');
-    setParticipants((data || []) as Participant[]);
+    // Resolve photo URLs (bucket is private)
+    const resolved = await resolvePhotoUrls(data || []);
+    setParticipants(resolved as Participant[]);
     // Clear selection on refresh
     setSelectedIds(new Set());
   };
