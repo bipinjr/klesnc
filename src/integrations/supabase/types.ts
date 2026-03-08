@@ -51,6 +51,7 @@ export type Database = {
           name: string
           phone: string | null
           photo_url: string | null
+          qr_code_url: string | null
           registration_id: string
           team_id: string | null
           team_member_number: number
@@ -68,6 +69,7 @@ export type Database = {
           name: string
           phone?: string | null
           photo_url?: string | null
+          qr_code_url?: string | null
           registration_id: string
           team_id?: string | null
           team_member_number: number
@@ -85,6 +87,7 @@ export type Database = {
           name?: string
           phone?: string | null
           photo_url?: string | null
+          qr_code_url?: string | null
           registration_id?: string
           team_id?: string | null
           team_member_number?: number

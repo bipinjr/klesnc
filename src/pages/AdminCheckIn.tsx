@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import * as faceapi from '@vladmandic/face-api';
 import confetti from 'canvas-confetti';
+import jsQR from 'jsqr';
 
 interface ParticipantData {
   id: string; name: string; email: string; college: string; team_name: string;
@@ -24,6 +25,9 @@ const AdminCheckIn = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
   const [cameraError, setCameraError] = useState(false);
   const [loadingModels, setLoadingModels] = useState(false);
@@ -46,6 +50,10 @@ const AdminCheckIn = () => {
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
+    }
+    if (qrScanIntervalRef.current) {
+      clearInterval(qrScanIntervalRef.current);
+      qrScanIntervalRef.current = null;
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => {
@@ -161,7 +169,7 @@ const AdminCheckIn = () => {
 
   // Scan loop
   useEffect(() => {
-    if (!readyToScan || !faceMatcher) return;
+    if (!readyToScan || !faceMatcher || scanMode !== 'face') return;
 
     scanIntervalRef.current = setInterval(async () => {
       if (kioskState !== 'scanning' || !videoRef.current) return;
@@ -214,7 +222,7 @@ const AdminCheckIn = () => {
         scanIntervalRef.current = null;
       }
     };
-  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus]);
+  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus, scanMode]);
 
   // Visibility change — pause/resume scanning
   useEffect(() => {
@@ -248,6 +256,57 @@ const AdminCheckIn = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [stopEverything]);
 
+  // QR scan logic
+  const scanQRFromVideo = useCallback(async () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    if (video.readyState < 2) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+    if (!code) return;
+    try {
+      const parsed = JSON.parse(code.data);
+      const registrationId = parsed.registration_id;
+      if (!registrationId) return;
+      const { data: participant } = await supabase.from('participants').select('*').eq('registration_id', registrationId).single();
+      if (!participant) { setKioskState('failed'); setTimeout(() => setKioskState('scanning'), 3000); return; }
+      if (participant.is_present) {
+        setMatchedParticipant(participant as any);
+        await fetchTeamStatus(participant.team_name);
+        setKioskState('alreadyCheckedIn');
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 3000);
+      } else {
+        await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', participant.id);
+        const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
+        setMatchedParticipant(updated as any);
+        setCheckedInCount(c => c + 1);
+        await fetchTeamStatus(participant.team_name);
+        setKioskState('success');
+        const { data: teamData } = await supabase.from('participants').select('is_present').eq('team_name', participant.team_name);
+        if (teamData && teamData.every((m: any) => m.is_present)) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 4000);
+      }
+    } catch {
+      // invalid QR
+    }
+  }, [fetchTeamStatus]);
+
+  useEffect(() => {
+    if (scanMode !== 'qr' || !readyToScan) return;
+    qrScanIntervalRef.current = setInterval(() => {
+      if (kioskState === 'scanning') scanQRFromVideo();
+    }, 300);
+    return () => {
+      if (qrScanIntervalRef.current) { clearInterval(qrScanIntervalRef.current); qrScanIntervalRef.current = null; }
+    };
+  }, [scanMode, readyToScan, kioskState, scanQRFromVideo]);
+
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">
       <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
@@ -279,6 +338,16 @@ const AdminCheckIn = () => {
         </div>
       </div>
 
+      {/* Scan mode toggle */}
+      <div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex rounded-xl overflow-hidden" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+        <button onClick={() => setScanMode('face')} className="px-4 py-2 text-sm font-semibold transition-all" style={{ background: scanMode === 'face' ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'transparent', color: 'white' }}>
+          👁️ Face Scan
+        </button>
+        <button onClick={() => setScanMode('qr')} className="px-4 py-2 text-sm font-semibold transition-all" style={{ background: scanMode === 'qr' ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'transparent', color: 'white' }}>
+          📱 QR Scan
+        </button>
+      </div>
+
       {/* Scanning frame */}
       {kioskState === 'scanning' && readyToScan && (
         <div className="absolute inset-0 flex items-center justify-center z-5 pointer-events-none">
@@ -296,7 +365,7 @@ const AdminCheckIn = () => {
       <div className="absolute bottom-0 left-0 right-0 z-10 p-4 text-center">
         {kioskState === 'scanning' && readyToScan && (
           <div className="px-6 py-3 rounded-xl inline-block mb-2" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
-            <span className="text-foreground text-sm">👁️ Look at the camera to check in</span>
+            <span className="text-foreground text-sm">{scanMode === 'face' ? '👁️ Look at the camera to check in' : '📱 Hold your QR code up to the camera'}</span>
           </div>
         )}
         <div className="block">
