@@ -147,8 +147,8 @@ const AdminUpload = () => {
           const path = `${teamName}/${members[i].regId}.${ext}`;
           const { data } = await supabase.storage.from('participant-photos').upload(path, members[i].photo!, { upsert: true });
           if (data) {
-            const { data: urlData } = supabase.storage.from('participant-photos').getPublicUrl(path);
-            photoUrls.push(urlData.publicUrl);
+            // Store relative path (bucket is private)
+            photoUrls.push(path);
           } else photoUrls.push(null);
         } else photoUrls.push(null);
       }

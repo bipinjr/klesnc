@@ -102,8 +102,8 @@ const RegisterForm = () => {
         const path = `${teamName.replace(/\s+/g, '_')}/${Date.now()}_member${i + 1}.${ext}`;
         const { error } = await supabase.storage.from('participant-photos').upload(path, m.photo, { upsert: true });
         if (!error) {
-          const { data: urlData } = supabase.storage.from('participant-photos').getPublicUrl(path);
-          updateMember(i, 'photoUrl', urlData.publicUrl);
+          // Store relative path (bucket is private, use signed URLs for display)
+          updateMember(i, 'photoUrl', path);
         }
       }
     }
