@@ -339,7 +339,7 @@ const CheckIn = () => {
                       </span>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {m.is_present ? new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Pending'}
+                      {m.is_present ? new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Pending'}
                     </span>
                   </div>
                 ))}
