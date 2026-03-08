@@ -4,6 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import * as faceapi from '@vladmandic/face-api';
 import confetti from 'canvas-confetti';
 import jsQR from 'jsqr';
+import { toast } from 'sonner';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface ParticipantData {
   id: string; name: string; email: string; college: string; team_name: string;
