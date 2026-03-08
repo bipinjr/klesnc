@@ -365,7 +365,7 @@ const AdminCheckIn = () => {
       <div className="absolute bottom-0 left-0 right-0 z-10 p-4 text-center">
         {kioskState === 'scanning' && readyToScan && (
           <div className="px-6 py-3 rounded-xl inline-block mb-2" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
-            <span className="text-foreground text-sm">👁️ Look at the camera to check in</span>
+            <span className="text-foreground text-sm">{scanMode === 'face' ? '👁️ Look at the camera to check in' : '📱 Hold your QR code up to the camera'}</span>
           </div>
         )}
         <div className="block">
