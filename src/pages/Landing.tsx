@@ -30,7 +30,7 @@ const Landing = () => {
     const fetchEventDate = async () => {
       const { data } = await supabase.from('event_settings').select('event_date, event_name').single();
       if (data?.event_date) {
-        setEventDate(`${data.event_date}T09:00:00`);
+        setEventDate(`${data.event_date}T10:00:00`);
       }
     };
 
