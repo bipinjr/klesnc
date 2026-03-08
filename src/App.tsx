@@ -53,6 +53,7 @@ const App = () => (
             <Route path="settings" element={<AdminSettings />} />
             <Route path="checkin" element={<AdminCheckIn />} />
           </Route>
+          <Route path="/checkin" element={<Navigate to="/admin/login" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
