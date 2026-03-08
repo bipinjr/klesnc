@@ -85,8 +85,14 @@ const AdminLayout = () => {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto p-6 md:p-8">
-        <Outlet />
+      <main className="flex-1 overflow-auto">
+        <div className="flex items-center justify-end px-6 md:px-8 pt-4">
+          <NotificationBell />
+        </div>
+        <div className="px-6 md:px-8 pb-8">
+          <Outlet />
+        </div>
+      </main>
       </main>
     </div>
   );
