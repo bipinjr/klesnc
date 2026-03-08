@@ -360,7 +360,7 @@ const RegisterForm = () => {
             <div className="flex justify-center mb-6">
               <div style={{ background: 'white', borderRadius: '16px', padding: '20px', boxShadow: '0 0 40px rgba(124,58,237,0.3)' }}>
                 <img
-                  src="https://upiqr.in/api/qr?name=HackMarch2.0&vpa=hackmarch@upi&amount=500&tn=HackMarch2.0Registration"
+                  src="https://upiqr.in/api/qr?name=HackMarch2.0&vpa=hackmarch@upi&amount=1000&tn=HackMarch2.0Registration"
                   alt="UPI QR Code"
                   style={{ width: 200, height: 200, display: 'block' }}
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
