@@ -110,7 +110,7 @@ const Arrivals = () => {
         {/* Left — logo */}
         <div>
           <div className="text-2xl font-display font-bold gradient-text">⚡ HackMarch 2.0</div>
-          <div className="text-xs text-muted-foreground mt-0.5">Live Arrival Feed — KLE College, Belgaum</div>
+          <div className="text-xs text-muted-foreground mt-0.5">Live Arrival Feed — BCA - KLE S.Nijalingappa College</div>
         </div>
 
         {/* Center — live stats */}
