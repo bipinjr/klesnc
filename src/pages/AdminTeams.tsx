@@ -1,14 +1,53 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import html2canvas from 'html2canvas';
+import { toast } from 'sonner';
 
 interface TeamSummary {
   team_name: string; college: string; payment_verified: boolean; payment_screenshot_url: string;
   members: { id: string; name: string; is_team_leader: boolean; team_member_number: number; is_present: boolean; checked_in_at: string; photo_url: string; registration_id: string; college: string }[];
 }
 
+const BATTLE_MOTTOS = [
+  "We code at dawn.", "Sleep is for the shipped.", "404: Sleep not found.",
+  "Ctrl + Alt + Defeat the competition.", "Commit. Push. Dominate.",
+  "Our bugs are features in disguise.", "We don't stop when we're tired. We stop when we win.",
+  "Stack overflow? We are the overflow.", "Born to debug. Forced to attend lectures.",
+  "The coffee is strong and so are we.", "We came, we saw, we deployed.",
+  "May the merge conflicts be ever in your favour.", "Ship it. Break it. Fix it. Repeat.",
+  "undefined is not a problem. It's an opportunity.", "Fuelled by caffeine and chaos.",
+  "Our uptime is better than our sleep time.", "We write code like Shakespeare — in one draft.",
+  "NullPointerException? Never heard of her.", "sudo make us win.",
+  "git commit -m 'First place'",
+];
+
+const TEAM_COLORS = [
+  { from: '#7c3aed', to: '#a855f7', accent: '#c4b5fd' },
+  { from: '#1d4ed8', to: '#3b82f6', accent: '#93c5fd' },
+  { from: '#065f46', to: '#10b981', accent: '#6ee7b7' },
+  { from: '#92400e', to: '#f59e0b', accent: '#fde68a' },
+  { from: '#9d174d', to: '#ec4899', accent: '#fbcfe8' },
+  { from: '#1e3a5f', to: '#0ea5e9', accent: '#7dd3fc' },
+  { from: '#4c1d95', to: '#8b5cf6', accent: '#ddd6fe' },
+  { from: '#134e4a', to: '#14b8a6', accent: '#99f6e4' },
+];
+
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return Math.abs(hash);
+}
+
+function getTeamMotto(teamName: string) { return BATTLE_MOTTOS[hashString(teamName) % BATTLE_MOTTOS.length]; }
+function getTeamColor(teamName: string) { return TEAM_COLORS[hashString(teamName) % TEAM_COLORS.length]; }
+
 const AdminTeams = () => {
   const [teams, setTeams] = useState<TeamSummary[]>([]);
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
+  const [activeBattleCard, setActiveBattleCard] = useState<TeamSummary | null>(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
 
   useEffect(() => {
     const fetch = async () => {
@@ -29,6 +68,24 @@ const AdminTeams = () => {
   const togglePayment = async (teamName: string, current: boolean) => {
     await supabase.from('teams').update({ payment_verified: !current }).eq('team_name', teamName);
     setTeams(teams.map(t => t.team_name === teamName ? { ...t, payment_verified: !current } : t));
+  };
+
+  const downloadBattleCard = async (teamName: string) => {
+    const element = document.getElementById(`battle-card-${teamName.replace(/\s+/g, '-')}`);
+    if (!element) return;
+    setDownloading(teamName);
+    try {
+      const canvas = await html2canvas(element, {
+        scale: 2, backgroundColor: null, useCORS: true, allowTaint: false, logging: false,
+      });
+      const link = document.createElement('a');
+      link.download = `HackMarch_${teamName.replace(/\s+/g, '_')}_BattleCard.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch {
+      toast.error('Could not generate card — try again');
+    }
+    setDownloading(null);
   };
 
   const stats = {
@@ -74,6 +131,7 @@ const AdminTeams = () => {
               <th className="text-left px-5 py-3">Progress</th>
               <th className="text-left px-5 py-3">Payment</th>
               <th className="text-left px-5 py-3">Status</th>
+              <th className="text-left px-5 py-3">Card</th>
             </tr>
           </thead>
           <tbody>
@@ -105,10 +163,22 @@ const AdminTeams = () => {
                       </span>
                     </td>
                     <td className="px-5 py-3 text-sm">{status}</td>
+                    <td className="px-5 py-3">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setActiveBattleCard(t); }}
+                        style={{
+                          background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)',
+                          color: '#a855f7', borderRadius: '8px', padding: '6px 14px', fontSize: '0.82rem',
+                          fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s ease',
+                        }}
+                      >
+                        ⚔️ Battle Card
+                      </button>
+                    </td>
                   </tr>
                   {expanded && (
                     <tr key={`${t.team_name}-expanded`}>
-                      <td colSpan={6} className="px-5 py-4 bg-muted/5" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
+                      <td colSpan={7} className="px-5 py-4 bg-muted/5" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
                         <div className="space-y-2">
                           {t.members.sort((a, b) => a.team_member_number - b.team_member_number).map((m, i) => (
                             <div key={m.id} className={`flex items-center gap-4 p-3 rounded-lg bg-muted/10 ${sectionStyles[Math.min(i, 3)]}`}>
@@ -122,7 +192,6 @@ const AdminTeams = () => {
                               </span>
                             </div>
                           ))}
-                          {/* Payment section */}
                           <div className="flex items-center gap-4 p-3 rounded-lg bg-muted/10 section-payment">
                             <span className="text-lg">💳</span>
                             <div className="flex-1">
@@ -144,8 +213,122 @@ const AdminTeams = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Battle Card Modal */}
+      {activeBattleCard && (
+        <div className="fixed inset-0 flex items-center justify-center" style={{ zIndex: 50, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}>
+          <div className="glass-bright rounded-2xl p-6 max-w-lg w-full mx-4" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-lg font-display font-bold text-foreground">⚔️ Battle Card — {activeBattleCard.team_name}</h3>
+              <button onClick={() => setActiveBattleCard(null)} style={{ background: 'transparent', border: 'none', color: 'rgba(241,240,255,0.4)', fontSize: '1.3rem', cursor: 'pointer' }}>✕</button>
+            </div>
+
+            <BattleCardPreview team={activeBattleCard} />
+
+            <div className="flex gap-3 mt-5">
+              <button
+                onClick={() => downloadBattleCard(activeBattleCard.team_name)}
+                className="flex-1"
+                style={{
+                  background: 'linear-gradient(135deg, #7c3aed, #a855f7)', color: 'white', border: 'none',
+                  borderRadius: '12px', padding: '13px', fontSize: '0.9rem', fontWeight: '600',
+                  cursor: 'pointer', boxShadow: '0 4px 20px rgba(124,58,237,0.4)',
+                }}
+              >
+                {downloading === activeBattleCard.team_name ? '⏳ Generating...' : '⬇️ Download PNG'}
+              </button>
+              <button
+                onClick={() => setActiveBattleCard(null)}
+                style={{
+                  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+                  color: 'rgba(241,240,255,0.5)', borderRadius: '12px', padding: '13px 20px',
+                  fontSize: '0.9rem', cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="text-center mt-3">
+              <span className="text-xs text-muted-foreground">Share on Instagram, WhatsApp, or LinkedIn</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
+function BattleCardPreview({ team }: { team: TeamSummary }) {
+  const motto = getTeamMotto(team.team_name);
+  const color = getTeamColor(team.team_name);
+
+  return (
+    <div
+      id={`battle-card-${team.team_name.replace(/\s+/g, '-')}`}
+      className="relative rounded-2xl overflow-hidden p-6"
+      style={{
+        background: `linear-gradient(135deg, ${color.from}, ${color.to})`,
+        minHeight: 280,
+      }}
+    >
+      {/* Background pattern */}
+      <div className="absolute inset-0" style={{
+        opacity: 0.06,
+        backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
+        backgroundSize: '20px 20px',
+      }} />
+      <div className="absolute top-0 right-0 w-40 h-40 rounded-full" style={{
+        background: `radial-gradient(circle, ${color.accent}33, transparent)`,
+      }} />
+      <div className="absolute bottom-0 left-0 w-32 h-32 rounded-full" style={{
+        background: `radial-gradient(circle, ${color.accent}22, transparent)`,
+      }} />
+
+      {/* Top row — event branding */}
+      <div className="relative flex items-start justify-between mb-5">
+        <div>
+          <div className="text-[0.6rem] font-bold tracking-[0.2em] mb-1" style={{ color: `${color.accent}cc` }}>
+            HACKMARCH 2.0 • KLE COLLEGE
+          </div>
+          <div className="text-2xl font-display font-bold text-white">{team.team_name}</div>
+          <div className="text-sm text-white/60">{team.college}</div>
+        </div>
+        <div className="px-3 py-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(4px)' }}>
+          <div className="text-[0.6rem] font-bold tracking-wider text-white/80">OPEN INNOVATION</div>
+        </div>
+      </div>
+
+      {/* Members row */}
+      <div className="relative flex gap-3 mb-5 flex-wrap">
+        {team.members.map(m => (
+          <div key={m.id} className="flex flex-col items-center gap-1">
+            <img
+              src={m.photo_url || '/placeholder.svg'}
+              alt={m.name}
+              className="w-12 h-12 rounded-full object-cover"
+              style={{ border: '2px solid rgba(255,255,255,0.4)' }}
+              onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
+            />
+            <span className="text-[0.65rem] text-white/80 font-medium">
+              {m.is_team_leader ? '👑 ' : ''}{m.name.split(' ')[0]}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Battle motto */}
+      <div className="relative rounded-xl p-4" style={{ background: 'rgba(0,0,0,0.25)', backdropFilter: 'blur(4px)' }}>
+        <div className="text-[0.55rem] font-bold tracking-[0.15em] mb-1" style={{ color: color.accent }}>BATTLE MOTTO</div>
+        <div className="text-sm font-medium text-white italic">"{motto}"</div>
+      </div>
+
+      {/* Bottom watermark */}
+      <div className="relative text-right mt-3">
+        <span className="text-[0.55rem] text-white/30 font-mono tracking-wider">07 MAR 2026</span>
+      </div>
+    </div>
+  );
+}
 
 export default AdminTeams;

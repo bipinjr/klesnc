@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import ParticleCanvas from '@/components/ParticleCanvas';
+import { useCountdown } from '@/hooks/useCountdown';
 
 const Landing = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState({ checkedIn: 0, total: 0, teamsChecked: 0, totalTeams: 0, paymentVerified: 0 });
+  const [eventDate, setEventDate] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -14,20 +16,29 @@ const Landing = () => {
       if (participants && teams) {
         const checkedIn = participants.filter((p: any) => p.is_present).length;
         const total = participants.length;
-        // For teams fully checked in, we need a different query
         const { data: teamSummary } = await supabase.from('team_attendance_summary' as any).select('*');
         const teamsFullyDone = (teamSummary || []).filter((t: any) => t.fully_checked_in).length;
         setStats({
-          checkedIn,
-          total,
+          checkedIn, total,
           teamsChecked: teamsFullyDone,
           totalTeams: teams.length,
           paymentVerified: teams.filter((t: any) => t.payment_verified).length,
         });
       }
     };
+
+    const fetchEventDate = async () => {
+      const { data } = await supabase.from('event_settings').select('event_date, event_name').single();
+      if (data?.event_date) {
+        setEventDate(`${data.event_date}T09:00:00`);
+      }
+    };
+
     fetchStats();
+    fetchEventDate();
   }, []);
+
+  const timeLeft = useCountdown(eventDate);
 
   return (
     <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
@@ -54,7 +65,7 @@ const Landing = () => {
             🔒 Admin Check-In Login
           </button>
         </div>
-        <div className="flex justify-center gap-4 mb-12" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
+        <div className="flex justify-center gap-4 mb-8" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
           <button onClick={() => navigate('/admin/login')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
             Admin Login →
           </button>
@@ -62,6 +73,48 @@ const Landing = () => {
             Track Registration →
           </button>
         </div>
+
+        {/* Countdown Timer */}
+        {timeLeft && (
+          <div className="mb-10" style={{ animation: 'fadeSlideIn 0.95s ease-out' }}>
+            {timeLeft.isLive ? (
+              <div className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl" style={{
+                background: 'rgba(16,185,129,0.1)',
+                border: '1px solid rgba(16,185,129,0.3)',
+                animation: 'livePulse 3s ease-in-out infinite',
+              }}>
+                <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
+                <span className="text-lg font-display font-bold text-success">HackMarch 2.0 is LIVE NOW!</span>
+                <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
+              </div>
+            ) : (
+              <div>
+                <div className="text-sm text-muted-foreground font-semibold tracking-widest mb-4">HACKMARCH 2.0 BEGINS IN</div>
+                <div className="flex justify-center items-center gap-1">
+                  {[
+                    { value: timeLeft.days, label: 'DAYS' },
+                    { value: timeLeft.hours, label: 'HOURS' },
+                    { value: timeLeft.minutes, label: 'MINUTES' },
+                    { value: timeLeft.seconds, label: 'SECONDS' },
+                  ].map(({ value, label }, i) => (
+                    <div key={label} className="flex items-center">
+                      <div className="glass rounded-xl px-4 py-3 min-w-[72px]" style={{ borderTop: '2px solid hsl(var(--primary))' }}>
+                        <div className="text-2xl md:text-3xl font-display font-bold text-foreground" style={{ animation: 'countFlip 0.3s ease-out' }}>
+                          {String(value).padStart(2, '0')}
+                        </div>
+                        <div className="text-[0.6rem] text-muted-foreground font-semibold tracking-widest mt-1">{label}</div>
+                      </div>
+                      {i < 3 && (
+                        <span className="text-2xl font-bold text-primary mx-1" style={{ animation: 'colonBlink 1s ease-in-out infinite' }}>:</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="text-xs text-muted-foreground mt-4">KLE College, Belgaum • 24 Hours</div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-4 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
           <div className="glass rounded-xl px-5 py-3 text-sm">
