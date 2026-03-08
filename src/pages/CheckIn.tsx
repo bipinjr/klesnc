@@ -380,6 +380,20 @@ const CheckIn = () => {
       {kioskState === 'alreadyCheckedIn' && matchedParticipant && (
         <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+            {/* Small photo */}
+            <div className="flex justify-center mb-3">
+              <div className="relative" style={{ width: 72, height: 72 }}>
+                <img
+                  src={matchedParticipant.photo_url || '/placeholder.svg'}
+                  alt={matchedParticipant.name}
+                  className="w-full h-full rounded-full object-cover border-2 border-primary/60"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }}
+                />
+                <div className="rounded-full bg-primary/20 items-center justify-center text-xl font-bold text-primary" style={{ width: 72, height: 72, display: 'none' }}>
+                  {matchedParticipant.name?.charAt(0).toUpperCase()}
+                </div>
+              </div>
+            </div>
             <div className="text-5xl mb-3">🔄</div>
             <h2 className="text-2xl font-display font-bold text-foreground mb-2">Already Checked In</h2>
             <p className="text-sm text-muted-foreground mb-4">
