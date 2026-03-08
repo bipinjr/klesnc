@@ -21,6 +21,8 @@ const AdminCheckIn = () => {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [cameraLoading, setCameraLoading] = useState(true);
   const [cameraError, setCameraError] = useState(false);
@@ -40,6 +42,57 @@ const AdminCheckIn = () => {
   const [teamPaymentVerified, setTeamPaymentVerified] = useState(false);
   const [checkedInCount, setCheckedInCount] = useState(0);
 
+  const stopEverything = useCallback(() => {
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => {
+        track.stop();
+        track.enabled = false;
+      });
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.srcObject = null;
+      videoRef.current.load();
+    }
+    if (canvasRef.current) {
+      const ctx = canvasRef.current.getContext('2d');
+      ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+    }
+  }, []);
+
+  const fetchTeamStatus = useCallback(async (teamName: string) => {
+    const { data } = await supabase.from('participants')
+      .select('id,name,is_team_leader,team_member_number,is_present,checked_in_at')
+      .eq('team_name', teamName).order('team_member_number');
+    setTeamMembers((data || []) as TeamMember[]);
+    setTeamCheckedIn((data || []).filter((m: any) => m.is_present).length);
+    setTeamTotal((data || []).length);
+    const { data: teamData } = await supabase.from('teams')
+      .select('payment_verified').eq('team_name', teamName).single();
+    setTeamPaymentVerified(teamData?.payment_verified || false);
+  }, []);
+
+  const drawBoundingBox = useCallback((det: faceapi.WithFaceDescriptor<faceapi.WithFaceLandmarks<{ detection: faceapi.FaceDetection }>>) => {
+    const canvas = canvasRef.current;
+    const video = videoRef.current;
+    if (!canvas || !video) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const box = det.detection.box;
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
+  }, []);
+
+  // Initialize
   useEffect(() => {
     async function initialize() {
       setCameraLoading(true);
@@ -47,6 +100,7 @@ const AdminCheckIn = () => {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
         });
+        streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.setAttribute('autoplay', '');
@@ -99,42 +153,17 @@ const AdminCheckIn = () => {
       setReadyToScan(true);
     }
     initialize();
+
     return () => {
-      const stream = videoRef.current?.srcObject as MediaStream | null;
-      stream?.getTracks().forEach(t => t.stop());
+      stopEverything();
     };
-  }, []);
+  }, [stopEverything]);
 
-  const fetchTeamStatus = useCallback(async (teamName: string) => {
-    const { data } = await supabase.from('participants')
-      .select('id,name,is_team_leader,team_member_number,is_present,checked_in_at')
-      .eq('team_name', teamName).order('team_member_number');
-    setTeamMembers((data || []) as TeamMember[]);
-    setTeamCheckedIn((data || []).filter((m: any) => m.is_present).length);
-    setTeamTotal((data || []).length);
-    const { data: teamData } = await supabase.from('teams')
-      .select('payment_verified').eq('team_name', teamName).single();
-    setTeamPaymentVerified(teamData?.payment_verified || false);
-  }, []);
-
-  const drawBoundingBox = useCallback((det: faceapi.WithFaceDescriptor<faceapi.WithFaceLandmarks<{ detection: faceapi.FaceDetection }>>) => {
-    const canvas = canvasRef.current;
-    const video = videoRef.current;
-    if (!canvas || !video) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const box = det.detection.box;
-    ctx.strokeStyle = '#7c3aed';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(box.x, box.y, box.width, box.height);
-  }, []);
-
+  // Scan loop
   useEffect(() => {
     if (!readyToScan || !faceMatcher) return;
-    const interval = setInterval(async () => {
+
+    scanIntervalRef.current = setInterval(async () => {
       if (kioskState !== 'scanning' || !videoRef.current) return;
       if (videoRef.current.readyState < 2) return;
 
@@ -178,8 +207,46 @@ const AdminCheckIn = () => {
         }
       }
     }, 300);
-    return () => clearInterval(interval);
+
+    return () => {
+      if (scanIntervalRef.current) {
+        clearInterval(scanIntervalRef.current);
+        scanIntervalRef.current = null;
+      }
+    };
   }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus]);
+
+  // Visibility change — pause/resume scanning
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.hidden) {
+        if (scanIntervalRef.current) {
+          clearInterval(scanIntervalRef.current);
+          scanIntervalRef.current = null;
+        }
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
+  // Listen for kioskExit custom event from sidebar
+  useEffect(() => {
+    function handleKioskExit() {
+      stopEverything();
+    }
+    window.addEventListener('kioskExit', handleKioskExit);
+    return () => window.removeEventListener('kioskExit', handleKioskExit);
+  }, [stopEverything]);
+
+  // Browser back button
+  useEffect(() => {
+    function handlePopState() {
+      stopEverything();
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [stopEverything]);
 
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">
@@ -189,7 +256,7 @@ const AdminCheckIn = () => {
       {/* Admin top bar */}
       <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between p-4" style={{ background: 'linear-gradient(to bottom, rgba(8,8,18,0.95), transparent)' }}>
         <button
-          onClick={() => navigate('/admin/dashboard')}
+          onClick={() => { stopEverything(); navigate('/admin/dashboard'); }}
           className="px-5 py-2.5 rounded-xl text-foreground text-sm font-medium"
           style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)' }}
         >
@@ -391,7 +458,7 @@ const AdminCheckIn = () => {
               🔄 Refresh Page
             </button>
             <br />
-            <button onClick={() => navigate('/admin/dashboard')} className="px-6 py-3 rounded-xl text-muted-foreground border border-border/50 hover:text-foreground transition-all text-sm mt-2">
+            <button onClick={() => { stopEverything(); navigate('/admin/dashboard'); }} className="px-6 py-3 rounded-xl text-muted-foreground border border-border/50 hover:text-foreground transition-all text-sm mt-2">
               ← Back to Dashboard
             </button>
           </div>
