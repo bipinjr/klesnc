@@ -256,6 +256,57 @@ const AdminCheckIn = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [stopEverything]);
 
+  // QR scan logic
+  const scanQRFromVideo = useCallback(async () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    if (video.readyState < 2) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+    if (!code) return;
+    try {
+      const parsed = JSON.parse(code.data);
+      const registrationId = parsed.registration_id;
+      if (!registrationId) return;
+      const { data: participant } = await supabase.from('participants').select('*').eq('registration_id', registrationId).single();
+      if (!participant) { setKioskState('failed'); setTimeout(() => setKioskState('scanning'), 3000); return; }
+      if (participant.is_present) {
+        setMatchedParticipant(participant as any);
+        await fetchTeamStatus(participant.team_name);
+        setKioskState('alreadyCheckedIn');
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 3000);
+      } else {
+        await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', participant.id);
+        const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
+        setMatchedParticipant(updated as any);
+        setCheckedInCount(c => c + 1);
+        await fetchTeamStatus(participant.team_name);
+        setKioskState('success');
+        const { data: teamData } = await supabase.from('participants').select('is_present').eq('team_name', participant.team_name);
+        if (teamData && teamData.every((m: any) => m.is_present)) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 4000);
+      }
+    } catch {
+      // invalid QR
+    }
+  }, [fetchTeamStatus]);
+
+  useEffect(() => {
+    if (scanMode !== 'qr' || !readyToScan) return;
+    qrScanIntervalRef.current = setInterval(() => {
+      if (kioskState === 'scanning') scanQRFromVideo();
+    }, 300);
+    return () => {
+      if (qrScanIntervalRef.current) { clearInterval(qrScanIntervalRef.current); qrScanIntervalRef.current = null; }
+    };
+  }, [scanMode, readyToScan, kioskState, scanQRFromVideo]);
+
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">
       <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
