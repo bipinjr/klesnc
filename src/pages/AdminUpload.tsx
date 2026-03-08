@@ -10,21 +10,12 @@ async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
     img1.crossOrigin = 'anonymous';
     img1.onload = () => resolve(img1);
     img1.onerror = () => {
-      fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`)
-        .then(res => res.blob())
-        .then(blob => {
-          const blobUrl = URL.createObjectURL(blob);
-          const img2 = new Image();
-          img2.onload = () => { resolve(img2); URL.revokeObjectURL(blobUrl); };
-          img2.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('CORS proxy load failed')); };
-          img2.src = blobUrl;
-        })
-        .catch(() => {
-          const img3 = new Image();
-          img3.onload = () => resolve(img3);
-          img3.onerror = () => reject(new Error('All image load methods failed'));
-          img3.src = url + '?t=' + Date.now();
-        });
+      // Retry with cache-bust (no third-party proxy)
+      const img2 = new Image();
+      img2.crossOrigin = 'anonymous';
+      img2.onload = () => resolve(img2);
+      img2.onerror = () => reject(new Error('Failed to load image'));
+      img2.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
     };
     img1.src = url;
   });
