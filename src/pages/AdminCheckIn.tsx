@@ -18,6 +18,38 @@ interface TeamMember {
 
 type KioskState = 'scanning' | 'success' | 'failed' | 'alreadyCheckedIn';
 
+interface EmotionResult {
+  emoji: string;
+  label: string;
+  color: string;
+}
+
+const FACE_MESH_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],
+  [8,9],[9,10],[10,11],[11,12],[12,13],[13,14],[14,15],[15,16],
+  [17,18],[18,19],[19,20],[20,21],
+  [22,23],[23,24],[24,25],[25,26],
+  [27,28],[28,29],[29,30],
+  [30,31],[31,32],[32,33],[33,34],[34,35],
+  [36,37],[37,38],[38,39],[39,40],[40,41],[41,36],
+  [42,43],[43,44],[44,45],[45,46],[46,47],[47,42],
+  [48,49],[49,50],[50,51],[51,52],[52,53],[53,54],
+  [54,55],[55,56],[56,57],[57,58],[58,59],[59,48],
+  [60,61],[61,62],[62,63],[63,64],[64,65],[65,66],[66,67],[67,60],
+];
+
+const KEY_POINTS = new Set([27, 30, 33, 36, 39, 42, 45, 48, 54, 8]);
+
+const EMOTION_MAP: Record<string, EmotionResult> = {
+  happy:     { emoji: '😄', label: 'EXCITED',    color: '#10b981' },
+  surprised: { emoji: '😮', label: 'SURPRISED',  color: '#3b82f6' },
+  neutral:   { emoji: '😐', label: 'FOCUSED',    color: '#a855f7' },
+  sad:       { emoji: '😔', label: 'PENSIVE',    color: '#6366f1' },
+  angry:     { emoji: '😤', label: 'DETERMINED', color: '#f59e0b' },
+  fearful:   { emoji: '😬', label: 'NERVOUS',    color: '#f59e0b' },
+  disgusted: { emoji: '🤔', label: 'THINKING',   color: '#8b5cf6' },
+};
+
 const AdminCheckIn = () => {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -48,6 +80,14 @@ const AdminCheckIn = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
 
+  // Effect 1 — Voice
+  const [isMuted, setIsMuted] = useState(false);
+  // Effect 3 — Emotion
+  const [detectedEmotion, setDetectedEmotion] = useState<EmotionResult | null>(null);
+  // Effect 4 — Selfie
+  const [arrivalSelfie, setArrivalSelfie] = useState<string | null>(null);
+  const [photoTab, setPhotoTab] = useState<'Profile' | 'Arrival'>('Profile');
+
   // Particle state
   const [particles] = useState(() =>
     Array.from({ length: 30 }, (_, i) => ({
@@ -73,27 +113,51 @@ const AdminCheckIn = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const stopEverything = useCallback(() => {
-    if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
-    if (qrScanIntervalRef.current) { clearInterval(qrScanIntervalRef.current); qrScanIntervalRef.current = null; }
-    if (streamRef.current) { streamRef.current.getTracks().forEach(track => { track.stop(); track.enabled = false; }); streamRef.current = null; }
-    if (videoRef.current) { videoRef.current.pause(); videoRef.current.srcObject = null; videoRef.current.load(); }
-    if (canvasRef.current) { const ctx = canvasRef.current.getContext('2d'); ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height); }
+  // Voice preload
+  useEffect(() => {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    return () => { window.speechSynthesis.cancel(); };
   }, []);
 
-  const fetchTeamStatus = useCallback(async (teamName: string) => {
-    const { data } = await supabase.from('participants')
-      .select('id,name,is_team_leader,team_member_number,is_present,checked_in_at')
-      .eq('team_name', teamName).order('team_member_number');
-    setTeamMembers((data || []) as TeamMember[]);
-    setTeamCheckedIn((data || []).filter((m: any) => m.is_present).length);
-    setTeamTotal((data || []).length);
-    const { data: teamData } = await supabase.from('teams')
-      .select('payment_verified').eq('team_name', teamName).single();
-    setTeamPaymentVerified(teamData?.payment_verified || false);
-  }, []);
+  // === EFFECT 1 — Voice functions ===
+  const speak = useCallback((text: string) => {
+    if (isMuted) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.92;
+    utterance.pitch = 1.05;
+    utterance.volume = 1.0;
+    const voices = window.speechSynthesis.getVoices();
+    const preferred = voices.find(v =>
+      v.name.includes('Google UK English Female') ||
+      v.name.includes('Samantha') ||
+      v.name.includes('Karen') ||
+      v.name.includes('Female')
+    );
+    if (preferred) utterance.voice = preferred;
+    window.speechSynthesis.speak(utterance);
+  }, [isMuted]);
 
-  const drawBoundingBox = useCallback((det: faceapi.WithFaceDescriptor<faceapi.WithFaceLandmarks<{ detection: faceapi.FaceDetection }>>) => {
+  const speakAnnouncement = useCallback((participant: ParticipantData, tCheckedIn: number, tTotal: number, paymentVerified: boolean) => {
+    const isFullTeam = tCheckedIn === tTotal;
+    const role = participant.is_team_leader ? 'Team Leader' : `Member ${participant.team_member_number}`;
+    let message = '';
+    if (isFullTeam) {
+      message = `Welcome ${participant.name}! ${role} of Team ${participant.team_name}. Fantastic — your entire team is now checked in! ${paymentVerified ? 'Payment verified. You are all set!' : 'Please verify your team payment at the admin desk.'} Enjoy HackMarch 2.0!`;
+    } else {
+      const remaining = tTotal - tCheckedIn;
+      message = `Welcome ${participant.name}! ${role} of Team ${participant.team_name}. ${tCheckedIn} of ${tTotal} members checked in. ${remaining} teammate${remaining > 1 ? 's' : ''} still to arrive.`;
+    }
+    speak(message);
+  }, [speak]);
+
+  const speakAlreadyCheckedIn = useCallback((participant: ParticipantData) => {
+    speak(`${participant.name}, you are already checked in. Welcome back!`);
+  }, [speak]);
+
+  // === EFFECT 2 — Face Mesh ===
+  const drawFaceMesh = useCallback((det: faceapi.WithFaceDescriptor<faceapi.WithFaceLandmarks<{ detection: faceapi.FaceDetection }>>) => {
     const canvas = canvasRef.current;
     const video = videoRef.current;
     if (!canvas || !video) return;
@@ -102,10 +166,131 @@ const AdminCheckIn = () => {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const landmarks = det.landmarks;
+    const positions = landmarks.positions;
+
+    // Draw mesh connections
+    ctx.save();
+    ctx.shadowColor = 'rgba(168,85,247,0.8)';
+    ctx.shadowBlur = 6;
+    ctx.strokeStyle = 'rgba(168,85,247,0.45)';
+    ctx.lineWidth = 0.8;
+    FACE_MESH_CONNECTIONS.forEach(([a, b]) => {
+      ctx.beginPath();
+      ctx.moveTo(positions[a].x, positions[a].y);
+      ctx.lineTo(positions[b].x, positions[b].y);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Draw landmark dots
+    positions.forEach((pt, i) => {
+      const isKey = KEY_POINTS.has(i);
+      ctx.save();
+      ctx.shadowColor = isKey ? 'rgba(168,85,247,1)' : 'rgba(168,85,247,0.6)';
+      ctx.shadowBlur = isKey ? 10 : 4;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, isKey ? 2.5 : 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = isKey ? '#a855f7' : 'rgba(196,181,253,0.8)';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Bounding box
     const box = det.detection.box;
-    ctx.strokeStyle = '#7c3aed';
-    ctx.lineWidth = 3;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(168,85,247,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = 'rgba(168,85,247,0.5)';
+    ctx.shadowBlur = 8;
     ctx.strokeRect(box.x, box.y, box.width, box.height);
+    ctx.restore();
+
+    // Confidence label
+    const score = Math.round(det.detection.score * 100);
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,8,18,0.75)';
+    ctx.fillRect(box.x, box.y - 22, 90, 20);
+    ctx.fillStyle = '#a855f7';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`FACE ${score}%`, box.x + 6, box.y - 7);
+    ctx.restore();
+  }, []);
+
+  // === EFFECT 3 — Emotion detection ===
+  const detectEmotion = useCallback(async (): Promise<EmotionResult | null> => {
+    if (!videoRef.current) return null;
+    try {
+      const result = await faceapi
+        .detectSingleFace(videoRef.current)
+        .withFaceLandmarks()
+        .withFaceExpressions();
+      if (!result) return null;
+      const expressions = result.expressions as unknown as Record<string, number>;
+      const dominant = Object.entries(expressions).sort(([, a], [, b]) => b - a)[0];
+      return EMOTION_MAP[dominant[0]] || EMOTION_MAP['neutral'];
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // === EFFECT 4 — Selfie capture ===
+  const captureArrivalSelfie = useCallback((): string | null => {
+    if (!videoRef.current) return null;
+    const video = videoRef.current;
+    const capture = document.createElement('canvas');
+    capture.width = video.videoWidth;
+    capture.height = video.videoHeight;
+    const ctx = capture.getContext('2d');
+    if (!ctx) return null;
+    // Mirror
+    ctx.translate(capture.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, capture.width, capture.height);
+    // Vignette
+    const gradient = ctx.createRadialGradient(
+      capture.width / 2, capture.height / 2, capture.width * 0.3,
+      capture.width / 2, capture.height / 2, capture.width * 0.75
+    );
+    gradient.addColorStop(0, 'rgba(0,0,0,0)');
+    gradient.addColorStop(1, 'rgba(7,3,20,0.55)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, capture.width, capture.height);
+    // Watermark
+    ctx.scale(-1, 1);
+    ctx.translate(-capture.width, 0);
+    ctx.fillStyle = 'rgba(168,85,247,0.7)';
+    ctx.font = 'bold 14px monospace';
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    ctx.fillText(`HackMarch 2.0  |  ${timeStr}`, 16, capture.height - 16);
+    return capture.toDataURL('image/jpeg', 0.85);
+  }, []);
+
+  const stopEverything = useCallback(() => {
+    if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
+    if (qrScanIntervalRef.current) { clearInterval(qrScanIntervalRef.current); qrScanIntervalRef.current = null; }
+    if (streamRef.current) { streamRef.current.getTracks().forEach(track => { track.stop(); track.enabled = false; }); streamRef.current = null; }
+    if (videoRef.current) { videoRef.current.pause(); videoRef.current.srcObject = null; videoRef.current.load(); }
+    if (canvasRef.current) { const ctx = canvasRef.current.getContext('2d'); ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height); }
+    window.speechSynthesis.cancel();
+  }, []);
+
+  const fetchTeamStatus = useCallback(async (teamName: string) => {
+    const { data } = await supabase.from('participants')
+      .select('id,name,is_team_leader,team_member_number,is_present,checked_in_at')
+      .eq('team_name', teamName).order('team_member_number');
+    const members = (data || []) as TeamMember[];
+    const checkedIn = members.filter(m => m.is_present).length;
+    const total = members.length;
+    setTeamMembers(members);
+    setTeamCheckedIn(checkedIn);
+    setTeamTotal(total);
+    const { data: teamData } = await supabase.from('teams')
+      .select('payment_verified').eq('team_name', teamName).single();
+    const verified = teamData?.payment_verified || false;
+    setTeamPaymentVerified(verified);
+    return { checkedIn, total, verified };
   }, []);
 
   // Initialize
@@ -137,6 +322,7 @@ const AdminCheckIn = () => {
         faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
         faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+        faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
       ]);
       setLoadingModels(false);
 
@@ -152,7 +338,6 @@ const AdminCheckIn = () => {
       setCheckedInCount(presentCount);
       setTotalCount((allP || []).length);
 
-      // Count fully done teams
       const { data: teamSummary } = await supabase.from('team_attendance_summary').select('fully_checked_in');
       setTeamsFullyDone((teamSummary || []).filter((t: any) => t.fully_checked_in).length);
 
@@ -191,7 +376,7 @@ const AdminCheckIn = () => {
 
       if (det) {
         setFaceDetected(true);
-        drawBoundingBox(det);
+        drawFaceMesh(det);
         const match = faceMatcher.findBestMatch(det.descriptor);
         if (match.label !== 'unknown') {
           const participant = participantsCache.find(p => p.id === match.label);
@@ -201,8 +386,15 @@ const AdminCheckIn = () => {
             setMatchedParticipant(participant);
             await fetchTeamStatus(participant.team_name);
             setKioskState('alreadyCheckedIn');
-            setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 3000);
+            speakAlreadyCheckedIn(participant);
+            setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
           } else {
+            // Capture selfie + emotion BEFORE state change
+            const selfieDataUrl = captureArrivalSelfie();
+            setArrivalSelfie(selfieDataUrl);
+            const emotion = await detectEmotion();
+            setDetectedEmotion(emotion);
+
             await supabase.from('participants')
               .update({ is_present: true, checked_in_at: new Date().toISOString() })
               .eq('id', participant.id);
@@ -210,8 +402,18 @@ const AdminCheckIn = () => {
             setMatchedParticipant(updated);
             setCheckedInCount(c => c + 1);
             setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
-            await fetchTeamStatus(participant.team_name);
+            const teamStatus = await fetchTeamStatus(participant.team_name);
             setKioskState('success');
+            speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
+
+            // Upload selfie
+            if (selfieDataUrl) {
+              try {
+                const blob = await (await fetch(selfieDataUrl)).blob();
+                const path = `selfies/${participant.id}_${Date.now()}.jpg`;
+                await supabase.storage.from('participant-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+              } catch { /* non-critical */ }
+            }
 
             const { data: teamData } = await supabase.from('participants')
               .select('is_present').eq('team_name', participant.team_name);
@@ -220,7 +422,7 @@ const AdminCheckIn = () => {
               setTeamsFullyDone(c => c + 1);
             }
 
-            setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 4000);
+            setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 4000);
           }
         } else {
           setKioskState('failed');
@@ -228,13 +430,15 @@ const AdminCheckIn = () => {
         }
       } else {
         setFaceDetected(false);
+        const ctx = canvasRef.current?.getContext('2d');
+        if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
       }
     }, 300);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus, scanMode]);
+  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureArrivalSelfie]);
 
   // Visibility change
   useEffect(() => {
@@ -245,14 +449,12 @@ const AdminCheckIn = () => {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
-  // kioskExit event
   useEffect(() => {
     function handleKioskExit() { stopEverything(); }
     window.addEventListener('kioskExit', handleKioskExit);
     return () => window.removeEventListener('kioskExit', handleKioskExit);
   }, [stopEverything]);
 
-  // Browser back
   useEffect(() => {
     function handlePopState() { stopEverything(); }
     window.addEventListener('popstate', handlePopState);
@@ -283,22 +485,38 @@ const AdminCheckIn = () => {
         setMatchedParticipant(participant as any);
         await fetchTeamStatus(participant.team_name);
         setKioskState('alreadyCheckedIn');
-        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 3000);
+        speakAlreadyCheckedIn(participant as any);
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
       } else {
+        const selfieDataUrl = captureArrivalSelfie();
+        setArrivalSelfie(selfieDataUrl);
+        const emotion = await detectEmotion();
+        setDetectedEmotion(emotion);
+
         await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', participant.id);
         const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
         setMatchedParticipant(updated as any);
         setCheckedInCount(c => c + 1);
-        await fetchTeamStatus(participant.team_name);
+        const teamStatus = await fetchTeamStatus(participant.team_name);
         setKioskState('success');
+        speakAnnouncement(updated as any, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
+
+        if (selfieDataUrl) {
+          try {
+            const blob = await (await fetch(selfieDataUrl)).blob();
+            const path = `selfies/${participant.id}_${Date.now()}.jpg`;
+            await supabase.storage.from('participant-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+          } catch { /* non-critical */ }
+        }
+
         const { data: teamData } = await supabase.from('participants').select('is_present').eq('team_name', participant.team_name);
         if (teamData && teamData.every((m: any) => m.is_present)) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 4000);
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 4000);
       }
     } catch {
       // invalid QR
     }
-  }, [fetchTeamStatus]);
+  }, [fetchTeamStatus, speakAlreadyCheckedIn, speakAnnouncement, captureArrivalSelfie, detectEmotion]);
 
   useEffect(() => {
     if (scanMode !== 'qr' || !readyToScan) return;
@@ -313,6 +531,10 @@ const AdminCheckIn = () => {
   const hexPoints = "160,8 302,88 302,232 160,312 18,232 18,88";
   const hexVertices: [number, number][] = [[160,8],[302,88],[302,232],[160,312],[18,232],[18,88]];
 
+  const successPhotoSrc = photoTab === 'Arrival' && arrivalSelfie
+    ? arrivalSelfie
+    : matchedParticipant?.photo_url || '/placeholder.svg';
+
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">
       {/* z1 — Video */}
@@ -321,76 +543,50 @@ const AdminCheckIn = () => {
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" style={{ zIndex: 2, transform: 'scaleX(-1)', pointerEvents: 'none' }} />
 
       {/* z6 — Vignette + scanlines */}
-      <div className="absolute inset-0" style={{
-        zIndex: 6, pointerEvents: 'none',
-        background: 'radial-gradient(ellipse at center, transparent 50%, rgba(124,58,237,0.15) 100%)',
-      }} />
-      <div className="absolute inset-0" style={{
-        zIndex: 6, pointerEvents: 'none', opacity: 0.03,
-        backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 4px)',
-        backgroundSize: '100% 4px',
-      }} />
+      <div className="absolute inset-0" style={{ zIndex: 6, pointerEvents: 'none', background: 'radial-gradient(ellipse at center, transparent 50%, rgba(124,58,237,0.15) 100%)' }} />
+      <div className="absolute inset-0" style={{ zIndex: 6, pointerEvents: 'none', opacity: 0.03, backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 4px)', backgroundSize: '100% 4px' }} />
 
       {/* z7 — Grid overlay (face detected only) */}
       {faceDetected && kioskState === 'scanning' && (
-        <div className="absolute inset-0" style={{
-          zIndex: 7, pointerEvents: 'none', opacity: 0.08,
-          backgroundImage: 'linear-gradient(rgba(168,85,247,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.3) 1px, transparent 1px)',
-          backgroundSize: '40px 40px',
-          animation: 'gridFadeIn 0.3s ease-out',
-        }} />
+        <div className="absolute inset-0" style={{ zIndex: 7, pointerEvents: 'none', opacity: 0.08, backgroundImage: 'linear-gradient(rgba(168,85,247,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.3) 1px, transparent 1px)', backgroundSize: '40px 40px', animation: 'gridFadeIn 0.3s ease-out' }} />
       )}
 
       {/* z8 — Particle field */}
       <svg className="absolute inset-0 w-full h-full" style={{ zIndex: 8, pointerEvents: 'none' }}>
         {particlePositions.map(p => (
-          <circle
-            key={p.id}
-            cx={`${p.x}%`}
-            cy={`${p.y}%`}
-            r={p.size}
-            fill="#a855f7"
-            opacity={p.opacity}
-          />
+          <circle key={p.id} cx={`${p.x}%`} cy={`${p.y}%`} r={p.size} fill="#a855f7" opacity={p.opacity} />
         ))}
       </svg>
 
-      {/* z8 — Corner accent top-left */}
+      {/* z8 — Corner accents */}
       <div className="absolute top-6 left-6" style={{ zIndex: 8, pointerEvents: 'none' }}>
         {[0,1,2].map(i => (
-          <div key={i} className="mb-1.5" style={{
-            width: `${40 - i * 12}px`, height: '2px',
-            background: `rgba(168,85,247,${0.6 - i * 0.15})`,
-          }} />
+          <div key={i} className="mb-1.5" style={{ width: `${40 - i * 12}px`, height: '2px', background: `rgba(168,85,247,${0.6 - i * 0.15})` }} />
         ))}
       </div>
-      {/* z8 — Corner accent bottom-right */}
       <div className="absolute bottom-6 right-6 flex flex-col items-end" style={{ zIndex: 8, pointerEvents: 'none' }}>
         {[0,1,2].map(i => (
-          <div key={i} className="mb-1.5" style={{
-            width: `${40 - i * 12}px`, height: '2px',
-            background: `rgba(168,85,247,${0.6 - i * 0.15})`,
-          }} />
+          <div key={i} className="mb-1.5" style={{ width: `${40 - i * 12}px`, height: '2px', background: `rgba(168,85,247,${0.6 - i * 0.15})` }} />
         ))}
       </div>
+
+      {/* z8 — Biometric scan active label */}
+      {faceDetected && kioskState === 'scanning' && (
+        <div className="absolute top-32 left-1/2 -translate-x-1/2" style={{ zIndex: 8, pointerEvents: 'none' }}>
+          <span className="text-xs font-mono font-semibold tracking-widest px-4 py-1.5 rounded-full" style={{ background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.4)', color: '#a855f7' }}>
+            ◉ BIOMETRIC SCAN ACTIVE
+          </span>
+        </div>
+      )}
 
       {/* z9 — Orbital rings */}
       {kioskState === 'scanning' && readyToScan && (
         <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 9, pointerEvents: 'none' }}>
           <svg width="400" height="400" viewBox="0 0 400 400" style={{ overflow: 'visible' }}>
-            {/* Ring 1 — slow CW */}
-            <circle cx="200" cy="200" r="185" fill="none" stroke="rgba(168,85,247,0.15)" strokeWidth="1"
-              style={{ animation: 'orbitCW 20s linear infinite', transformOrigin: '200px 200px' }} />
-            {/* Ring 2 — medium CCW */}
-            <circle cx="200" cy="200" r="195" fill="none" stroke="rgba(124,58,237,0.1)" strokeWidth="0.5"
-              style={{ animation: 'orbitCCW 12s linear infinite', transformOrigin: '200px 200px' }} />
-            {/* Ring 3 — fast CW dashed */}
-            <circle cx="200" cy="200" r="175" fill="none" stroke="rgba(168,85,247,0.08)" strokeWidth="0.5"
-              strokeDasharray="8 12"
-              style={{ animation: 'orbitCW 8s linear infinite', transformOrigin: '200px 200px' }} />
-            {/* Orbiting dot */}
-            <circle cx="385" cy="200" r="3" fill="#a855f7" opacity="0.8"
-              style={{ animation: 'orbitCW 20s linear infinite', transformOrigin: '200px 200px' }} />
+            <circle cx="200" cy="200" r="185" fill="none" stroke="rgba(168,85,247,0.15)" strokeWidth="1" style={{ animation: 'orbitCW 20s linear infinite', transformOrigin: '200px 200px' }} />
+            <circle cx="200" cy="200" r="195" fill="none" stroke="rgba(124,58,237,0.1)" strokeWidth="0.5" style={{ animation: 'orbitCCW 12s linear infinite', transformOrigin: '200px 200px' }} />
+            <circle cx="200" cy="200" r="175" fill="none" stroke="rgba(168,85,247,0.08)" strokeWidth="0.5" strokeDasharray="8 12" style={{ animation: 'orbitCW 8s linear infinite', transformOrigin: '200px 200px' }} />
+            <circle cx="385" cy="200" r="3" fill="#a855f7" opacity="0.8" style={{ animation: 'orbitCW 20s linear infinite', transformOrigin: '200px 200px' }} />
           </svg>
         </div>
       )}
@@ -409,33 +605,15 @@ const AdminCheckIn = () => {
                 <stop offset="0%" stopColor="#a855f7" stopOpacity="0.3" />
                 <stop offset="100%" stopColor="#6366f1" stopOpacity="0.1" />
               </linearGradient>
-              <clipPath id="hexClip">
-                <polygon points={hexPoints} />
-              </clipPath>
-              <filter id="hexGlow">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
+              <clipPath id="hexClip"><polygon points={hexPoints} /></clipPath>
+              <filter id="hexGlow"><feGaussianBlur stdDeviation="4" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
             </defs>
-            {/* Outer hex — animated glow */}
-            <polygon points={hexPoints} fill="none" stroke="url(#hexGrad)" strokeWidth="2"
-              filter="url(#hexGlow)"
-              style={{ animation: 'hexPulse 2s ease-in-out infinite' }} />
-            {/* Inner hex — subtle */}
-            <polygon points="160,24 290,96 290,224 160,296 30,224 30,96" fill="none"
-              stroke="url(#hexGradInner)" strokeWidth="1" />
-            {/* Corner dots */}
+            <polygon points={hexPoints} fill="none" stroke="url(#hexGrad)" strokeWidth="2" filter="url(#hexGlow)" style={{ animation: 'hexPulse 2s ease-in-out infinite' }} />
+            <polygon points="160,24 290,96 290,224 160,296 30,224 30,96" fill="none" stroke="url(#hexGradInner)" strokeWidth="1" />
             {hexVertices.map(([cx, cy], i) => (
-              <circle key={i} cx={cx} cy={cy} r="4" fill="#a855f7" opacity="0.8"
-                style={{ animation: `dotPulse 2s ease-in-out ${i * 0.3}s infinite` }} />
+              <circle key={i} cx={cx} cy={cy} r="4" fill="#a855f7" opacity="0.8" style={{ animation: `dotPulse 2s ease-in-out ${i * 0.3}s infinite` }} />
             ))}
-            {/* Scan line inside hex */}
-            <line x1="40" y1="160" x2="280" y2="160" stroke="#a855f7" strokeWidth="1.5"
-              opacity="0.6" clipPath="url(#hexClip)"
-              style={{ animation: 'hexScanLine 2.5s linear infinite' }} />
+            <line x1="40" y1="160" x2="280" y2="160" stroke="#a855f7" strokeWidth="1.5" opacity="0.6" clipPath="url(#hexClip)" style={{ animation: 'hexScanLine 2.5s linear infinite' }} />
           </svg>
         </div>
       )}
@@ -456,6 +634,19 @@ const AdminCheckIn = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Mute toggle */}
+          <button
+            onClick={() => { setIsMuted(m => !m); window.speechSynthesis.cancel(); }}
+            style={{
+              background: isMuted ? 'rgba(239,68,68,0.15)' : 'rgba(124,58,237,0.15)',
+              border: `1px solid ${isMuted ? 'rgba(239,68,68,0.4)' : 'rgba(124,58,237,0.3)'}`,
+              color: isMuted ? '#ef4444' : '#a855f7',
+              borderRadius: '10px', padding: '8px 16px', fontSize: '0.85rem',
+              fontWeight: '600', cursor: 'pointer', backdropFilter: 'blur(8px)', transition: 'all 0.2s ease',
+            }}
+          >
+            {isMuted ? '🔇 Muted' : '🔊 Voice On'}
+          </button>
           <div className="px-3.5 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', backdropFilter: 'blur(8px)', color: '#10b981' }}>
             🔒 Admin Mode
           </div>
@@ -472,7 +663,7 @@ const AdminCheckIn = () => {
         </button>
       </div>
 
-      {/* z15 — HUD stats panel (top-right) */}
+      {/* z15 — HUD stats */}
       <div className="absolute top-20 right-4 flex flex-col gap-2" style={{ zIndex: 15, pointerEvents: 'none' }}>
         {[
           { label: 'CHECKED IN', value: checkedInCount, color: '#10b981' },
@@ -480,29 +671,19 @@ const AdminCheckIn = () => {
           { label: 'TEAMS DONE', value: teamsFullyDone, color: '#a855f7' },
         ].map(stat => (
           <div key={stat.label} className="px-3 py-2 rounded-lg" style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)', border: `1px solid ${stat.color}33` }}>
-            <div className="text-lg font-display font-bold" style={{ color: stat.color }}>
-              {stat.value}
-            </div>
-            <div className="text-[0.6rem] font-semibold tracking-wider" style={{ color: `${stat.color}99` }}>
-              {stat.label}
-            </div>
+            <div className="text-lg font-display font-bold" style={{ color: stat.color }}>{stat.value}</div>
+            <div className="text-[0.6rem] font-semibold tracking-wider" style={{ color: `${stat.color}99` }}>{stat.label}</div>
           </div>
         ))}
       </div>
 
-      {/* z15 — Dynamic status ring + text (bottom) */}
+      {/* z15 — Status ring + text (bottom) */}
       <div className="absolute bottom-0 left-0 right-0 p-4 text-center" style={{ zIndex: 15 }}>
         {kioskState === 'scanning' && readyToScan && (
           <div className="flex flex-col items-center gap-3 mb-2">
             <div className="relative flex items-center justify-center" style={{ width: 48, height: 48 }}>
-              <div className="absolute inset-0 rounded-full" style={{
-                border: `2px solid ${faceDetected ? '#a855f7' : '#10b981'}`,
-                animation: 'statusPulseRing 2s ease-out infinite',
-              }} />
-              <div className="w-3 h-3 rounded-full" style={{
-                background: faceDetected ? '#a855f7' : '#10b981',
-                boxShadow: `0 0 12px ${faceDetected ? '#a855f7' : '#10b981'}`,
-              }} />
+              <div className="absolute inset-0 rounded-full" style={{ border: `2px solid ${faceDetected ? '#a855f7' : '#10b981'}`, animation: 'statusPulseRing 2s ease-out infinite' }} />
+              <div className="w-3 h-3 rounded-full" style={{ background: faceDetected ? '#a855f7' : '#10b981', boxShadow: `0 0 12px ${faceDetected ? '#a855f7' : '#10b981'}` }} />
             </div>
             <div className="px-6 py-3 rounded-xl inline-block" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
               <span className="text-foreground text-sm">
@@ -573,18 +754,51 @@ const AdminCheckIn = () => {
       {/* z30 — SUCCESS */}
       {kioskState === 'success' && matchedParticipant && (
         <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4" style={{ animation: 'successPop 0.5s ease-out' }}>
+          <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto" style={{ animation: 'successPop 0.5s ease-out' }}>
+            {/* Photo tab toggle */}
+            {arrivalSelfie && (
+              <div className="flex justify-center gap-2 mb-4">
+                {(['Profile', 'Arrival'] as const).map(tab => (
+                  <button key={tab} onClick={() => setPhotoTab(tab)} style={{
+                    background: photoTab === tab ? 'linear-gradient(135deg,#7c3aed,#a855f7)' : 'rgba(124,58,237,0.1)',
+                    border: '1px solid rgba(124,58,237,0.3)', color: 'white', borderRadius: '8px',
+                    padding: '5px 16px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s ease',
+                  }}>
+                    {tab === 'Profile' ? '🪪 Profile' : '📸 Arrival'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Photo */}
             <div className="flex justify-center mb-4" style={{ animation: 'successPop 0.5s cubic-bezier(0.34,1.56,0.64,1)', animationDelay: '0.1s', animationFillMode: 'both' }}>
               <div className="relative" style={{ width: 120, height: 120 }}>
                 <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, #7c3aed, #a855f7, #6366f1, #7c3aed)', animation: 'rotateRing 3s linear infinite', padding: 3, borderRadius: '50%' }} />
                 <div className="absolute rounded-full bg-background" style={{ top: 3, left: 3, right: 3, bottom: 3 }} />
-                <img src={matchedParticipant.photo_url || '/placeholder.svg'} alt={matchedParticipant.name} className="absolute rounded-full object-cover" style={{ top: 6, left: 6, width: 108, height: 108 }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }} />
+                <img src={successPhotoSrc} alt={matchedParticipant.name} className="absolute rounded-full object-cover" style={{ top: 6, left: 6, width: 108, height: 108 }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }} />
                 <div className="absolute rounded-full bg-primary/20 items-center justify-center text-3xl font-bold text-primary" style={{ top: 6, left: 6, width: 108, height: 108, display: 'none' }}>{matchedParticipant.name?.charAt(0).toUpperCase()}</div>
                 <div className="absolute flex items-center justify-center w-8 h-8 rounded-full bg-success text-white text-sm font-bold shadow-lg" style={{ bottom: 2, right: 2, border: '3px solid hsl(var(--background))' }}>✓</div>
+                {photoTab === 'Arrival' && arrivalSelfie && (
+                  <div className="absolute flex items-center justify-center w-7 h-7 rounded-full text-xs" style={{ top: 2, left: 2, background: 'rgba(124,58,237,0.9)', border: '2px solid hsl(var(--background))' }}>📸</div>
+                )}
               </div>
             </div>
+
             <div className="text-5xl text-center mb-3">✅</div>
             <h2 className="text-2xl font-display font-bold text-foreground text-center mb-1">Welcome, {matchedParticipant.name}!</h2>
+
+            {/* Emotion badge */}
+            {detectedEmotion && (
+              <div className="flex items-center justify-center gap-2 mb-3" style={{ animation: 'emotionPop 0.5s ease-out 0.3s both' }}>
+                <span className="text-2xl">{detectedEmotion.emoji}</span>
+                <div>
+                  <div className="text-xs font-bold" style={{ color: detectedEmotion.color }}>{detectedEmotion.label}</div>
+                  <div className="text-[0.6rem] text-muted-foreground">MOOD DETECTED</div>
+                </div>
+                <div className="w-2 h-2 rounded-full" style={{ background: detectedEmotion.color, animation: 'pulse-glow 2s ease-in-out infinite' }} />
+              </div>
+            )}
+
             {matchedParticipant.is_team_leader && (
               <div className="text-center mb-3"><span className="text-xs bg-primary/20 text-primary px-3 py-1 rounded-full">👑 Team Leader</span></div>
             )}
@@ -618,7 +832,29 @@ const AdminCheckIn = () => {
                 <div className="mt-2 text-center text-sm text-success font-semibold">🎉 Entire team is now checked in!</div>
               )}
             </div>
-            <p className="text-xs text-muted-foreground text-center">Auto-resetting in 4 seconds...</p>
+
+            {/* Download selfie button */}
+            {arrivalSelfie && (
+              <div className="text-center">
+                <button
+                  onClick={() => {
+                    const a = document.createElement('a');
+                    a.href = arrivalSelfie!;
+                    a.download = `HackMarch_${matchedParticipant.registration_id}_arrival.jpg`;
+                    a.click();
+                  }}
+                  style={{
+                    background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)',
+                    color: '#a855f7', borderRadius: '10px', padding: '8px 20px', fontSize: '0.8rem',
+                    fontWeight: '600', cursor: 'pointer', marginTop: '8px', transition: 'all 0.2s ease',
+                  }}
+                >
+                  📥 Download Arrival Photo
+                </button>
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground text-center mt-3">Auto-resetting in 4 seconds...</p>
           </div>
         </div>
       )}
