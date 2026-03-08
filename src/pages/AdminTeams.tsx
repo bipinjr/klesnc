@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface TeamSummary {
   team_name: string; college: string; payment_verified: boolean; payment_screenshot_url: string;
