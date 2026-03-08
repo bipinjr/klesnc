@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import html2canvas from 'html2canvas';
 import { toast } from 'sonner';
 import { resolvePhotoUrls } from '@/lib/storage';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface TeamSummary {
   team_name: string; college: string; payment_verified: boolean; payment_screenshot_url: string;
@@ -49,6 +50,22 @@ const AdminTeams = () => {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const [activeBattleCard, setActiveBattleCard] = useState<TeamSummary | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteTeam = async (teamName: string) => {
+    setDeleting(true);
+    try {
+      await supabase.from('participants').delete().eq('team_name', teamName);
+      await supabase.from('teams').delete().eq('team_name', teamName);
+      setTeams(prev => prev.filter(t => t.team_name !== teamName));
+      toast.success(`Team "${teamName}" deleted`);
+    } catch {
+      toast.error('Failed to delete team');
+    }
+    setDeleting(false);
+    setDeleteTarget(null);
+  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -136,6 +153,7 @@ const AdminTeams = () => {
               <th className="text-left px-5 py-3">Payment</th>
               <th className="text-left px-5 py-3">Status</th>
               <th className="text-left px-5 py-3">Card</th>
+              <th className="text-left px-5 py-3">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -177,6 +195,18 @@ const AdminTeams = () => {
                         }}
                       >
                         ⚔️ Battle Card
+                      </button>
+                    </td>
+                    <td className="px-5 py-3">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setDeleteTarget(t.team_name); }}
+                        style={{
+                          background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
+                          color: '#ef4444', borderRadius: '8px', padding: '6px 14px', fontSize: '0.82rem',
+                          fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s ease',
+                        }}
+                      >
+                        🗑️ Delete
                       </button>
                     </td>
                   </tr>
@@ -270,6 +300,27 @@ const AdminTeams = () => {
           </div>
         </div>
       )}
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Team "{deleteTarget}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the team and all its members. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={() => deleteTarget && deleteTeam(deleteTarget)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
