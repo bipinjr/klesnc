@@ -20,7 +20,7 @@ const RegisterSuccess = () => {
     confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
     if (teamId) {
       supabase.from('teams').select('*').eq('id', teamId).single().then(({ data }) => setTeam(data));
-      supabase.from('participants').select('*').eq('team_id', teamId).order('team_member_number').then(({ data }) => setMembers(data || []));
+      supabase.from('public_participants' as any).select('id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at').eq('team_id', teamId).order('team_member_number').then(({ data }) => setMembers(data || []));
     }
   }, [teamId]);
 

@@ -33,7 +33,7 @@ const RegisterTrack = () => {
     // Try by team name
     const { data: teamData } = await supabase.from('teams').select('*').ilike('team_name', query.trim()).single();
     if (teamData) {
-      const { data: allMembers } = await supabase.from('participants').select('*').eq('team_name', teamData.team_name).order('team_member_number');
+      const { data: allMembers } = await supabase.from('public_participants' as any).select(safeSelect).eq('team_name', teamData.team_name).order('team_member_number');
       setTeam(teamData);
       setMembers(allMembers || []);
     } else {
