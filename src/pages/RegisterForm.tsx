@@ -354,18 +354,18 @@ const RegisterForm = () => {
           <div className="glass-bright rounded-2xl p-6 md:p-8" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <h2 className="text-lg font-display font-bold text-foreground mb-6">💳 Registration Payment</h2>
 
-            <p className="text-foreground text-sm mb-6">Registration Fee: <span className="font-bold text-primary">₹500 per team</span></p>
+            <p className="text-foreground text-sm mb-6">Registration Fee: <span className="font-bold text-primary">₹1000 per team</span></p>
 
             {/* QR Code */}
             <div className="flex justify-center mb-6">
               <div style={{ background: 'white', borderRadius: '16px', padding: '20px', boxShadow: '0 0 40px rgba(124,58,237,0.3)' }}>
                 <img
-                  src="https://upiqr.in/api/qr?name=HackMarch2.0&vpa=hackmarch@upi&amount=500&tn=HackMarch2.0Registration"
+                  src="https://upiqr.in/api/qr?name=HackMarch2.0&vpa=hackmarch@upi&amount=1000&tn=HackMarch2.0Registration"
                   alt="UPI QR Code"
                   style={{ width: 200, height: 200, display: 'block' }}
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
-                <p className="text-center text-xs text-gray-600 mt-2 font-medium">Scan to pay ₹500</p>
+                <p className="text-center text-xs text-gray-600 mt-2 font-medium">Scan to pay ₹1000</p>
               </div>
             </div>
 
@@ -376,7 +376,7 @@ const RegisterForm = () => {
 
             <div className="bg-muted/20 rounded-xl p-4 mb-6 text-sm text-muted-foreground space-y-1">
               <p>1️⃣ Scan QR or use UPI ID above</p>
-              <p>2️⃣ Pay exactly ₹500</p>
+              <p>2️⃣ Pay exactly ₹1000</p>
               <p>3️⃣ Take screenshot of payment confirmation</p>
               <p>4️⃣ Upload screenshot below</p>
             </div>
@@ -452,7 +452,7 @@ const RegisterForm = () => {
                   {paymentPreview && <img src={paymentPreview} className="w-10 h-10 rounded-lg object-cover" />}
                   <div className="text-sm">
                     <p className="text-foreground font-medium">💳 Payment</p>
-                    <p className="text-xs text-muted-foreground">₹500 · Pending Verification</p>
+                    <p className="text-xs text-muted-foreground">₹1000 · Pending Verification</p>
                   </div>
                 </div>
               </div>
