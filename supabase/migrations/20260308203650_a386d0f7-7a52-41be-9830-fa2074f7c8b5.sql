@@ -1,0 +1,1 @@
+INSERT INTO public.user_roles (user_id, role) VALUES ('0958e267-2575-4db8-a193-e29924a8090c', 'admin');
