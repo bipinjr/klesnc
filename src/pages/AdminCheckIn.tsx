@@ -24,7 +24,6 @@ const AdminCheckIn = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
@@ -36,6 +35,7 @@ const AdminCheckIn = () => {
   const [noDescriptorsWarning, setNoDescriptorsWarning] = useState(false);
   const [readyToScan, setReadyToScan] = useState(false);
   const [kioskState, setKioskState] = useState<KioskState>('scanning');
+  const [faceDetected, setFaceDetected] = useState(false);
 
   const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
   const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
@@ -45,32 +45,40 @@ const AdminCheckIn = () => {
   const [teamTotal, setTeamTotal] = useState(0);
   const [teamPaymentVerified, setTeamPaymentVerified] = useState(false);
   const [checkedInCount, setCheckedInCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
+  const [teamsFullyDone, setTeamsFullyDone] = useState(0);
+
+  // Particle state
+  const [particles] = useState(() =>
+    Array.from({ length: 30 }, (_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: Math.random() * 3 + 1,
+      speed: Math.random() * 0.3 + 0.1,
+      opacity: Math.random() * 0.4 + 0.1,
+    }))
+  );
+  const [particlePositions, setParticlePositions] = useState(particles);
+
+  // Particle animation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setParticlePositions(prev => prev.map(p => ({
+        ...p,
+        x: p.x + Math.sin(Date.now() * 0.001 + p.id) * 0.05,
+        y: ((p.y - p.speed) + 100) % 100,
+      })));
+    }, 50);
+    return () => clearInterval(interval);
+  }, []);
 
   const stopEverything = useCallback(() => {
-    if (scanIntervalRef.current) {
-      clearInterval(scanIntervalRef.current);
-      scanIntervalRef.current = null;
-    }
-    if (qrScanIntervalRef.current) {
-      clearInterval(qrScanIntervalRef.current);
-      qrScanIntervalRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => {
-        track.stop();
-        track.enabled = false;
-      });
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.srcObject = null;
-      videoRef.current.load();
-    }
-    if (canvasRef.current) {
-      const ctx = canvasRef.current.getContext('2d');
-      ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-    }
+    if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
+    if (qrScanIntervalRef.current) { clearInterval(qrScanIntervalRef.current); qrScanIntervalRef.current = null; }
+    if (streamRef.current) { streamRef.current.getTracks().forEach(track => { track.stop(); track.enabled = false; }); streamRef.current = null; }
+    if (videoRef.current) { videoRef.current.pause(); videoRef.current.srcObject = null; videoRef.current.load(); }
+    if (canvasRef.current) { const ctx = canvasRef.current.getContext('2d'); ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height); }
   }, []);
 
   const fetchTeamStatus = useCallback(async (teamName: string) => {
@@ -140,7 +148,13 @@ const AdminCheckIn = () => {
       setLoadProgress(80);
 
       const { data: allP } = await supabase.from('participants').select('is_present');
-      setCheckedInCount((allP || []).filter((p: any) => p.is_present).length);
+      const presentCount = (allP || []).filter((p: any) => p.is_present).length;
+      setCheckedInCount(presentCount);
+      setTotalCount((allP || []).length);
+
+      // Count fully done teams
+      const { data: teamSummary } = await supabase.from('team_attendance_summary').select('fully_checked_in');
+      setTeamsFullyDone((teamSummary || []).filter((t: any) => t.fully_checked_in).length);
 
       setLoadingDescriptors(false);
       setLoadProgress(100);
@@ -161,10 +175,7 @@ const AdminCheckIn = () => {
       setReadyToScan(true);
     }
     initialize();
-
-    return () => {
-      stopEverything();
-    };
+    return () => { stopEverything(); };
   }, [stopEverything]);
 
   // Scan loop
@@ -179,6 +190,7 @@ const AdminCheckIn = () => {
         .withFaceLandmarks().withFaceDescriptor();
 
       if (det) {
+        setFaceDetected(true);
         drawBoundingBox(det);
         const match = faceMatcher.findBestMatch(det.descriptor);
         if (match.label !== 'unknown') {
@@ -205,6 +217,7 @@ const AdminCheckIn = () => {
               .select('is_present').eq('team_name', participant.team_name);
             if (teamData && teamData.every((m: any) => m.is_present)) {
               confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+              setTeamsFullyDone(c => c + 1);
             }
 
             setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 4000);
@@ -213,45 +226,35 @@ const AdminCheckIn = () => {
           setKioskState('failed');
           setTimeout(() => setKioskState('scanning'), 3000);
         }
+      } else {
+        setFaceDetected(false);
       }
     }, 300);
 
     return () => {
-      if (scanIntervalRef.current) {
-        clearInterval(scanIntervalRef.current);
-        scanIntervalRef.current = null;
-      }
+      if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
   }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus, scanMode]);
 
-  // Visibility change — pause/resume scanning
+  // Visibility change
   useEffect(() => {
     function handleVisibilityChange() {
-      if (document.hidden) {
-        if (scanIntervalRef.current) {
-          clearInterval(scanIntervalRef.current);
-          scanIntervalRef.current = null;
-        }
-      }
+      if (document.hidden && scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     }
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
-  // Listen for kioskExit custom event from sidebar
+  // kioskExit event
   useEffect(() => {
-    function handleKioskExit() {
-      stopEverything();
-    }
+    function handleKioskExit() { stopEverything(); }
     window.addEventListener('kioskExit', handleKioskExit);
     return () => window.removeEventListener('kioskExit', handleKioskExit);
   }, [stopEverything]);
 
-  // Browser back button
+  // Browser back
   useEffect(() => {
-    function handlePopState() {
-      stopEverything();
-    }
+    function handlePopState() { stopEverything(); }
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [stopEverything]);
@@ -307,13 +310,138 @@ const AdminCheckIn = () => {
     };
   }, [scanMode, readyToScan, kioskState, scanQRFromVideo]);
 
+  const hexPoints = "160,8 302,88 302,232 160,312 18,232 18,88";
+  const hexVertices: [number, number][] = [[160,8],[302,88],[302,232],[160,312],[18,232],[18,88]];
+
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">
-      <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" style={{ transform: 'scaleX(-1)', pointerEvents: 'none' }} />
+      {/* z1 — Video */}
+      <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" style={{ zIndex: 1, transform: 'scaleX(-1)' }} />
+      {/* z2 — Canvas */}
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" style={{ zIndex: 2, transform: 'scaleX(-1)', pointerEvents: 'none' }} />
 
-      {/* Admin top bar */}
-      <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between p-4" style={{ background: 'linear-gradient(to bottom, rgba(8,8,18,0.95), transparent)' }}>
+      {/* z6 — Vignette + scanlines */}
+      <div className="absolute inset-0" style={{
+        zIndex: 6, pointerEvents: 'none',
+        background: 'radial-gradient(ellipse at center, transparent 50%, rgba(124,58,237,0.15) 100%)',
+      }} />
+      <div className="absolute inset-0" style={{
+        zIndex: 6, pointerEvents: 'none', opacity: 0.03,
+        backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 4px)',
+        backgroundSize: '100% 4px',
+      }} />
+
+      {/* z7 — Grid overlay (face detected only) */}
+      {faceDetected && kioskState === 'scanning' && (
+        <div className="absolute inset-0" style={{
+          zIndex: 7, pointerEvents: 'none', opacity: 0.08,
+          backgroundImage: 'linear-gradient(rgba(168,85,247,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.3) 1px, transparent 1px)',
+          backgroundSize: '40px 40px',
+          animation: 'gridFadeIn 0.3s ease-out',
+        }} />
+      )}
+
+      {/* z8 — Particle field */}
+      <svg className="absolute inset-0 w-full h-full" style={{ zIndex: 8, pointerEvents: 'none' }}>
+        {particlePositions.map(p => (
+          <circle
+            key={p.id}
+            cx={`${p.x}%`}
+            cy={`${p.y}%`}
+            r={p.size}
+            fill="#a855f7"
+            opacity={p.opacity}
+          />
+        ))}
+      </svg>
+
+      {/* z8 — Corner accent top-left */}
+      <div className="absolute top-6 left-6" style={{ zIndex: 8, pointerEvents: 'none' }}>
+        {[0,1,2].map(i => (
+          <div key={i} className="mb-1.5" style={{
+            width: `${40 - i * 12}px`, height: '2px',
+            background: `rgba(168,85,247,${0.6 - i * 0.15})`,
+          }} />
+        ))}
+      </div>
+      {/* z8 — Corner accent bottom-right */}
+      <div className="absolute bottom-6 right-6 flex flex-col items-end" style={{ zIndex: 8, pointerEvents: 'none' }}>
+        {[0,1,2].map(i => (
+          <div key={i} className="mb-1.5" style={{
+            width: `${40 - i * 12}px`, height: '2px',
+            background: `rgba(168,85,247,${0.6 - i * 0.15})`,
+          }} />
+        ))}
+      </div>
+
+      {/* z9 — Orbital rings */}
+      {kioskState === 'scanning' && readyToScan && (
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 9, pointerEvents: 'none' }}>
+          <svg width="400" height="400" viewBox="0 0 400 400" style={{ overflow: 'visible' }}>
+            {/* Ring 1 — slow CW */}
+            <circle cx="200" cy="200" r="185" fill="none" stroke="rgba(168,85,247,0.15)" strokeWidth="1"
+              style={{ animation: 'orbitCW 20s linear infinite', transformOrigin: '200px 200px' }} />
+            {/* Ring 2 — medium CCW */}
+            <circle cx="200" cy="200" r="195" fill="none" stroke="rgba(124,58,237,0.1)" strokeWidth="0.5"
+              style={{ animation: 'orbitCCW 12s linear infinite', transformOrigin: '200px 200px' }} />
+            {/* Ring 3 — fast CW dashed */}
+            <circle cx="200" cy="200" r="175" fill="none" stroke="rgba(168,85,247,0.08)" strokeWidth="0.5"
+              strokeDasharray="8 12"
+              style={{ animation: 'orbitCW 8s linear infinite', transformOrigin: '200px 200px' }} />
+            {/* Orbiting dot */}
+            <circle cx="385" cy="200" r="3" fill="#a855f7" opacity="0.8"
+              style={{ animation: 'orbitCW 20s linear infinite', transformOrigin: '200px 200px' }} />
+          </svg>
+        </div>
+      )}
+
+      {/* z10 — Hexagonal scan frame */}
+      {kioskState === 'scanning' && readyToScan && (
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 10, pointerEvents: 'none' }}>
+          <svg width="320" height="320" viewBox="0 0 320 320" style={{ overflow: 'visible' }}>
+            <defs>
+              <linearGradient id="hexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#a855f7" />
+                <stop offset="50%" stopColor="#7c3aed" />
+                <stop offset="100%" stopColor="#6366f1" />
+              </linearGradient>
+              <linearGradient id="hexGradInner" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#a855f7" stopOpacity="0.3" />
+                <stop offset="100%" stopColor="#6366f1" stopOpacity="0.1" />
+              </linearGradient>
+              <clipPath id="hexClip">
+                <polygon points={hexPoints} />
+              </clipPath>
+              <filter id="hexGlow">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            {/* Outer hex — animated glow */}
+            <polygon points={hexPoints} fill="none" stroke="url(#hexGrad)" strokeWidth="2"
+              filter="url(#hexGlow)"
+              style={{ animation: 'hexPulse 2s ease-in-out infinite' }} />
+            {/* Inner hex — subtle */}
+            <polygon points="160,24 290,96 290,224 160,296 30,224 30,96" fill="none"
+              stroke="url(#hexGradInner)" strokeWidth="1" />
+            {/* Corner dots */}
+            {hexVertices.map(([cx, cy], i) => (
+              <circle key={i} cx={cx} cy={cy} r="4" fill="#a855f7" opacity="0.8"
+                style={{ animation: `dotPulse 2s ease-in-out ${i * 0.3}s infinite` }} />
+            ))}
+            {/* Scan line inside hex */}
+            <line x1="40" y1="160" x2="280" y2="160" stroke="#a855f7" strokeWidth="1.5"
+              opacity="0.6" clipPath="url(#hexClip)"
+              style={{ animation: 'hexScanLine 2.5s linear infinite' }} />
+          </svg>
+        </div>
+      )}
+
+      {/* z15 — Admin top bar */}
+      <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-4" style={{ zIndex: 15, background: 'linear-gradient(to bottom, rgba(8,8,18,0.95), transparent)' }}>
         <button
           onClick={() => { stopEverything(); navigate('/admin/dashboard'); }}
           className="px-5 py-2.5 rounded-xl text-foreground text-sm font-medium"
@@ -328,18 +456,14 @@ const AdminCheckIn = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="px-4 py-2 rounded-xl text-sm" style={{ background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.3)', backdropFilter: 'blur(8px)' }}>
-            <span className="text-primary font-semibold">{checkedInCount}</span>
-            <span className="text-muted-foreground text-xs ml-1">checked in</span>
-          </div>
           <div className="px-3.5 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', backdropFilter: 'blur(8px)', color: '#10b981' }}>
             🔒 Admin Mode
           </div>
         </div>
       </div>
 
-      {/* Scan mode toggle */}
-      <div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex rounded-xl overflow-hidden" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+      {/* z15 — Scan mode toggle */}
+      <div className="absolute top-20 left-1/2 -translate-x-1/2 flex rounded-xl overflow-hidden" style={{ zIndex: 15, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
         <button onClick={() => setScanMode('face')} className="px-4 py-2 text-sm font-semibold transition-all" style={{ background: scanMode === 'face' ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'transparent', color: 'white' }}>
           👁️ Face Scan
         </button>
@@ -348,24 +472,60 @@ const AdminCheckIn = () => {
         </button>
       </div>
 
-      {/* Scanning frame */}
-      {kioskState === 'scanning' && readyToScan && (
-        <div className="absolute inset-0 flex items-center justify-center z-5 pointer-events-none">
-          <div className="relative w-72 h-72 md:w-80 md:h-80" style={{ animation: 'pulseBorder 2s ease-in-out infinite', border: '2px solid rgba(124,58,237,0.6)', borderRadius: '24px' }}>
-            <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-primary rounded-tl-xl" />
-            <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-primary rounded-tr-xl" />
-            <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-primary rounded-bl-xl" />
-            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-primary rounded-br-xl" />
-            <div className="absolute left-2 right-2 h-0.5 bg-primary/80" style={{ animation: 'scanLine 2s linear infinite' }} />
+      {/* z15 — HUD stats panel (top-right) */}
+      <div className="absolute top-20 right-4 flex flex-col gap-2" style={{ zIndex: 15, pointerEvents: 'none' }}>
+        {[
+          { label: 'CHECKED IN', value: checkedInCount, color: '#10b981' },
+          { label: 'PENDING', value: totalCount - checkedInCount, color: '#f59e0b' },
+          { label: 'TEAMS DONE', value: teamsFullyDone, color: '#a855f7' },
+        ].map(stat => (
+          <div key={stat.label} className="px-3 py-2 rounded-lg" style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)', border: `1px solid ${stat.color}33` }}>
+            <div className="text-lg font-display font-bold" style={{ color: stat.color }}>
+              {stat.value}
+            </div>
+            <div className="text-[0.6rem] font-semibold tracking-wider" style={{ color: `${stat.color}99` }}>
+              {stat.label}
+            </div>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
 
-      {/* Bottom bar */}
-      <div className="absolute bottom-0 left-0 right-0 z-10 p-4 text-center">
+      {/* z15 — Dynamic status ring + text (bottom) */}
+      <div className="absolute bottom-0 left-0 right-0 p-4 text-center" style={{ zIndex: 15 }}>
         {kioskState === 'scanning' && readyToScan && (
+          <div className="flex flex-col items-center gap-3 mb-2">
+            <div className="relative flex items-center justify-center" style={{ width: 48, height: 48 }}>
+              <div className="absolute inset-0 rounded-full" style={{
+                border: `2px solid ${faceDetected ? '#a855f7' : '#10b981'}`,
+                animation: 'statusPulseRing 2s ease-out infinite',
+              }} />
+              <div className="w-3 h-3 rounded-full" style={{
+                background: faceDetected ? '#a855f7' : '#10b981',
+                boxShadow: `0 0 12px ${faceDetected ? '#a855f7' : '#10b981'}`,
+              }} />
+            </div>
+            <div className="px-6 py-3 rounded-xl inline-block" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+              <span className="text-foreground text-sm">
+                {scanMode === 'qr' && '📱 Hold your QR code up to the camera'}
+                {scanMode === 'face' && !faceDetected && '👁️ Look at the camera to check in'}
+                {scanMode === 'face' && faceDetected && '✨ Face detected — hold still...'}
+              </span>
+            </div>
+          </div>
+        )}
+        {kioskState === 'success' && (
           <div className="px-6 py-3 rounded-xl inline-block mb-2" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
-            <span className="text-foreground text-sm">{scanMode === 'face' ? '👁️ Look at the camera to check in' : '📱 Hold your QR code up to the camera'}</span>
+            <span className="text-success text-sm font-semibold">✅ Check-in successful!</span>
+          </div>
+        )}
+        {kioskState === 'failed' && (
+          <div className="px-6 py-3 rounded-xl inline-block mb-2" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+            <span className="text-destructive text-sm font-semibold">❌ Face not recognised</span>
+          </div>
+        )}
+        {kioskState === 'alreadyCheckedIn' && (
+          <div className="px-6 py-3 rounded-xl inline-block mb-2" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+            <span className="text-warning text-sm font-semibold">🔄 Already checked in</span>
           </div>
         )}
         <div className="block">
@@ -373,9 +533,9 @@ const AdminCheckIn = () => {
         </div>
       </div>
 
-      {/* Camera loading */}
+      {/* z20 — Camera loading */}
       {cameraLoading && !cameraError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-background/90">
+        <div className="absolute inset-0 flex items-center justify-center bg-background/90" style={{ zIndex: 20 }}>
           <div className="text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" style={{ animation: 'spin 1s linear infinite' }} />
             <p className="text-foreground">📷 Starting camera...</p>
@@ -383,9 +543,9 @@ const AdminCheckIn = () => {
         </div>
       )}
 
-      {/* Models loading */}
+      {/* z20 — Models loading */}
       {loadingModels && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 20, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-sm text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <div className="text-4xl mb-3">⚙️</div>
             <h3 className="text-lg font-display font-bold text-foreground mb-2">Loading Face Recognition</h3>
@@ -395,9 +555,9 @@ const AdminCheckIn = () => {
         </div>
       )}
 
-      {/* Descriptors loading */}
+      {/* z20 — Descriptors loading */}
       {loadingDescriptors && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 20, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-sm text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <div className="text-4xl mb-3">🧠</div>
             <h3 className="text-lg font-display font-bold text-foreground mb-2">Loading Participant Data</h3>
@@ -410,9 +570,9 @@ const AdminCheckIn = () => {
         </div>
       )}
 
-      {/* SUCCESS */}
+      {/* z30 — SUCCESS */}
       {kioskState === 'success' && matchedParticipant && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4" style={{ animation: 'successPop 0.5s ease-out' }}>
             <div className="flex justify-center mb-4" style={{ animation: 'successPop 0.5s cubic-bezier(0.34,1.56,0.64,1)', animationDelay: '0.1s', animationFillMode: 'both' }}>
               <div className="relative" style={{ width: 120, height: 120 }}>
@@ -463,9 +623,9 @@ const AdminCheckIn = () => {
         </div>
       )}
 
-      {/* FAILED */}
+      {/* z30 — FAILED */}
       {kioskState === 'failed' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out', borderColor: 'rgba(239,68,68,0.3)' }}>
             <div className="text-5xl mb-3">❌</div>
             <h2 className="text-2xl font-display font-bold text-foreground mb-2">Face Not Recognized</h2>
@@ -475,9 +635,9 @@ const AdminCheckIn = () => {
         </div>
       )}
 
-      {/* ALREADY CHECKED IN */}
+      {/* z30 — ALREADY CHECKED IN */}
       {kioskState === 'alreadyCheckedIn' && matchedParticipant && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <div className="flex justify-center mb-3">
               <div className="relative" style={{ width: 72, height: 72 }}>
@@ -509,7 +669,7 @@ const AdminCheckIn = () => {
 
       {/* No descriptors */}
       {noDescriptorsWarning && (
-        <div className="absolute bottom-20 left-4 right-4 z-30">
+        <div className="absolute bottom-20 left-4 right-4" style={{ zIndex: 30 }}>
           <div className="glass-bright rounded-xl p-4 text-center" style={{ borderColor: 'rgba(245,158,11,0.4)' }}>
             <span className="text-warning text-sm">⚠️ No face data found — upload and process participants from admin panel first</span>
           </div>
@@ -518,7 +678,7 @@ const AdminCheckIn = () => {
 
       {/* Camera error */}
       {cameraError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-background">
+        <div className="absolute inset-0 flex items-center justify-center bg-background" style={{ zIndex: 30 }}>
           <div className="text-center px-8" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <div className="text-6xl mb-4">🚫</div>
             <h2 className="text-2xl font-display font-bold text-foreground mb-2">Camera Access Required</h2>
