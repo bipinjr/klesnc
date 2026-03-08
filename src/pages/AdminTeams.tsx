@@ -196,7 +196,18 @@ const AdminTeams = () => {
                             <span className="text-lg">💳</span>
                             <div className="flex-1">
                               <div className="text-sm font-medium text-foreground">Payment</div>
-                              {t.payment_screenshot_url && <a href={t.payment_screenshot_url} target="_blank" className="text-xs text-primary hover:underline">View Screenshot</a>}
+                              {t.payment_screenshot_url && (
+                                <button
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    const { data } = await supabase.storage.from('payment-screenshots').createSignedUrl(t.payment_screenshot_url, 3600);
+                                    if (data?.signedUrl) window.open(data.signedUrl, '_blank');
+                                  }}
+                                  className="text-xs text-primary hover:underline"
+                                >
+                                  View Screenshot
+                                </button>
+                              )}
                             </div>
                             <button onClick={e => { e.stopPropagation(); togglePayment(t.team_name, t.payment_verified); }}
                               className={`text-xs px-3 py-1.5 rounded-lg transition-all ${t.payment_verified ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'}`}>
