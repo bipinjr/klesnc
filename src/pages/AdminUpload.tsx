@@ -167,10 +167,10 @@ const AdminUpload = () => {
       if (paymentFile) {
         const ext = paymentFile.name.split('.').pop();
         const path = `${teamName}/payment.${ext}`;
-        const { data } = await supabase.storage.from('payment-screenshots').upload(path, paymentFile, { upsert: true });
-        if (data) {
-          const { data: urlData } = supabase.storage.from('payment-screenshots').getPublicUrl(path);
-          paymentUrl = urlData.publicUrl;
+        const { error } = await supabase.storage.from('payment-screenshots').upload(path, paymentFile, { upsert: true });
+        if (!error) {
+          // Store path, not public URL (bucket is private)
+          paymentUrl = path;
         }
       }
 

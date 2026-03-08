@@ -125,8 +125,8 @@ const RegisterForm = () => {
       const path = `${teamName.replace(/\s+/g, '_')}/payment_${Date.now()}.${ext}`;
       const { error } = await supabase.storage.from('payment-screenshots').upload(path, paymentFile, { upsert: true });
       if (!error) {
-        const { data: urlData } = supabase.storage.from('payment-screenshots').getPublicUrl(path);
-        setPaymentUrl(urlData.publicUrl);
+        // Store the path, not public URL (bucket is private)
+        setPaymentUrl(path);
       }
     }
   };
