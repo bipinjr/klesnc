@@ -365,7 +365,7 @@ const RegisterForm = () => {
                   style={{ width: 200, height: 200, display: 'block' }}
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
-                <p className="text-center text-xs text-gray-600 mt-2 font-medium">Scan to pay ₹500</p>
+                <p className="text-center text-xs text-gray-600 mt-2 font-medium">Scan to pay ₹1000</p>
               </div>
             </div>
 
