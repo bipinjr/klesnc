@@ -49,7 +49,7 @@ const NotificationBell = () => {
   };
 
   const markAllRead = async () => {
-    await supabase.from('notifications' as any).update({ is_read: true } as any).eq('is_read', false);
+    await supabase.from('notifications').update({ is_read: true }).eq('is_read', false);
     setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
   };
 
