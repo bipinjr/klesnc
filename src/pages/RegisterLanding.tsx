@@ -26,7 +26,7 @@ const RegisterLanding = () => {
         {/* Event details chips */}
         <div className="flex flex-wrap justify-center gap-3 mb-10">
           {[
-            '📅 07 March 2026',
+            '📅 28th March 2026',
             '📍 KLE BCA , RAJAJINAGAR',
             '⏰ 24 Hours',
             '🏆 ₹50,000 Prize Pool',
