@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import * as faceapi from '@vladmandic/face-api';
 import confetti from 'canvas-confetti';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface ParticipantData {
   id: string; name: string; email: string; college: string; team_name: string;
