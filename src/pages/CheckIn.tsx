@@ -204,6 +204,21 @@ const CheckIn = () => {
     return () => clearInterval(interval);
   }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus]);
 
+  if (checkInClosed) {
+    return (
+      <div className="fixed inset-0 bg-background flex items-center justify-center">
+        <div className="glass-bright rounded-2xl p-8 max-w-md text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+          <div className="text-5xl mb-4">🚫</div>
+          <h2 className="text-2xl font-display font-bold text-foreground mb-2">Check-In Closed</h2>
+          <p className="text-muted-foreground mb-6">The check-in kiosk has been disabled by an administrator.</p>
+          <button onClick={() => navigate('/')} className="px-6 py-3 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all">
+            Back to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 bg-background overflow-hidden">
       {/* Video */}
