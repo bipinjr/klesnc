@@ -144,7 +144,7 @@ const AdminReport = () => {
                       {p.is_present ? '✅' : '⏳'}
                     </span>
                   </td>
-                  <td className="px-4 py-2 text-xs text-muted-foreground">{p.checked_in_at ? new Date(p.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                  <td className="px-4 py-2 text-xs text-muted-foreground">{p.checked_in_at ? new Date(p.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '-'}</td>
                 </tr>
               ))}
             </tbody>
