@@ -95,14 +95,24 @@ const CheckIn = () => {
       }
 
       // STEP 4 — FaceMatcher
-      const { data: settings } = await supabase.from('event_settings').select('face_threshold').limit(1).single();
+      const { data: settings } = await supabase.from('event_settings').select('face_threshold, check_in_open').limit(1).single();
+      
+      // Enforce check_in_open
+      if (settings && settings.check_in_open === false) {
+        setCheckInClosed(true);
+        return;
+      }
+      
       const threshold = settings?.face_threshold || 0.6;
 
-      const labeled = data.map((p: any) =>
+      // Resolve photo URLs (bucket is private)
+      const resolvedData = await resolvePhotoUrls(data as any[]);
+
+      const labeled = resolvedData.map((p: any) =>
         new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(p.face_descriptor)])
       );
       setFaceMatcher(new faceapi.FaceMatcher(labeled, threshold));
-      setParticipantsCache(data as ParticipantData[]);
+      setParticipantsCache(resolvedData as ParticipantData[]);
 
       // STEP 5 — ready
       setReadyToScan(true);
