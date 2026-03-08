@@ -28,7 +28,7 @@ const RegisterLanding = () => {
           {[
             '📅 28th March 2026',
             '📍 KLE BCA , RAJAJINAGAR',
-            '⏰ 24 Hours',
+            '⏰ 8 Hours',
             '🏆 ₹50,000 Prize Pool',
           ].map(chip => (
             <div key={chip} className="glass px-4 py-2 rounded-full text-sm text-foreground border border-primary/20">
@@ -54,7 +54,7 @@ const RegisterLanding = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12" style={{ animation: 'fadeSlideIn 0.8s ease-out 0.3s both' }}>
           {[
             { icon: '👥', title: 'Team Size', line1: '2 - 4 Members', line2: 'Min 2, Max 4' },
-            { icon: '💰', title: 'Entry Fee', line1: '₹500 / team', line2: 'Pay via QR' },
+            { icon: '💰', title: 'Entry Fee', line1: '₹1000 / team', line2: 'Pay via QR' },
             { icon: '🎯', title: 'Domains', line1: 'Open to All', line2: 'BCA STUDENTS' },
           ].map(card => (
             <div key={card.title} className="glass-bright rounded-2xl p-6 text-center hover-lift transition-all">
