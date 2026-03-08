@@ -18,6 +18,7 @@ import RegisterLanding from "./pages/RegisterLanding";
 import RegisterForm from "./pages/RegisterForm";
 import RegisterSuccess from "./pages/RegisterSuccess";
 import RegisterTrack from "./pages/RegisterTrack";
+import Arrivals from "./pages/Arrivals";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -41,6 +42,7 @@ const App = () => (
         <HomeButton />
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/arrivals" element={<Arrivals />} />
           <Route path="/register" element={<RegisterLanding />} />
           <Route path="/register/form" element={<RegisterForm />} />
           <Route path="/register/success" element={<RegisterSuccess />} />
