@@ -12,7 +12,7 @@ import AdminParticipants from "./pages/AdminParticipants";
 import AdminTeams from "./pages/AdminTeams";
 import AdminReport from "./pages/AdminReport";
 import AdminSettings from "./pages/AdminSettings";
-import CheckIn from "./pages/CheckIn";
+import AdminCheckIn from "./pages/AdminCheckIn";
 import RegisterLanding from "./pages/RegisterLanding";
 import RegisterForm from "./pages/RegisterForm";
 import RegisterSuccess from "./pages/RegisterSuccess";
