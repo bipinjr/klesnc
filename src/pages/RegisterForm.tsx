@@ -376,7 +376,7 @@ const RegisterForm = () => {
 
             <div className="bg-muted/20 rounded-xl p-4 mb-6 text-sm text-muted-foreground space-y-1">
               <p>1️⃣ Scan QR or use UPI ID above</p>
-              <p>2️⃣ Pay exactly ₹500</p>
+              <p>2️⃣ Pay exactly ₹1000</p>
               <p>3️⃣ Take screenshot of payment confirmation</p>
               <p>4️⃣ Upload screenshot below</p>
             </div>
