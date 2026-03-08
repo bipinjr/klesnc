@@ -14,14 +14,16 @@ const RegisterTrack = () => {
     setLoading(true);
     setSearched(true);
 
+    const safeSelect = 'id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at';
+
     // Try by registration ID first
-    const { data: byReg } = await supabase.from('participants')
-      .select('*').eq('registration_id', query.trim().toUpperCase());
+    const { data: byReg } = await supabase.from('public_participants' as any)
+      .select(safeSelect).eq('registration_id', query.trim().toUpperCase());
 
     if (byReg && byReg.length > 0) {
-      const teamName = byReg[0].team_name;
+      const teamName = (byReg[0] as any).team_name;
       const { data: teamData } = await supabase.from('teams').select('*').eq('team_name', teamName).single();
-      const { data: allMembers } = await supabase.from('participants').select('*').eq('team_name', teamName).order('team_member_number');
+      const { data: allMembers } = await supabase.from('public_participants' as any).select(safeSelect).eq('team_name', teamName).order('team_member_number');
       setTeam(teamData);
       setMembers(allMembers || []);
       setLoading(false);
@@ -31,7 +33,7 @@ const RegisterTrack = () => {
     // Try by team name
     const { data: teamData } = await supabase.from('teams').select('*').ilike('team_name', query.trim()).single();
     if (teamData) {
-      const { data: allMembers } = await supabase.from('participants').select('*').eq('team_name', teamData.team_name).order('team_member_number');
+      const { data: allMembers } = await supabase.from('public_participants' as any).select(safeSelect).eq('team_name', teamData.team_name).order('team_member_number');
       setTeam(teamData);
       setMembers(allMembers || []);
     } else {
