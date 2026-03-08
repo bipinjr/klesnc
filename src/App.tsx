@@ -13,6 +13,10 @@ import AdminTeams from "./pages/AdminTeams";
 import AdminReport from "./pages/AdminReport";
 import AdminSettings from "./pages/AdminSettings";
 import CheckIn from "./pages/CheckIn";
+import RegisterLanding from "./pages/RegisterLanding";
+import RegisterForm from "./pages/RegisterForm";
+import RegisterSuccess from "./pages/RegisterSuccess";
+import RegisterTrack from "./pages/RegisterTrack";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +39,10 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/register" element={<RegisterLanding />} />
+          <Route path="/register/form" element={<RegisterForm />} />
+          <Route path="/register/success" element={<RegisterSuccess />} />
+          <Route path="/register/track" element={<RegisterTrack />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route path="dashboard" element={<AdminDashboard />} />
