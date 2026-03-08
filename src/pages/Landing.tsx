@@ -110,7 +110,7 @@ const Landing = () => {
                     </div>
                   ))}
                 </div>
-                <div className="text-xs text-muted-foreground mt-4">28 March 2026 • BCA - KLE S.Nijalingappa College • 24 Hours</div>
+                <div className="text-xs text-muted-foreground mt-4">28 March 2026 • BCA - KLE S.Nijalingappa College • 8 Hours</div>
               </div>
             )}
           </div>
