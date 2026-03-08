@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home, Camera, Monitor } from 'lucide-react';
+import NotificationBell from '@/components/NotificationBell';
 
 const navItems = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
@@ -84,8 +85,13 @@ const AdminLayout = () => {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto p-6 md:p-8">
-        <Outlet />
+      <main className="flex-1 overflow-auto">
+        <div className="flex items-center justify-end px-6 md:px-8 pt-4">
+          <NotificationBell />
+        </div>
+        <div className="px-6 md:px-8 pb-8">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
