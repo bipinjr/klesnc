@@ -338,6 +338,16 @@ const AdminCheckIn = () => {
         </div>
       </div>
 
+      {/* Scan mode toggle */}
+      <div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex rounded-xl overflow-hidden" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+        <button onClick={() => setScanMode('face')} className="px-4 py-2 text-sm font-semibold transition-all" style={{ background: scanMode === 'face' ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'transparent', color: 'white' }}>
+          👁️ Face Scan
+        </button>
+        <button onClick={() => setScanMode('qr')} className="px-4 py-2 text-sm font-semibold transition-all" style={{ background: scanMode === 'qr' ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'transparent', color: 'white' }}>
+          📱 QR Scan
+        </button>
+      </div>
+
       {/* Scanning frame */}
       {kioskState === 'scanning' && readyToScan && (
         <div className="absolute inset-0 flex items-center justify-center z-5 pointer-events-none">
