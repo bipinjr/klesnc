@@ -4,6 +4,32 @@ import { toast } from 'sonner';
 import Papa from 'papaparse';
 import * as faceapi from '@vladmandic/face-api';
 
+async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img1 = new Image();
+    img1.crossOrigin = 'anonymous';
+    img1.onload = () => resolve(img1);
+    img1.onerror = () => {
+      fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`)
+        .then(res => res.blob())
+        .then(blob => {
+          const blobUrl = URL.createObjectURL(blob);
+          const img2 = new Image();
+          img2.onload = () => { resolve(img2); URL.revokeObjectURL(blobUrl); };
+          img2.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('CORS proxy load failed')); };
+          img2.src = blobUrl;
+        })
+        .catch(() => {
+          const img3 = new Image();
+          img3.onload = () => resolve(img3);
+          img3.onerror = () => reject(new Error('All image load methods failed'));
+          img3.src = url + '?t=' + Date.now();
+        });
+    };
+    img1.src = url;
+  });
+}
+
 function convertDriveLink(url: string) {
   if (!url) return null;
   const f = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
