@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Search, Download } from 'lucide-react';
+import { Search, Download, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogCancel
+} from '@/components/ui/alert-dialog';
 
 interface Participant {
   id: string; name: string; team_name: string; team_id: string; is_team_leader: boolean;
@@ -16,9 +21,18 @@ const AdminParticipants = () => {
   const [filter, setFilter] = useState<'all' | 'present' | 'absent'>('all');
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
 
+  // Bulk delete state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteProgress, setDeleteProgress] = useState({ current: 0, total: 0 });
+
   const fetchParticipants = async () => {
     const { data } = await supabase.from('participants').select('*').order('team_name').order('team_member_number');
     setParticipants((data || []) as Participant[]);
+    // Clear selection on refresh
+    setSelectedIds(new Set());
   };
 
   useEffect(() => { fetchParticipants(); }, []);
@@ -33,11 +47,81 @@ const AdminParticipants = () => {
     return true;
   });
 
+  const filteredIds = new Set(filtered.map(p => p.id));
+  const selectedCount = selectedIds.size;
+  const allFilteredSelected = filtered.length > 0 && filtered.every(p => selectedIds.has(p.id));
+  const someFilteredSelected = filtered.some(p => selectedIds.has(p.id)) && !allFilteredSelected;
+
   const teamGroups = filtered.reduce<Record<string, Participant[]>>((acc, p) => {
     if (!acc[p.team_name]) acc[p.team_name] = [];
     acc[p.team_name].push(p);
     return acc;
   }, {});
+
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      // Deselect all filtered
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        filtered.forEach(p => next.delete(p.id));
+        return next;
+      });
+    } else {
+      // Select all filtered
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        filtered.forEach(p => next.add(p.id));
+        return next;
+      });
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const deselectAll = () => setSelectedIds(new Set());
+
+  const handleBulkDelete = async () => {
+    if (deleteConfirmText !== 'DELETE') return;
+    setDeleting(true);
+    const ids = Array.from(selectedIds);
+    setDeleteProgress({ current: 0, total: ids.length });
+
+    // Get team names of selected participants for cleanup
+    const affectedTeams = new Set(
+      participants.filter(p => selectedIds.has(p.id)).map(p => p.team_name)
+    );
+
+    // Batch delete in groups of 20
+    for (let i = 0; i < ids.length; i += 20) {
+      const batch = ids.slice(i, i + 20);
+      await supabase.from('participants').delete().in('id', batch);
+      setDeleteProgress({ current: Math.min(i + 20, ids.length), total: ids.length });
+    }
+
+    // Check for orphaned teams
+    let teamsRemoved = 0;
+    for (const teamName of affectedTeams) {
+      const { data: remaining } = await supabase.from('participants')
+        .select('id').eq('team_name', teamName).limit(1);
+      if (!remaining || remaining.length === 0) {
+        await supabase.from('teams').delete().eq('team_name', teamName);
+        teamsRemoved++;
+      }
+    }
+
+    toast.success(`✅ ${ids.length} participants deleted${teamsRemoved > 0 ? ` (${teamsRemoved} teams removed)` : ''}`);
+    setShowDeleteModal(false);
+    setDeleteConfirmText('');
+    setDeleting(false);
+    setSelectedIds(new Set());
+    fetchParticipants();
+  };
 
   const markPresent = async (id: string) => {
     await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', id);
@@ -106,6 +190,13 @@ const AdminParticipants = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-muted-foreground border-b border-border">
+                  <th className="text-left px-4 py-3 w-10">
+                    <Checkbox
+                      checked={allFilteredSelected ? true : someFilteredSelected ? 'indeterminate' : false}
+                      onCheckedChange={toggleSelectAll}
+                      className="border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:bg-primary"
+                    />
+                  </th>
                   <th className="text-left px-4 py-3">#</th>
                   <th className="text-left px-4 py-3">Photo</th>
                   <th className="text-left px-4 py-3">Name</th>
@@ -120,7 +211,17 @@ const AdminParticipants = () => {
               </thead>
               <tbody>
                 {filtered.map((p, i) => (
-                  <tr key={p.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                  <tr
+                    key={p.id}
+                    className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${selectedIds.has(p.id) ? 'bg-primary/[0.08]' : ''}`}
+                  >
+                    <td className="px-4 py-3">
+                      <Checkbox
+                        checked={selectedIds.has(p.id)}
+                        onCheckedChange={() => toggleSelect(p.id)}
+                        className="border-primary data-[state=checked]:bg-primary"
+                      />
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
                     <td className="px-4 py-3"><img src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" /></td>
                     <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
@@ -192,6 +293,97 @@ const AdminParticipants = () => {
           </div>
         );
       })}
+
+      {/* Floating action bar */}
+      {selectedCount > 0 && (
+        <div
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 px-6 py-3.5 rounded-2xl border border-primary/40"
+          style={{
+            background: 'rgba(18,18,32,0.9)',
+            backdropFilter: 'blur(12px)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(124,58,237,0.2)',
+            animation: 'fadeSlideIn 0.3s ease-out',
+          }}
+        >
+          <span className="text-sm text-foreground font-medium">
+            ☑ {selectedCount} {search || filter !== 'all' ? 'filtered ' : ''}participant{selectedCount !== 1 ? 's' : ''} selected
+          </span>
+          <button
+            onClick={deselectAll}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5 rounded-lg border border-border/50 hover:border-border"
+          >
+            Deselect All
+          </button>
+          <button
+            onClick={() => setShowDeleteModal(true)}
+            className="flex items-center gap-2 text-sm font-medium text-destructive-foreground px-4 py-2 rounded-xl bg-destructive hover:bg-destructive/90 transition-all"
+          >
+            <Trash2 size={14} /> Delete Selected
+          </button>
+        </div>
+      )}
+
+      {/* Delete confirmation modal */}
+      <AlertDialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+        <AlertDialogContent className="glass-bright border-primary/30">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground flex items-center gap-2">
+              ⚠️ Delete Participants
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              You are about to delete <span className="text-foreground font-semibold">{selectedCount}</span> participants.
+              This will also remove their team if all members are deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {deleting ? (
+            <div className="py-4">
+              <div className="h-2 rounded-full bg-muted overflow-hidden mb-2">
+                <div
+                  className="h-full rounded-full bg-destructive transition-all"
+                  style={{ width: `${(deleteProgress.current / Math.max(deleteProgress.total, 1)) * 100}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground text-center">
+                Deleting {deleteProgress.current} / {deleteProgress.total}...
+              </p>
+            </div>
+          ) : (
+            <div className="py-2">
+              <label className="text-sm text-muted-foreground block mb-2">
+                Type <span className="font-mono text-foreground font-bold">DELETE</span> to confirm
+              </label>
+              <input
+                value={deleteConfirmText}
+                onChange={e => setDeleteConfirmText(e.target.value)}
+                placeholder="DELETE"
+                className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm font-mono"
+                autoFocus
+              />
+            </div>
+          )}
+
+          <AlertDialogFooter>
+            {!deleting && (
+              <>
+                <AlertDialogCancel
+                  onClick={() => { setDeleteConfirmText(''); setShowDeleteModal(false); }}
+                  className="border-border text-muted-foreground"
+                >
+                  Cancel
+                </AlertDialogCancel>
+                <button
+                  onClick={handleBulkDelete}
+                  disabled={deleteConfirmText !== 'DELETE'}
+                  className="flex items-center gap-2 text-sm font-medium text-destructive-foreground px-4 py-2 rounded-xl bg-destructive hover:bg-destructive/90 transition-all disabled:opacity-40 disabled:pointer-events-none"
+                >
+                  <Trash2 size={14} /> Confirm Delete
+                </button>
+              </>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

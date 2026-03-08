@@ -284,6 +284,36 @@ const CheckIn = () => {
       {kioskState === 'success' && matchedParticipant && (
         <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4" style={{ animation: 'successPop 0.5s ease-out' }}>
+            {/* Hero Photo */}
+            <div className="flex justify-center mb-4" style={{ animation: 'successPop 0.5s cubic-bezier(0.34,1.56,0.64,1)', animationDelay: '0.1s', animationFillMode: 'both' }}>
+              <div className="relative" style={{ width: 120, height: 120 }}>
+                {/* Outer glow ring */}
+                <div className="absolute inset-0 rounded-full" style={{
+                  background: 'conic-gradient(from 0deg, #7c3aed, #a855f7, #6366f1, #7c3aed)',
+                  animation: 'rotateRing 3s linear infinite',
+                  padding: 3,
+                  borderRadius: '50%',
+                }} />
+                {/* Inner dark gap */}
+                <div className="absolute rounded-full bg-background" style={{ top: 3, left: 3, right: 3, bottom: 3 }} />
+                {/* Photo */}
+                <img
+                  src={matchedParticipant.photo_url || '/placeholder.svg'}
+                  alt={matchedParticipant.name}
+                  className="absolute rounded-full object-cover"
+                  style={{ top: 6, left: 6, width: 108, height: 108 }}
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }}
+                />
+                {/* Fallback avatar */}
+                <div className="absolute rounded-full bg-primary/20 items-center justify-center text-3xl font-bold text-primary" style={{ top: 6, left: 6, width: 108, height: 108, display: 'none' }}>
+                  {matchedParticipant.name?.charAt(0).toUpperCase()}
+                </div>
+                {/* Verified badge */}
+                <div className="absolute flex items-center justify-center w-8 h-8 rounded-full bg-success text-white text-sm font-bold shadow-lg" style={{ bottom: 2, right: 2, border: '3px solid hsl(var(--background))' }}>
+                  ✓
+                </div>
+              </div>
+            </div>
             <div className="text-5xl text-center mb-3">✅</div>
             <h2 className="text-2xl font-display font-bold text-foreground text-center mb-1">Welcome, {matchedParticipant.name}!</h2>
             {matchedParticipant.is_team_leader && (
@@ -350,6 +380,20 @@ const CheckIn = () => {
       {kioskState === 'alreadyCheckedIn' && matchedParticipant && (
         <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+            {/* Small photo */}
+            <div className="flex justify-center mb-3">
+              <div className="relative" style={{ width: 72, height: 72 }}>
+                <img
+                  src={matchedParticipant.photo_url || '/placeholder.svg'}
+                  alt={matchedParticipant.name}
+                  className="w-full h-full rounded-full object-cover border-2 border-primary/60"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }}
+                />
+                <div className="rounded-full bg-primary/20 items-center justify-center text-xl font-bold text-primary" style={{ width: 72, height: 72, display: 'none' }}>
+                  {matchedParticipant.name?.charAt(0).toUpperCase()}
+                </div>
+              </div>
+            </div>
             <div className="text-5xl mb-3">🔄</div>
             <h2 className="text-2xl font-display font-bold text-foreground mb-2">Already Checked In</h2>
             <p className="text-sm text-muted-foreground mb-4">
