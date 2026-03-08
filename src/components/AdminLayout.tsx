@@ -48,7 +48,12 @@ const AdminLayout = () => {
             return (
               <button
                 key={item.path}
-                onClick={() => navigate(item.path)}
+                onClick={() => {
+                  if (location.pathname === '/admin/checkin') {
+                    window.dispatchEvent(new CustomEvent('kioskExit'));
+                  }
+                  navigate(item.path);
+                }}
                 className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${active ? 'active-nav text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'} ${'highlight' in item && item.highlight ? 'text-primary' : ''}`}
               >
                 <item.icon size={18} />
