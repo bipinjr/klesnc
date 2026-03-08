@@ -154,7 +154,9 @@ const RegisterForm = () => {
 
     if (teamError) { toast.error('Failed to create team: ' + teamError.message); setSubmitting(false); return; }
 
-    const suffix = Math.floor(100 + Math.random() * 900);
+    // Get next registration number
+    const { count } = await supabase.from('participants').select('*', { count: 'exact', head: true });
+    const nextNum = (count || 0) + 1;
 
     setSubmitStep('Saving participant details...');
     const memberRows = members.slice(0, teamSize).map((m, i) => ({
@@ -166,7 +168,7 @@ const RegisterForm = () => {
       email: m.email,
       phone: m.phone,
       college: m.college || college,
-      registration_id: `HM2025-${suffix}-${i + 1}`,
+      registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
       photo_url: m.photoUrl,
       face_descriptor: null,
       is_present: false,
@@ -205,7 +207,7 @@ const RegisterForm = () => {
       console.warn('Face models failed:', e);
     }
 
-    navigate(`/register/success?team=${team.id}&suffix=${suffix}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants!.length}`);
+    navigate(`/register/success?team=${team.id}&prefix=KLEHACK&startNum=${nextNum}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants!.length}`);
   };
 
   const stepLabels = ['Team Details', 'Member Details', 'Payment', 'Confirmation'];
