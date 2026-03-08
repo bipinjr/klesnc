@@ -51,6 +51,10 @@ const AdminCheckIn = () => {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
     }
+    if (qrScanIntervalRef.current) {
+      clearInterval(qrScanIntervalRef.current);
+      qrScanIntervalRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => {
         track.stop();
