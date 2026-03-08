@@ -241,7 +241,9 @@ const AdminUpload = () => {
       const p = unprocessed[i];
       setFaceProgress({ current: i + 1, total: unprocessed.length, processed, noFace, failed, currentName: `${p.name} (${p.team_name})`, failDetails });
       try {
-        const img = await loadImageForFaceApi(p.photo_url!);
+        // Get signed URL for private bucket
+        const signedUrl = await getSignedPhotoUrl(p.photo_url);
+        const img = await loadImageForFaceApi(signedUrl);
         const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
         if (det) {
           await supabase.from('participants')

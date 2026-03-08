@@ -187,7 +187,9 @@ const RegisterForm = () => {
         const p = insertedParticipants![i];
         setSubmitStep(`Registering face ${i + 1} of ${insertedParticipants!.length}: ${members[i].name}...`);
         try {
-          const img = await loadImageForFaceApi(p.photo_url!);
+          // Get signed URL for private bucket
+          const signedUrl = await getSignedPhotoUrl(p.photo_url);
+          const img = await loadImageForFaceApi(signedUrl);
           const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
           if (det) {
             await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', p.id);
