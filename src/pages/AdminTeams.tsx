@@ -197,6 +197,18 @@ const AdminTeams = () => {
                         ⚔️ Battle Card
                       </button>
                     </td>
+                    <td className="px-5 py-3">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setDeleteTarget(t.team_name); }}
+                        style={{
+                          background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
+                          color: '#ef4444', borderRadius: '8px', padding: '6px 14px', fontSize: '0.82rem',
+                          fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s ease',
+                        }}
+                      >
+                        🗑️ Delete
+                      </button>
+                    </td>
                   </tr>
                   {expanded && (
                     <tr key={`${t.team_name}-expanded`}>
