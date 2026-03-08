@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home, Camera } from 'lucide-react';
+import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home, Camera, Monitor } from 'lucide-react';
 
 const navItems = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
@@ -10,6 +10,7 @@ const navItems = [
   { label: 'Teams View', path: '/admin/teams', icon: Building2 },
   { label: 'Attendance Report', path: '/admin/report', icon: FileBarChart },
   { label: 'Check-In Kiosk', path: '/admin/checkin', icon: Camera, highlight: true },
+  { label: 'Arrivals Screen', path: '/arrivals', icon: Monitor, external: true },
   { label: 'Settings', path: '/admin/settings', icon: Settings },
 ] as const;
 
@@ -52,12 +53,19 @@ const AdminLayout = () => {
                   if (location.pathname === '/admin/checkin') {
                     window.dispatchEvent(new CustomEvent('kioskExit'));
                   }
-                  navigate(item.path);
+                  if ('external' in item && item.external) {
+                    window.open(item.path, '_blank');
+                  } else {
+                    navigate(item.path);
+                  }
                 }}
                 className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${active ? 'active-nav text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'} ${'highlight' in item && item.highlight ? 'text-primary' : ''}`}
               >
                 <item.icon size={18} />
                 {item.label}
+                {'external' in item && item.external && (
+                  <span className="ml-auto text-xs text-muted-foreground">↗</span>
+                )}
                 {'highlight' in item && item.highlight && (
                   <span className="ml-auto w-2 h-2 rounded-full bg-success" style={{ boxShadow: '0 0 8px rgba(16,185,129,0.8)', animation: 'pulse 2s ease-in-out infinite' }} />
                 )}
