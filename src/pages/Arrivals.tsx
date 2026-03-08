@@ -95,6 +95,7 @@ const Arrivals = () => {
     return () => {
       supabase.removeChannel(channel);
       clearInterval(clockInterval);
+      clearInterval(pollInterval);
     };
   }, []);
 
