@@ -19,11 +19,11 @@ const NotificationBell = () => {
 
   async function fetchNotifications() {
     const { data } = await supabase
-      .from('notifications' as any)
+      .from('notifications')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(20);
-    setNotifications((data as any) || []);
+    setNotifications(data || []);
   }
 
   useEffect(() => {
