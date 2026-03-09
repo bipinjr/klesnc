@@ -32,7 +32,7 @@ interface MemberData {
   photoUrl: string;
 }
 
-const DOMAINS = ['Web Development', 'AI / Machine Learning', 'Cybersecurity', 'Mobile App', 'Open Innovation'];
+const DOMAINS = ['BCA', 'B.Tech', 'BE'];
 const sectionColors = ['border-[#a855f7]', 'border-[#7c3aed]', 'border-[#6366f1]', 'border-[#4f46e5]'];
 const sectionLabels = ['👑 Team Leader', '👤 Member 2', '👤 Member 3', '👤 Member 4'];
 
