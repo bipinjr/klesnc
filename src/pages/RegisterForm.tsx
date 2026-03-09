@@ -128,10 +128,48 @@ const RegisterForm = () => {
   const canProceedStep2 = members.slice(0, teamSize).every(m => m.name && m.email && m.phone && m.photo);
   const canProceedStep3 = !!paymentFile;
 
+  const validateStep = (): boolean => {
+    setError('');
+    if (step === 1) {
+      if (!teamName.trim()) { setError('Team name is required'); return false; }
+      if (teamNameStatus === 'taken') { setError('Team name is already taken'); return false; }
+      if (teamNameStatus !== 'available') { setError('Please wait for team name check'); return false; }
+      if (!college.trim()) { setError('College name is required'); return false; }
+      return true;
+    }
+    if (step === 2) {
+      for (let i = 0; i < teamSize; i++) {
+        const m = members[i];
+        if (!m.name?.trim()) { setError(`Member ${i + 1} name is required`); return false; }
+        if (!m.email?.trim()) { setError(`Member ${i + 1} email is required`); return false; }
+        if (!m.phone?.trim()) { setError(`Member ${i + 1} phone is required`); return false; }
+        if (!m.photo) { setError(`Please upload photo for Member ${i + 1}`); return false; }
+      }
+      return true;
+    }
+    if (step === 3) {
+      if (!paymentFile) { setError('Please upload payment screenshot'); return false; }
+      return true;
+    }
+    return true;
+  };
+
   const goNext = async () => {
+    if (!validateStep()) return;
     if (step === 2) await uploadPhotos();
     if (step === 3) await uploadPayment();
     setStep(s => s + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goBack = () => {
+    setError('');
+    if (step === 1) {
+      navigate('/register');
+    } else {
+      setStep(s => s - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const submitRegistration = async () => {
