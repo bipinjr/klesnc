@@ -25,7 +25,7 @@ const TEAM_MEMBERS = [
   {
     name: 'Darshan H S',
     photo: darshanPhoto,
-    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda',
+    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda-48911b382',
     github: 'https://github.com/darshanhs',
     gradient: 'linear-gradient(135deg, #4f46e5, #6366f1)',
     glow: 'rgba(79,70,229,0.4)',
