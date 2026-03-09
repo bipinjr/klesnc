@@ -180,9 +180,10 @@ const RegisterForm = () => {
     const { data: team, error: teamError } = await supabase.from('teams').insert({
       team_name: teamName,
       college,
+      domain,
       payment_screenshot_url: paymentUrl,
       payment_verified: false,
-    }).select().single();
+    } as any).select().single();
 
     if (teamError) { toast.error('Failed to create team: ' + teamError.message); setSubmitting(false); return; }
 
