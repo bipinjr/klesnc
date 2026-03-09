@@ -460,8 +460,15 @@ const RegisterForm = () => {
 
             <p className="text-xs text-warning mb-6">⚠️ Payment will be verified by admin before your registration is confirmed.</p>
 
-            <div className="flex justify-between">
-              <button onClick={() => setStep(2)} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+            {/* Error display */}
+            {error && (
+              <div className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                ⚠️ {error}
+              </div>
+            )}
+
+            <div className="flex justify-between mt-4">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
                 ← Back
               </button>
               <button onClick={goNext} disabled={!canProceedStep3}
