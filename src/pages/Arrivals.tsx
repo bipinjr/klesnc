@@ -23,71 +23,88 @@ const Arrivals = () => {
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
   const [currentTime, setCurrentTime] = useState('');
 
+  async function enrichWithTeamData(arrivals: any[]): Promise<ArrivalParticipant[]> {
+    if (!arrivals || arrivals.length === 0) return [];
+    const teamNames = [...new Set(arrivals.map(p => p.team_name))];
+    const { data: allMembers } = await supabase
+      .from('public_participants')
+      .select('team_name, is_present')
+      .in('team_name', teamNames);
+    const teamStats: Record<string, { total: number; checkedIn: number }> = {};
+    allMembers?.forEach((m: any) => {
+      if (!teamStats[m.team_name]) teamStats[m.team_name] = { total: 0, checkedIn: 0 };
+      teamStats[m.team_name].total++;
+      if (m.is_present) teamStats[m.team_name].checkedIn++;
+    });
+    return arrivals.map(p => ({
+      ...p,
+      teamTotal: teamStats[p.team_name]?.total || 1,
+      teamCheckedIn: teamStats[p.team_name]?.checkedIn || 0,
+    }));
+  }
+
+  async function fetchStats() {
+    const [{ count: total }, { count: present }, { data: teams }] = await Promise.all([
+      supabase.from('public_participants').select('*', { count: 'exact', head: true }),
+      supabase.from('public_participants').select('*', { count: 'exact', head: true }).eq('is_present', true),
+      supabase.from('team_attendance_summary').select('fully_checked_in'),
+    ]);
+    setTotalCount(total || 0);
+    setTotalCheckedIn(present || 0);
+    setTeamsFullyDone((teams || []).filter((t: any) => t.fully_checked_in).length);
+  }
+
+  async function fetchArrivals() {
+    const { data, error } = await supabase
+      .from('public_participants')
+      .select('id, name, photo_url, team_name, college, is_team_leader, team_member_number, checked_in_at, registration_id, is_present')
+      .eq('is_present', true)
+      .not('checked_in_at', 'is', null)
+      .order('checked_in_at', { ascending: false })
+      .limit(6);
+    if (error) {
+      console.error('Arrivals fetch error:', error.message);
+      return;
+    }
+    if (data && data.length > 0) {
+      const enriched = await enrichWithTeamData(data);
+      const resolved = await resolvePhotoUrls(enriched);
+      setRecentArrivals(resolved);
+    } else {
+      setRecentArrivals([]);
+    }
+  }
+
   useEffect(() => {
-    async function fetchStats() {
-      const [{ count: total }, { count: present }, { data: teams }] = await Promise.all([
-        supabase.from('public_participants').select('*', { count: 'exact', head: true }),
-        supabase.from('public_participants').select('*', { count: 'exact', head: true }).eq('is_present', true),
-        supabase.from('team_attendance_summary').select('fully_checked_in'),
-      ]);
-      setTotalCount(total || 0);
-      setTotalCheckedIn(present || 0);
-      setTeamsFullyDone((teams || []).filter((t: any) => t.fully_checked_in).length);
-    }
-
-    async function fetchArrivals() {
-      const { data } = await supabase
-        .from('public_participants')
-        .select('id, name, photo_url, team_name, college, is_team_leader, team_member_number, checked_in_at, registration_id')
-        .eq('is_present', true)
-        .order('checked_in_at', { ascending: false })
-        .limit(6);
-
-      if (data && data.length > 0) {
-        const enriched = await Promise.all(data.map(async (p: any) => {
-          const { data: teamData } = await supabase
-            .from('public_participants')
-            .select('is_present')
-            .eq('team_name', p.team_name);
-          const total = teamData?.length || 0;
-          const checkedIn = teamData?.filter((m: any) => m.is_present).length || 0;
-          return { ...p, teamTotal: total, teamCheckedIn: checkedIn } as ArrivalParticipant;
-        }));
-        const resolved = await resolvePhotoUrls(enriched);
-        setRecentArrivals(resolved);
-      }
-    }
-
     fetchStats();
     fetchArrivals();
 
-    // Realtime subscription
     const channel = supabase
       .channel('arrivals-feed')
       .on('postgres_changes', {
-        event: '*',
+        event: 'UPDATE',
         schema: 'public',
         table: 'participants',
-      }, () => {
-        fetchArrivals();
-        fetchStats();
+      }, async (payload) => {
+        if (payload.new.is_present === true && payload.old.is_present === false) {
+          fetchArrivals();
+          fetchStats();
+        }
       })
-      .subscribe();
+      .subscribe((status) => {
+        console.log('Arrivals realtime status:', status);
+      });
 
-    // Polling fallback every 5 seconds
     const pollInterval = setInterval(() => {
       fetchArrivals();
       fetchStats();
-    }, 5000);
+    }, 30000);
 
-    // Live clock
     const clockInterval = setInterval(() => {
       setCurrentTime(new Date().toLocaleTimeString([], {
         hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
       }));
     }, 1000);
-
-    // Init clock
     setCurrentTime(new Date().toLocaleTimeString([], {
       hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
     }));
