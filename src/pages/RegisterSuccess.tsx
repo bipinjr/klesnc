@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import confetti from 'canvas-confetti';
-import kleLogo from '@/assets/kle-logo.jpeg';
 import QRCode from 'qrcode';
 
 const RegisterSuccess = () => {
@@ -172,19 +171,6 @@ const RegisterSuccess = () => {
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
       <div className="max-w-2xl w-full" style={{ animation: 'successPop 0.5s ease-out' }}>
         <div className="text-center mb-8">
-          <img
-            src={kleLogo}
-            alt="KLE BCA"
-            style={{
-              height: '48px',
-              width: 'auto',
-              objectFit: 'contain',
-              marginBottom: '16px',
-              filter: 'drop-shadow(0 0 10px rgba(255,255,255,0.1))',
-              borderRadius: '6px',
-            }}
-            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-          />
           <div className="text-6xl mb-4">🎉</div>
           <h1 className="text-3xl font-display font-bold text-foreground mb-2">Registration Successful!</h1>
           <p className="text-muted-foreground">Welcome to HackMarch 2.0, {team?.team_name}! 🚀</p>
