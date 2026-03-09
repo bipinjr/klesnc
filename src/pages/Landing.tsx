@@ -226,95 +226,87 @@ const Landing = () => {
     <div className="relative min-h-screen flex flex-col bg-background" style={{ overflowX: 'hidden', overflowY: 'visible' }}>
       <ParticleCanvas />
 
-      {/* Hero section */}
-      <div className="relative z-10 flex-1 flex items-center justify-center">
-        <div className="text-center px-4" style={{ animation: 'fadeSlideIn 0.6s ease-out' }}>
-          <h1 className="text-5xl md:text-7xl font-bold font-display mb-4 gradient-text">
+      {/* Hero section — fits exactly one viewport */}
+      <div className="relative z-10" style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px 20px', textAlign: 'center' as const }}>
+        <div style={{ animation: 'fadeSlideIn 0.6s ease-out' }}>
+          <h1 style={{ fontSize: 'clamp(2.2rem, 6vw, 4rem)', fontWeight: 800, marginBottom: '8px', fontFamily: "'Space Grotesk', sans-serif" }} className="gradient-text">
             ⚡ HackMarch 2.0
           </h1>
-          <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-xl mx-auto">
+          <p style={{ fontSize: 'clamp(0.85rem, 2vw, 1.1rem)', color: 'hsl(var(--muted-foreground))', marginBottom: '24px', maxWidth: '500px', marginLeft: 'auto', marginRight: 'auto' }}>
             Smart Attendance Powered by Face Recognition Technology
           </p>
+        </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6" style={{ animation: 'fadeSlideIn 0.8s ease-out' }}>
-            <button
-              onClick={() => navigate('/register')}
-              className="px-8 py-3.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all duration-200 text-base">
-              
-              🚀 Register Your Team
-            </button>
-            <button
-              onClick={() => navigate('/admin/login')}
-              className="px-8 py-3.5 rounded-xl font-semibold border border-primary text-primary hover:bg-primary/10 btn-glow transition-all duration-200 text-base">
-              
-              🔒 Admin Check-In Login
-            </button>
-          </div>
-          <div className="flex justify-center gap-4 mb-8" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
-            <button onClick={() => navigate('/admin/login')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
-              Admin Login →
-            </button>
-            <button onClick={() => navigate('/register/track')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
-              Track Registration →
-            </button>
-          </div>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4" style={{ animation: 'fadeSlideIn 0.8s ease-out' }}>
+          <button onClick={() => navigate('/register')} className="px-7 py-3 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all duration-200" style={{ fontSize: '0.9rem' }}>
+            🚀 Register Your Team
+          </button>
+          <button onClick={() => navigate('/admin/login')} className="px-7 py-3 rounded-xl font-semibold border border-primary text-primary hover:bg-primary/10 btn-glow transition-all duration-200" style={{ fontSize: '0.9rem' }}>
+            🔒 Admin Check-In Login
+          </button>
+        </div>
 
-          {/* Countdown Timer */}
-          {timeLeft &&
-          <div className="mb-10" style={{ animation: 'fadeSlideIn 0.95s ease-out' }}>
-              {timeLeft.isLive ?
-            <div className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl" style={{
-              background: 'rgba(16,185,129,0.1)',
-              border: '1px solid rgba(16,185,129,0.3)',
-              animation: 'livePulse 3s ease-in-out infinite'
-            }}>
-                  <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
-                  <span className="text-lg font-display font-bold text-success">HackMarch 2.0 is LIVE NOW!</span>
-                  <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
-                </div> :
+        <div className="flex justify-center gap-4 mb-5" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
+          <button onClick={() => navigate('/admin/login')} className="text-xs text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">Admin Login →</button>
+          <button onClick={() => navigate('/register/track')} className="text-xs text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">Track Registration →</button>
+        </div>
 
-            <div>
-                  <div className="text-sm text-muted-foreground font-semibold tracking-widest mb-4">HACKMARCH 2.0 BEGINS IN</div>
-                  <div className="flex justify-center items-center gap-1">
-                    {[
-                { value: timeLeft.days, label: 'DAYS' },
-                { value: timeLeft.hours, label: 'HOURS' },
-                { value: timeLeft.minutes, label: 'MINUTES' },
-                { value: timeLeft.seconds, label: 'SECONDS' }].
-                map(({ value, label }, i) =>
-                <div key={label} className="flex items-center">
-                        <div className="glass rounded-xl px-4 py-3 min-w-[72px]" style={{ borderTop: '2px solid hsl(var(--primary))' }}>
-                          <div className="text-2xl md:text-3xl font-display font-bold text-foreground" style={{ animation: 'countFlip 0.3s ease-out' }}>
-                            {String(value).padStart(2, '0')}
-                          </div>
-                          <div className="text-[0.6rem] text-muted-foreground font-semibold tracking-widest mt-1">{label}</div>
+        {/* Countdown Timer */}
+        {timeLeft &&
+        <div className="mb-5" style={{ animation: 'fadeSlideIn 0.95s ease-out' }}>
+            {timeLeft.isLive ?
+          <div className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', animation: 'livePulse 3s ease-in-out infinite' }}>
+                <div className="w-2.5 h-2.5 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
+                <span className="text-base font-display font-bold text-success">HackMarch 2.0 is LIVE NOW!</span>
+                <div className="w-2.5 h-2.5 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
+              </div> :
+          <div>
+                <div style={{ fontSize: '0.7rem', color: 'hsl(var(--muted-foreground))', fontWeight: 600, letterSpacing: '0.12em', marginBottom: '10px' }}>HACKMARCH 2.0 BEGINS IN</div>
+                <div className="flex justify-center items-center gap-1">
+                  {[
+              { value: timeLeft.days, label: 'DAYS' },
+              { value: timeLeft.hours, label: 'HOURS' },
+              { value: timeLeft.minutes, label: 'MINUTES' },
+              { value: timeLeft.seconds, label: 'SECONDS' }].
+              map(({ value, label }, i) =>
+              <div key={label} className="flex items-center">
+                      <div className="glass rounded-lg px-3 py-2 min-w-[58px]" style={{ borderTop: '2px solid hsl(var(--primary))' }}>
+                        <div style={{ fontSize: 'clamp(1.2rem, 3vw, 1.6rem)' }} className="font-display font-bold text-foreground">
+                          {String(value).padStart(2, '0')}
                         </div>
-                        {i < 3 &&
-                  <span className="text-2xl font-bold text-primary mx-1" style={{ animation: 'colonBlink 1s ease-in-out infinite' }}>:</span>
-                  }
+                        <div style={{ fontSize: '0.5rem', color: 'hsl(var(--muted-foreground))', fontWeight: 600, letterSpacing: '0.1em', marginTop: '2px' }}>{label}</div>
                       </div>
-                )}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-4">28 March 2026 • BCA - KLE S.Nijalingappa College • 8 Hours</div>
+                      {i < 3 &&
+                <span className="text-lg font-bold text-primary mx-0.5" style={{ animation: 'colonBlink 1s ease-in-out infinite' }}>:</span>
+                }
+                    </div>
+              )}
                 </div>
-            }
-            </div>
+                <div style={{ fontSize: '0.72rem', color: 'hsl(var(--muted-foreground))', marginTop: '10px' }}>28 March 2026 • BCA - KLE S.Nijalingappa College • 8 Hours</div>
+              </div>
           }
-
-          <div className="flex flex-wrap gap-4 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
-            <div className="glass rounded-xl px-5 py-3 text-sm">
-              <span className="text-primary font-bold">{stats.checkedIn}/{stats.total}</span>
-              <span className="text-muted-foreground ml-1.5">Participants Checked In</span>
-            </div>
-            <div className="glass rounded-xl px-5 py-3 text-sm">
-              <span className="text-primary font-bold">{stats.teamsChecked}/{stats.totalTeams}</span>
-              <span className="text-muted-foreground ml-1.5">Teams Fully Checked In</span>
-            </div>
-            <div className="glass rounded-xl px-5 py-3 text-sm">
-              <span className="text-primary font-bold">{stats.paymentVerified}</span>
-              <span className="text-muted-foreground ml-1.5">Teams Payment Verified</span>
-            </div>
           </div>
+        }
+
+        <div className="flex flex-wrap gap-3 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
+          <div className="glass rounded-lg px-4 py-2 text-xs">
+            <span className="text-primary font-bold">{stats.checkedIn}/{stats.total}</span>
+            <span className="text-muted-foreground ml-1.5">Participants Checked In</span>
+          </div>
+          <div className="glass rounded-lg px-4 py-2 text-xs">
+            <span className="text-primary font-bold">{stats.teamsChecked}/{stats.totalTeams}</span>
+            <span className="text-muted-foreground ml-1.5">Teams Fully Checked In</span>
+          </div>
+          <div className="glass rounded-lg px-4 py-2 text-xs">
+            <span className="text-primary font-bold">{stats.paymentVerified}</span>
+            <span className="text-muted-foreground ml-1.5">Teams Payment Verified</span>
+          </div>
+        </div>
+
+        {/* Scroll down hint */}
+        <div style={{ position: 'absolute', bottom: '20px', left: '50%', transform: 'translateX(-50%)', textAlign: 'center', animation: 'bounce 2s ease-in-out infinite' }}>
+          <span style={{ fontSize: '0.65rem', color: 'hsl(var(--muted-foreground))', letterSpacing: '0.1em', display: 'block', marginBottom: '4px' }}>scroll down</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--muted-foreground))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
         </div>
       </div>
 

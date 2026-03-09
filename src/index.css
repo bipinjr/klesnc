@@ -167,6 +167,11 @@
   .section-payment { border-left: 3px solid #10b981; }
 }
 
+@keyframes bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%      { transform: translateX(-50%) translateY(4px); }
+}
+
 /* Kiosk animations */
 @keyframes pulseBorder {
   0%, 100% {
