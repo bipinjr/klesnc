@@ -115,10 +115,11 @@ const AdminLogin = () => {
 
           <button
             onClick={() => navigate('/')}
-            className="mt-6 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="mt-6 text-sm text-muted-foreground hover:text-foreground transition-colors block"
           >
             ← Back to Home
           </button>
+          <p className="mt-8 text-xs text-muted-foreground/50 text-center">© {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.</p>
         </div>
       </div>
     </div>
