@@ -44,6 +44,7 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/arrivals" element={<Arrivals />} />
+          <Route path="/built-by" element={<BuiltBy />} />
           <Route path="/register" element={<RegisterLanding />} />
           <Route path="/register/form" element={<RegisterForm />} />
           <Route path="/register/success" element={<RegisterSuccess />} />
