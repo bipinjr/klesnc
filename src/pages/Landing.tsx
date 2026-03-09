@@ -6,6 +6,7 @@ import { useCountdown } from '@/hooks/useCountdown';
 import lohithPhoto from '@/assets/team/lohith.png';
 import bipinPhoto from '@/assets/team/bipin.jpg';
 import darshanPhoto from '@/assets/team/darshan.jpg';
+import kleLogo from '@/assets/kle-logo.jpeg';
 
 const TEAM_MEMBERS = [
 {
@@ -287,6 +288,91 @@ const Landing = () => {
           }
           </div>
         }
+
+        {/* College Logo + Venue */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '12px',
+          margin: '10px 0 16px',
+          animation: 'fadeSlideIn 1s ease-out',
+        }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            background: 'rgba(255,255,255,0.04)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: '16px',
+            padding: '10px 20px',
+            backdropFilter: 'blur(8px)',
+          }}>
+            <img
+              src={kleLogo}
+              alt="KLE BCA College"
+              style={{
+                height: '44px',
+                width: 'auto',
+                objectFit: 'contain',
+                borderRadius: '6px',
+                filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.15))',
+              }}
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+            />
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ color: '#f1f0ff', fontSize: '0.9rem', fontWeight: '700', lineHeight: 1.2 }}>
+                KLE BCA
+              </div>
+              <div style={{ color: 'rgba(241,240,255,0.4)', fontSize: '0.72rem', fontWeight: '500' }}>
+                S.Nijalingappa College, Bengaluru
+              </div>
+            </div>
+          </div>
+
+          <a
+            href="https://maps.app.goo.gl/AnRrUFbV8VvAUNeC9"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              background: 'rgba(34,197,94,0.08)',
+              border: '1px solid rgba(34,197,94,0.25)',
+              borderRadius: '999px',
+              padding: '7px 18px',
+              color: 'rgba(134,239,172,0.85)',
+              fontSize: '0.8rem',
+              fontWeight: '600',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+              letterSpacing: '0.02em',
+            }}
+            onMouseEnter={(e) => {
+              const t = e.currentTarget;
+              t.style.background = 'rgba(34,197,94,0.15)';
+              t.style.borderColor = 'rgba(34,197,94,0.5)';
+              t.style.color = 'rgba(134,239,172,1)';
+              t.style.transform = 'translateY(-1px)';
+              t.style.boxShadow = '0 4px 14px rgba(34,197,94,0.2)';
+            }}
+            onMouseLeave={(e) => {
+              const t = e.currentTarget;
+              t.style.background = 'rgba(34,197,94,0.08)';
+              t.style.borderColor = 'rgba(34,197,94,0.25)';
+              t.style.color = 'rgba(134,239,172,0.85)';
+              t.style.transform = 'translateY(0)';
+              t.style.boxShadow = 'none';
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            📍 View Venue on Google Maps
+          </a>
+        </div>
 
         <div className="flex flex-wrap gap-3 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
           <div className="glass rounded-lg px-4 py-2 text-xs">
