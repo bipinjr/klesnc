@@ -15,14 +15,32 @@ const RegisterSuccess = () => {
   const [members, setMembers] = useState<any[]>([]);
   const [copied, setCopied] = useState(false);
   const [qrCodes, setQrCodes] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
-    if (teamId) {
-      supabase.from('teams').select('*').eq('id', teamId).single().then(({ data }) => setTeam(data));
-      supabase.from('public_participants' as any).select('id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at').eq('team_id', teamId).order('team_member_number').then(({ data }) => setMembers(data || []));
+    // Redirect if no team ID
+    if (!teamId) {
+      navigate('/register');
+      return;
     }
-  }, [teamId]);
+    
+    confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+    
+    const fetchData = async () => {
+      const { data: teamData } = await supabase.from('teams').select('*').eq('id', teamId).single();
+      if (!teamData) {
+        navigate('/register');
+        return;
+      }
+      setTeam(teamData);
+      
+      const { data: membersData } = await supabase.from('public_participants' as any).select('id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at').eq('team_id', teamId).order('team_member_number');
+      setMembers(membersData || []);
+      setLoading(false);
+    };
+    
+    fetchData();
+  }, [teamId, navigate]);
 
   // Generate QR codes when members are loaded
   useEffect(() => {
