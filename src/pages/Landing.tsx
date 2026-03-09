@@ -223,7 +223,7 @@ const Landing = () => {
   const timeLeft = useCountdown(eventDate);
 
   return (
-    <div className="relative min-h-screen flex flex-col overflow-hidden bg-background">
+    <div className="relative min-h-screen flex flex-col bg-background" style={{ overflowX: 'hidden', overflowY: 'visible' }}>
       <ParticleCanvas />
 
       {/* Hero section */}
