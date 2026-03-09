@@ -11,7 +11,7 @@ const TEAM_MEMBERS = [
   {
     name: 'Lohith L',
     photo: lohithPhoto,
-    linkedin: 'https://www.linkedin.com/in/lohith-l',
+    linkedin: 'https://www.linkedin.com/in/lohithl',
     gradient: 'linear-gradient(135deg, #7c3aed, #a855f7)',
     glow: 'rgba(124,58,237,0.4)',
   },
