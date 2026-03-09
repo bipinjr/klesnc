@@ -39,6 +39,7 @@ const sectionLabels = ['👑 Team Leader', '👤 Member 2', '👤 Member 3', '�
 const RegisterForm = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [error, setError] = useState('');
 
   // Step 1
   const [teamName, setTeamName] = useState('');
