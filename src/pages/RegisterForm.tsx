@@ -386,8 +386,15 @@ const RegisterForm = () => {
               </div>
             ))}
 
+            {/* Error display */}
+            {error && (
+              <div className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                ⚠️ {error}
+              </div>
+            )}
+
             <div className="flex justify-between mt-6">
-              <button onClick={() => setStep(1)} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
                 ← Back
               </button>
               <button onClick={goNext} disabled={!canProceedStep2}
