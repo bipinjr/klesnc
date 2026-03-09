@@ -1,0 +1,1 @@
+ALTER VIEW public.public_participants SET (security_invoker = false);
