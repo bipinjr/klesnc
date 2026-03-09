@@ -315,8 +315,18 @@ const RegisterForm = () => {
               </div>
             </div>
 
-            <div className="flex justify-end mt-8">
-              <button onClick={() => canProceedStep1 && setStep(2)} disabled={!canProceedStep1}
+            {/* Error display */}
+            {error && (
+              <div className="mt-6 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                ⚠️ {error}
+              </div>
+            )}
+
+            <div className="flex justify-between mt-8">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+                ← Back
+              </button>
+              <button onClick={goNext} disabled={!canProceedStep1}
                 className="px-8 py-3 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-40 disabled:pointer-events-none">
                 Next → Member Details
               </button>
