@@ -156,6 +156,17 @@ const RegisterSuccess = () => {
     link.click();
   };
 
+  if (loading || !team) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" style={{ animation: 'spin 1s linear infinite' }} />
+          <p className="text-muted-foreground">Loading registration details...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
       <div className="max-w-2xl w-full" style={{ animation: 'successPop 0.5s ease-out' }}>

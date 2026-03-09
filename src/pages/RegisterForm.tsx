@@ -529,7 +529,7 @@ const RegisterForm = () => {
             </label>
 
             <div className="flex justify-between">
-              <button onClick={() => setStep(3)} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
                 ← Edit
               </button>
               <button onClick={submitRegistration} disabled={!confirmed || submitting}
