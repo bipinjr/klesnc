@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
     img1.crossOrigin = 'anonymous';
     img1.onload = () => resolve(img1);
     img1.onerror = () => {
+      // Retry with cache-bust (no third-party proxy)
       const img2 = new Image();
       img2.crossOrigin = 'anonymous';
       img2.onload = () => resolve(img2);
@@ -29,6 +30,7 @@ interface MemberData {
   college: string;
   photo: File | null;
   photoPreview: string;
+  photoUrl: string;
 }
 
 const DOMAINS = ['BCA', 'B.Tech', 'BE'];
@@ -46,16 +48,16 @@ const RegisterForm = () => {
   const [teamSize, setTeamSize] = useState(4);
   const [domain, setDomain] = useState('');
   const [teamNameStatus, setTeamNameStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
-  const [showTakenToast, setShowTakenToast] = useState(false);
 
-  // Step 2 — photos stored as File objects, previews as local blob URLs
+  // Step 2
   const [members, setMembers] = useState<MemberData[]>(
-    Array.from({ length: 4 }, () => ({ name: '', email: '', phone: '', college: '', photo: null, photoPreview: '' }))
+    Array.from({ length: 4 }, () => ({ name: '', email: '', phone: '', college: '', photo: null, photoPreview: '', photoUrl: '' }))
   );
 
-  // Step 3 — payment stored as File object
+  // Step 3
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [paymentPreview, setPaymentPreview] = useState('');
+  const [paymentUrl, setPaymentUrl] = useState('');
   const [transactionId, setTransactionId] = useState('');
 
   // Step 4
@@ -63,35 +65,14 @@ const RegisterForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitStep, setSubmitStep] = useState('');
 
-  // Clean up blob URLs on unmount
+  // Team name check with debounce
   useEffect(() => {
-    return () => {
-      members.forEach(m => {
-        if (m.photoPreview) URL.revokeObjectURL(m.photoPreview);
-      });
-      if (paymentPreview) URL.revokeObjectURL(paymentPreview);
-    };
-  }, []);
-
-  // Team name availability check — debounced, case-insensitive
-  useEffect(() => {
-    if (teamName.trim().length < 3) { setTeamNameStatus('idle'); return; }
+    if (teamName.length < 3) { setTeamNameStatus('idle'); return; }
     setTeamNameStatus('checking');
     const timeout = setTimeout(async () => {
-      const { data } = await supabase
-        .from('teams')
-        .select('team_name')
-        .ilike('team_name', teamName.trim())
-        .maybeSingle();
-      if (data) {
-        setTeamNameStatus('taken');
-        setShowTakenToast(true);
-        setTimeout(() => setShowTakenToast(false), 4000);
-      } else {
-        setTeamNameStatus('available');
-        setShowTakenToast(false);
-      }
-    }, 700);
+      const { data } = await supabase.from('teams').select('team_name').eq('team_name', teamName).maybeSingle();
+      setTeamNameStatus(data ? 'taken' : 'available');
+    }, 600);
     return () => clearTimeout(timeout);
   }, [teamName]);
 
@@ -106,20 +87,45 @@ const RegisterForm = () => {
   const handleMemberPhoto = (idx: number, file: File) => {
     if (file.size > 5 * 1024 * 1024) { toast.error('Photo must be under 5MB'); return; }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast.error('Only JPG, PNG, WEBP accepted'); return; }
-    // Store File in state — NO Supabase upload
     updateMember(idx, 'photo', file);
     updateMember(idx, 'photoPreview', URL.createObjectURL(file));
   };
 
   const handlePaymentFile = (file: File) => {
-    if (!file.type.startsWith('image/')) { toast.error('Please upload an image file'); return; }
-    if (file.size > 10 * 1024 * 1024) { toast.error('Payment screenshot must be under 10MB'); return; }
-    // Store File in state — NO Supabase upload
     setPaymentFile(file);
     setPaymentPreview(URL.createObjectURL(file));
   };
 
-  const canProceedStep1 = teamName.trim().length >= 3 && teamNameStatus === 'available' && college.trim().length > 0 && domain !== '';
+  // Upload photos on step 2→3 transition
+  const uploadPhotos = async () => {
+    for (let i = 0; i < teamSize; i++) {
+      const m = members[i];
+      if (m.photo && !m.photoUrl) {
+        const ext = m.photo.name.split('.').pop();
+        const path = `${teamName.replace(/\s+/g, '_')}/${Date.now()}_member${i + 1}.${ext}`;
+        const { error } = await supabase.storage.from('participant-photos').upload(path, m.photo, { upsert: true });
+        if (!error) {
+          // Store relative path (bucket is private, use signed URLs for display)
+          updateMember(i, 'photoUrl', path);
+        }
+      }
+    }
+  };
+
+  // Upload payment on step 3→4 transition
+  const uploadPayment = async () => {
+    if (paymentFile && !paymentUrl) {
+      const ext = paymentFile.name.split('.').pop();
+      const path = `${teamName.replace(/\s+/g, '_')}/payment_${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('payment-screenshots').upload(path, paymentFile, { upsert: true });
+      if (!error) {
+        // Store the path, not public URL (bucket is private)
+        setPaymentUrl(path);
+      }
+    }
+  };
+
+  const canProceedStep1 = teamName.length >= 3 && teamNameStatus === 'available' && college.length > 0 && domain !== '';
   const canProceedStep2 = members.slice(0, teamSize).every(m => m.name && m.email && m.phone && m.photo);
   const canProceedStep3 = !!paymentFile;
 
@@ -127,13 +133,7 @@ const RegisterForm = () => {
     setError('');
     if (step === 1) {
       if (!teamName.trim()) { setError('Team name is required'); return false; }
-      if (teamNameStatus === 'checking') { setError('Please wait — checking team name availability...'); return false; }
-      if (teamNameStatus === 'taken') {
-        setShowTakenToast(true);
-        setTimeout(() => setShowTakenToast(false), 4000);
-        setError('This team name is already taken. Please choose a different name.');
-        return false;
-      }
+      if (teamNameStatus === 'taken') { setError('Team name is already taken'); return false; }
       if (teamNameStatus !== 'available') { setError('Please wait for team name check'); return false; }
       if (!college.trim()) { setError('College name is required'); return false; }
       if (!domain) { setError('Please select your domain / course'); return false; }
@@ -156,9 +156,10 @@ const RegisterForm = () => {
     return true;
   };
 
-  // NO Supabase calls in goNext — just state transitions
-  const goNext = () => {
+  const goNext = async () => {
     if (!validateStep()) return;
+    if (step === 2) await uploadPhotos();
+    if (step === 3) await uploadPayment();
     setStep(s => s + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -173,158 +174,81 @@ const RegisterForm = () => {
     }
   };
 
-  // ALL Supabase writes happen here — only on final submit
   const submitRegistration = async () => {
     setSubmitting(true);
-    setError('');
+    setSubmitStep('Creating team...');
 
+    const { data: team, error: teamError } = await supabase.from('teams').insert({
+      team_name: teamName,
+      college,
+      domain,
+      payment_screenshot_url: paymentUrl,
+      payment_verified: false,
+    } as any).select().single();
+
+    if (teamError) { toast.error('Failed to create team: ' + teamError.message); setSubmitting(false); return; }
+
+    // Get next registration number
+    const { count } = await supabase.from('participants').select('*', { count: 'exact', head: true });
+    const nextNum = (count || 0) + 1;
+
+    setSubmitStep('Saving participant details...');
+    const memberRows = members.slice(0, teamSize).map((m, i) => ({
+      team_id: team.id,
+      team_name: teamName,
+      team_member_number: i + 1,
+      is_team_leader: i === 0,
+      name: m.name,
+      email: m.email,
+      phone: m.phone,
+      college: m.college || college,
+      domain,
+      registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
+      photo_url: m.photoUrl,
+      face_descriptor: null,
+      is_present: false,
+    } as any));
+
+    const { data: insertedParticipants, error: insertError } = await supabase.from('participants').insert(memberRows).select();
+    if (insertError) { toast.error('Failed to save participants'); setSubmitting(false); return; }
+
+    // Face processing
+    setSubmitStep('Loading face recognition models...');
+    let facesProcessed = 0;
     try {
-      // 1. Final duplicate check
-      setSubmitStep('Checking team name...');
-      const { data: existingTeam } = await supabase
-        .from('teams')
-        .select('team_name')
-        .ilike('team_name', teamName.trim())
-        .maybeSingle();
-
-      if (existingTeam) {
-        setError(`Team name "${teamName.trim()}" was just taken. Please go back and choose a different name.`);
-        setSubmitting(false);
-        setStep(1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
+      const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+      if (!faceapi.nets.ssdMobilenetv1.isLoaded) {
+        await Promise.all([
+          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+        ]);
       }
 
-      // 2. Insert team — first Supabase write
-      setSubmitStep('Creating team...');
-      const { data: team, error: teamError } = await supabase.from('teams').insert({
-        team_name: teamName.trim(),
-        college: college.trim(),
-        domain,
-        payment_verified: false,
-      } as any).select().single();
-
-      if (teamError) {
-        if (teamError.code === '23505') {
-          setError(`Team name "${teamName.trim()}" was just taken by another team. Please go back and choose a different name.`);
-          setStep(1);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setSubmitting(false);
-          return;
-        }
-        throw new Error(`Team registration failed: ${teamError.message}`);
-      }
-
-      // 3. Upload payment screenshot
-      setSubmitStep('Uploading payment...');
-      let paymentPath = '';
-      if (paymentFile) {
-        const ext = paymentFile.name.split('.').pop()?.toLowerCase();
-        paymentPath = `${teamName.trim().replace(/\s+/g, '_')}/payment_${Date.now()}.${ext}`;
-        const { error: payErr } = await supabase.storage
-          .from('payment-screenshots')
-          .upload(paymentPath, paymentFile, { upsert: true });
-        if (!payErr) {
-          await supabase.from('teams').update({
-            payment_screenshot_url: paymentPath,
-          } as any).eq('id', team.id);
-        } else {
-          console.warn('Payment upload warning:', payErr.message);
-        }
-      }
-
-      // 4. Get next registration number
-      const { count } = await supabase.from('participants').select('*', { count: 'exact', head: true });
-      const nextNum = (count || 0) + 1;
-
-      // 5. Upload photos + insert participants
-      setSubmitStep('Saving participant details...');
-      const insertedParticipants: any[] = [];
-
-      for (let i = 0; i < teamSize; i++) {
-        const member = members[i];
-        let photoUrl: string | null = null;
-
-        // Upload photo
-        if (member.photo) {
-          setSubmitStep(`Uploading photo ${i + 1} of ${teamSize}...`);
-          const ext = member.photo.name.split('.').pop()?.toLowerCase();
-          const photoPath = `${teamName.trim().replace(/\s+/g, '_')}/${Date.now()}_member${i + 1}.${ext}`;
-          const { error: uploadErr } = await supabase.storage
-            .from('participant-photos')
-            .upload(photoPath, member.photo, { contentType: member.photo.type, upsert: true });
-          if (!uploadErr) {
-            photoUrl = photoPath;
-          } else {
-            console.warn(`Member ${i + 1} photo upload failed:`, uploadErr.message);
+      setSubmitStep('Processing face recognition data...');
+      for (let i = 0; i < insertedParticipants!.length; i++) {
+        const p = insertedParticipants![i];
+        setSubmitStep(`Registering face ${i + 1} of ${insertedParticipants!.length}: ${members[i].name}...`);
+        try {
+          // Get signed URL for private bucket
+          const signedUrl = await getSignedPhotoUrl(p.photo_url);
+          const img = await loadImageForFaceApi(signedUrl);
+          const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+          if (det) {
+            await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', p.id);
+            facesProcessed++;
           }
-        }
-
-        // Insert participant
-        const { data: participant, error: pErr } = await supabase.from('participants').insert({
-          team_id: team.id,
-          team_name: teamName.trim(),
-          team_member_number: i + 1,
-          is_team_leader: i === 0,
-          name: member.name.trim(),
-          email: member.email.trim(),
-          phone: member.phone.trim(),
-          college: member.college?.trim() || college.trim(),
-          domain,
-          registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
-          photo_url: photoUrl,
-          face_descriptor: null,
-          is_present: false,
-        } as any).select().single();
-
-        if (pErr) {
-          throw new Error(`Member ${i + 1} registration failed: ${pErr.message}`);
-        }
-        insertedParticipants.push(participant);
+        } catch { /* continue */ }
       }
-
-      // 6. Face processing
-      setSubmitStep('Loading face recognition models...');
-      let facesProcessed = 0;
-      try {
-        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-        if (!faceapi.nets.ssdMobilenetv1.isLoaded) {
-          await Promise.all([
-            faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-          ]);
-        }
-
-        setSubmitStep('Processing face recognition data...');
-        for (let i = 0; i < insertedParticipants.length; i++) {
-          const p = insertedParticipants[i];
-          setSubmitStep(`Registering face ${i + 1} of ${insertedParticipants.length}: ${members[i].name}...`);
-          try {
-            const signedUrl = await getSignedPhotoUrl(p.photo_url);
-            const img = await loadImageForFaceApi(signedUrl);
-            const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
-            if (det) {
-              await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', p.id);
-              facesProcessed++;
-            }
-          } catch { /* continue */ }
-        }
-      } catch (e) {
-        console.warn('Face models failed:', e);
-      }
-
-      // 7. Navigate to success
-      navigate(`/register/success?team=${team.id}&prefix=KLEHACK&startNum=${nextNum}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants.length}`);
-    } catch (err: any) {
-      console.error('Registration error:', err);
-      setError(err.message || 'Registration failed. Please try again.');
-    } finally {
-      setSubmitting(false);
+    } catch (e) {
+      console.warn('Face models failed:', e);
     }
+
+    navigate(`/register/success?team=${team.id}&prefix=KLEHACK&startNum=${nextNum}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants!.length}`);
   };
 
   const stepLabels = ['Team Details', 'Member Details', 'Payment', 'Confirmation'];
+  const submissionSteps = ['Creating team...', 'Saving participant details...', 'Loading face recognition models...', 'Registering face'];
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 md:py-12">
@@ -350,37 +274,6 @@ const RegisterForm = () => {
           ))}
         </div>
 
-        {/* Taken toast popup */}
-        {showTakenToast && (
-          <div
-            style={{
-              position: 'fixed', top: '24px', left: '50%', transform: 'translateX(-50%)',
-              zIndex: 9999, display: 'flex', alignItems: 'center', gap: '12px',
-              background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)',
-              borderRadius: '16px', padding: '14px 20px', backdropFilter: 'blur(12px)',
-              maxWidth: '420px', width: '90%',
-              animation: 'fadeSlideIn 0.3s ease-out',
-            }}
-          >
-            <span style={{ fontSize: '1.4rem', flexShrink: 0 }}>⚠️</span>
-            <div style={{ flex: 1 }}>
-              <div style={{ color: '#f87171', fontSize: '0.85rem', fontWeight: 700 }}>Team name already taken!</div>
-              <div style={{ color: 'rgba(241,240,255,0.5)', fontSize: '0.75rem', marginTop: '2px' }}>
-                "{teamName.trim()}" is already registered. Please try a different name.
-              </div>
-            </div>
-            <button
-              onClick={() => setShowTakenToast(false)}
-              style={{
-                background: 'none', border: 'none', color: 'rgba(241,240,255,0.3)',
-                cursor: 'pointer', fontSize: '1.2rem', padding: '4px', flexShrink: 0,
-              }}
-            >
-              ×
-            </button>
-          </div>
-        )}
-
         {/* STEP 1 */}
         {step === 1 && (
           <div className="glass-bright rounded-2xl p-6 md:p-8" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
@@ -389,24 +282,12 @@ const RegisterForm = () => {
             <div className="space-y-5">
               <div>
                 <label className="block text-sm text-foreground mb-1.5">Team Name *</label>
-                <input value={teamName} onChange={e => { setTeamName(e.target.value); setError(''); }}
-                  className="w-full px-4 py-3 rounded-xl bg-background text-foreground focus-purple transition-all text-sm"
-                  style={{
-                    border: teamNameStatus === 'taken'
-                      ? '1px solid rgba(239,68,68,0.7)'
-                      : teamNameStatus === 'available'
-                        ? '1px solid rgba(34,197,94,0.6)'
-                        : '1px solid hsl(var(--border))',
-                    transition: 'border-color 0.3s ease',
-                  }}
+                <input value={teamName} onChange={e => setTeamName(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm"
                   placeholder="Enter a unique team name" />
-                {teamName.trim().length >= 3 && (
-                  <div className="mt-1.5 text-xs font-semibold flex items-center gap-1">
-                    {teamNameStatus === 'checking' && <span className="text-muted-foreground">⏳ Checking availability...</span>}
-                    {teamNameStatus === 'available' && <span className="text-success">✅ "{teamName.trim()}" is available</span>}
-                    {teamNameStatus === 'taken' && <span className="text-destructive">❌ "{teamName.trim()}" is already taken — choose another name</span>}
-                  </div>
-                )}
+                {teamNameStatus === 'checking' && <p className="text-xs text-muted-foreground mt-1">Checking availability...</p>}
+                {teamNameStatus === 'available' && <p className="text-xs text-success mt-1">✅ Team name available</p>}
+                {teamNameStatus === 'taken' && <p className="text-xs text-destructive mt-1">❌ Team name already taken</p>}
               </div>
 
               <div>
@@ -438,6 +319,7 @@ const RegisterForm = () => {
               </div>
             </div>
 
+            {/* Error display */}
             {error && (
               <div className="mt-6 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
                 ⚠️ {error}
@@ -485,7 +367,7 @@ const RegisterForm = () => {
                   </div>
                 </div>
 
-                {/* Photo upload — stored in state only */}
+                {/* Photo upload */}
                 <div className="mt-4">
                   <label className="block text-xs text-muted-foreground mb-2">Photo * 📸</label>
                   <div className="flex items-center gap-4">
@@ -508,6 +390,7 @@ const RegisterForm = () => {
               </div>
             ))}
 
+            {/* Error display */}
             {error && (
               <div className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
                 ⚠️ {error}
@@ -531,14 +414,14 @@ const RegisterForm = () => {
           <div className="glass-bright rounded-2xl p-6 md:p-8" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <h2 className="text-lg font-display font-bold text-foreground mb-6">💳 Registration Payment</h2>
 
-            <p className="text-foreground text-sm mb-6">Registration Fee: <span className="font-bold text-primary">₹500 per team</span></p>
+            <p className="text-foreground text-sm mb-6">Registration Fee: <span className="font-bold text-primary">₹1000 per team</span></p>
 
             {/* QR Code */}
             <div className="flex justify-center mb-6">
               <div style={{ background: 'white', borderRadius: '16px', padding: '12px', boxShadow: '0 0 40px rgba(124,58,237,0.3)' }}>
                 <img
                   src={paymentQrImage}
-                  alt="UPI QR Code - Pay ₹500"
+                  alt="UPI QR Code - Pay ₹1000"
                   style={{ width: 220, height: 'auto', display: 'block', borderRadius: '8px' }}
                 />
               </div>
@@ -547,17 +430,17 @@ const RegisterForm = () => {
             <div className="text-center text-sm text-muted-foreground mb-6 space-y-1">
               <p>UPI ID: <span className="text-foreground font-mono">abipin10373-1@oksbi</span></p>
               <p>Name: <span className="text-foreground">Bipin A</span></p>
-              <p>Amount: <span className="text-foreground font-bold">₹500.00</span></p>
+              <p>Amount: <span className="text-foreground font-bold">₹1,000.00</span></p>
             </div>
 
             <div className="bg-muted/20 rounded-xl p-4 mb-6 text-sm text-muted-foreground space-y-1">
               <p>1️⃣ Scan QR or use UPI ID above</p>
-              <p>2️⃣ Pay exactly ₹500</p>
+              <p>2️⃣ Pay exactly ₹1000</p>
               <p>3️⃣ Take screenshot of payment confirmation</p>
               <p>4️⃣ Upload screenshot below</p>
             </div>
 
-            {/* Payment screenshot — stored in state only */}
+            {/* Payment screenshot */}
             <div className="mb-4">
               <label className="block text-sm text-foreground mb-2">Payment Screenshot * 📎</label>
               <label className="cursor-pointer block">
@@ -580,6 +463,7 @@ const RegisterForm = () => {
 
             <p className="text-xs text-warning mb-6">⚠️ Payment will be verified by admin before your registration is confirmed.</p>
 
+            {/* Error display */}
             {error && (
               <div className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
                 ⚠️ {error}
@@ -604,6 +488,7 @@ const RegisterForm = () => {
             <div className="glass-bright rounded-2xl p-6 md:p-8 mb-6">
               <h2 className="text-lg font-display font-bold text-foreground mb-6">✅ Review Your Registration</h2>
 
+              {/* Team details */}
               <div className="mb-6">
                 <h4 className="text-xs text-muted-foreground uppercase tracking-wider mb-2">🏷️ Team Details</h4>
                 <div className="text-sm space-y-1">
@@ -614,6 +499,7 @@ const RegisterForm = () => {
                 </div>
               </div>
 
+              {/* Members */}
               {members.slice(0, teamSize).map((m, i) => (
                 <div key={i} className={`mb-4 p-3 rounded-lg bg-muted/10 border-l-[3px] ${sectionColors[i]}`}>
                   <div className="flex items-center gap-3">
@@ -626,23 +512,19 @@ const RegisterForm = () => {
                 </div>
               ))}
 
+              {/* Payment */}
               <div className="mt-4 p-3 rounded-lg bg-muted/10 border-l-[3px] border-success">
                 <div className="flex items-center gap-3">
                   {paymentPreview && <img src={paymentPreview} className="w-10 h-10 rounded-lg object-cover" />}
                   <div className="text-sm">
                     <p className="text-foreground font-medium">💳 Payment</p>
-                    <p className="text-xs text-muted-foreground">₹500 · Pending Verification</p>
+                    <p className="text-xs text-muted-foreground">₹1000 · Pending Verification</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {error && (
-              <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
-                ⚠️ {error}
-              </div>
-            )}
-
+            {/* Confirm checkbox */}
             <label className="flex items-start gap-3 mb-6 cursor-pointer">
               <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}
                 className="mt-1 w-4 h-4 rounded accent-[#7c3aed]" />
@@ -671,9 +553,9 @@ const RegisterForm = () => {
             <p className="text-xs text-muted-foreground mb-6">Please keep this tab open</p>
 
             <div className="space-y-3 text-left mb-6">
-              {['Checking team name', 'Creating team record', 'Uploading payment', 'Saving participants & photos', 'Loading face recognition', 'Processing faces'].map((label, i) => {
-                const stepKeys = ['Checking team name', 'Creating team', 'Uploading payment', 'Saving participant', 'Loading face', 'Registering face'];
-                const currentIdx = stepKeys.findIndex(s => submitStep.toLowerCase().includes(s.toLowerCase()));
+              {['Creating team record', 'Saving participant details', 'Loading face recognition models', 'Processing face recognition data'].map((label, i) => {
+                const stepKeys = ['Creating team...', 'Saving participant details...', 'Loading face recognition models...', 'Registering face'];
+                const currentIdx = stepKeys.findIndex(s => submitStep.startsWith(s));
                 const isDone = i < currentIdx;
                 const isActive = i === currentIdx;
                 return (
