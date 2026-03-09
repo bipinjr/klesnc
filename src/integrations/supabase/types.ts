@@ -73,6 +73,7 @@ export type Database = {
           checked_in_at: string | null
           college: string | null
           created_at: string | null
+          domain: string | null
           email: string | null
           face_descriptor: Json | null
           id: string
@@ -91,6 +92,7 @@ export type Database = {
           checked_in_at?: string | null
           college?: string | null
           created_at?: string | null
+          domain?: string | null
           email?: string | null
           face_descriptor?: Json | null
           id?: string
@@ -109,6 +111,7 @@ export type Database = {
           checked_in_at?: string | null
           college?: string | null
           created_at?: string | null
+          domain?: string | null
           email?: string | null
           face_descriptor?: Json | null
           id?: string
@@ -143,6 +146,7 @@ export type Database = {
       teams: {
         Row: {
           college: string | null
+          domain: string | null
           fully_checked_in: boolean | null
           id: string
           payment_screenshot_url: string | null
@@ -152,6 +156,7 @@ export type Database = {
         }
         Insert: {
           college?: string | null
+          domain?: string | null
           fully_checked_in?: boolean | null
           id?: string
           payment_screenshot_url?: string | null
@@ -161,6 +166,7 @@ export type Database = {
         }
         Update: {
           college?: string | null
+          domain?: string | null
           fully_checked_in?: boolean | null
           id?: string
           payment_screenshot_url?: string | null
