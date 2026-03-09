@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import * as faceapi from '@vladmandic/face-api';
 import { getSignedPhotoUrl } from '@/lib/storage';
+import paymentQrImage from '@/assets/payment-qr.jpeg';
 
 async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
