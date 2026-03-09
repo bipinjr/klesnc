@@ -17,7 +17,7 @@ const TEAM_MEMBERS = [
   {
     name: 'Bipin A',
     photo: bipinPhoto,
-    linkedin: 'https://www.linkedin.com/in/bipin-a',
+    linkedin: 'https://www.linkedin.com/in/bipin-a-14b304389',
     github: 'https://github.com/bipina',
     gradient: 'linear-gradient(135deg, #6366f1, #818cf8)',
     glow: 'rgba(99,102,241,0.4)',
@@ -25,7 +25,7 @@ const TEAM_MEMBERS = [
   {
     name: 'Darshan H S',
     photo: darshanPhoto,
-    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda',
+    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda-48911b382',
     github: 'https://github.com/darshanhs',
     gradient: 'linear-gradient(135deg, #4f46e5, #6366f1)',
     glow: 'rgba(79,70,229,0.4)',
