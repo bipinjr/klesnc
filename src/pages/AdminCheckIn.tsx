@@ -240,20 +240,23 @@ const AdminCheckIn = () => {
     }
   }, []);
 
-  // === EFFECT 4 — Selfie capture ===
-  const captureArrivalSelfie = useCallback((): string | null => {
-    if (!videoRef.current) return null;
+  // === EFFECT 4 — Selfie capture and upload ===
+  const captureAndUploadSelfie = useCallback(async (participant: ParticipantData): Promise<{ dataUrl: string | null; storagePath: string }> => {
+    const selfiePath = `selfies/${participant.id}.jpg`;
+    if (!videoRef.current) return { dataUrl: null, storagePath: selfiePath };
     const video = videoRef.current;
     const capture = document.createElement('canvas');
-    capture.width = video.videoWidth;
-    capture.height = video.videoHeight;
+    capture.width = video.videoWidth || 640;
+    capture.height = video.videoHeight || 480;
     const ctx = capture.getContext('2d');
-    if (!ctx) return null;
+    if (!ctx) return { dataUrl: null, storagePath: selfiePath };
     // Mirror
     ctx.translate(capture.width, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, capture.width, capture.height);
     // Vignette
+    ctx.scale(-1, 1);
+    ctx.translate(-capture.width, 0);
     const gradient = ctx.createRadialGradient(
       capture.width / 2, capture.height / 2, capture.width * 0.3,
       capture.width / 2, capture.height / 2, capture.width * 0.75
@@ -263,13 +266,48 @@ const AdminCheckIn = () => {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, capture.width, capture.height);
     // Watermark
-    ctx.scale(-1, 1);
-    ctx.translate(-capture.width, 0);
     ctx.fillStyle = 'rgba(168,85,247,0.7)';
-    ctx.font = 'bold 14px monospace';
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-    ctx.fillText(`HackMarch 2.0  |  ${timeStr}`, 16, capture.height - 16);
-    return capture.toDataURL('image/jpeg', 0.85);
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(`HackMarch 2.0  |  ${new Date().toLocaleTimeString()}`, 14, capture.height - 14);
+
+    const dataUrl = capture.toDataURL('image/jpeg', 0.82);
+
+    // Upload with fixed predictable path (upsert overwrites old)
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const { error } = await supabase.storage.from('participant-photos').upload(selfiePath, blob, { contentType: 'image/jpeg', upsert: true });
+      if (error) console.warn('Selfie upload error:', error.message);
+    } catch (e) {
+      console.warn('Selfie upload threw:', e);
+    }
+
+    return { dataUrl, storagePath: selfiePath };
+  }, []);
+
+  // === Hard delete selfie from storage ===
+  const hardDeleteSelfie = useCallback(async (path: string | null) => {
+    if (!path) return;
+    console.log('Deleting selfie:', path);
+    try {
+      const { error } = await supabase.storage.from('participant-photos').remove([path]);
+      if (error) {
+        console.warn('Direct delete failed:', error.message);
+        // Fallback: list and delete
+        const folder = path.split('/')[0];
+        const filename = path.split('/')[1];
+        const { data: files } = await supabase.storage.from('participant-photos').list(folder, { search: filename });
+        if (files && files.length > 0) {
+          const paths = files.map(f => `${folder}/${f.name}`);
+          const { error: e2 } = await supabase.storage.from('participant-photos').remove(paths);
+          if (e2) console.warn('Fallback delete failed:', e2.message);
+          else console.log('Selfie deleted via fallback:', paths);
+        }
+      } else {
+        console.log('Selfie deleted successfully:', path);
+      }
+    } catch (e) {
+      console.warn('hardDeleteSelfie threw:', e);
+    }
   }, []);
 
   const stopEverything = useCallback(() => {
@@ -279,7 +317,14 @@ const AdminCheckIn = () => {
     if (videoRef.current) { videoRef.current.pause(); videoRef.current.srcObject = null; videoRef.current.load(); }
     if (canvasRef.current) { const ctx = canvasRef.current.getContext('2d'); ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height); }
     window.speechSynthesis.cancel();
-  }, []);
+    // Delete any pending selfie on exit
+    if (selfieStoragePathRef.current) {
+      hardDeleteSelfie(selfieStoragePathRef.current);
+      selfieStoragePathRef.current = null;
+    }
+    setSelfieStoragePath(null);
+    setArrivalSelfie(null);
+  }, [hardDeleteSelfie]);
 
   const fetchTeamStatus = useCallback(async (teamName: string) => {
     const { data } = await supabase.from('participants')
