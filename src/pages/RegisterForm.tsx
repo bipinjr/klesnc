@@ -124,7 +124,7 @@ const RegisterForm = () => {
     }
   };
 
-  const canProceedStep1 = teamName.length >= 3 && teamNameStatus === 'available' && college.length > 0;
+  const canProceedStep1 = teamName.length >= 3 && teamNameStatus === 'available' && college.length > 0 && domain !== '';
   const canProceedStep2 = members.slice(0, teamSize).every(m => m.name && m.email && m.phone && m.photo);
   const canProceedStep3 = !!paymentFile;
 
