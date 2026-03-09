@@ -19,6 +19,7 @@ import RegisterForm from "./pages/RegisterForm";
 import RegisterSuccess from "./pages/RegisterSuccess";
 import RegisterTrack from "./pages/RegisterTrack";
 import Arrivals from "./pages/Arrivals";
+import BuiltBy from "./pages/BuiltBy";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
