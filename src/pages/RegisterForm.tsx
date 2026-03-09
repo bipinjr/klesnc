@@ -135,6 +135,7 @@ const RegisterForm = () => {
       if (teamNameStatus === 'taken') { setError('Team name is already taken'); return false; }
       if (teamNameStatus !== 'available') { setError('Please wait for team name check'); return false; }
       if (!college.trim()) { setError('College name is required'); return false; }
+      if (!domain) { setError('Please select your domain / course'); return false; }
       return true;
     }
     if (step === 2) {
