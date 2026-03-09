@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
+import kleLogo from '@/assets/kle-logo.jpeg';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ const AdminLogin = () => {
       <div className="hidden lg:flex flex-1 items-center justify-center relative overflow-hidden">
         <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 30% 50%, rgba(124,58,237,0.15) 0%, transparent 60%)' }} />
         <div className="relative z-10 text-center px-8">
-          <div className="text-6xl mb-6">🧠</div>
+          <img src={kleLogo} alt="KLE BCA Logo" className="w-32 h-auto mx-auto mb-6 rounded-xl" />
           <h2 className="text-3xl font-display font-bold gradient-text mb-3">Face Recognition</h2>
           <p className="text-muted-foreground">Powered by AI for seamless check-in</p>
           <div className="mt-10 flex gap-4 justify-center">
@@ -71,6 +72,7 @@ const AdminLogin = () => {
       {/* Right login form */}
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-[420px]" style={{ animation: 'fadeSlideIn 0.5s ease-out' }}>
+          <img src={kleLogo} alt="KLE BCA Logo" className="w-16 h-auto mb-4 rounded-lg lg:hidden" />
           <h1 className="text-3xl font-display font-bold gradient-text mb-1">⚡ HackMarch 2.0</h1>
           <p className="text-muted-foreground mb-8">Admin Portal</p>
 
@@ -113,10 +115,11 @@ const AdminLogin = () => {
 
           <button
             onClick={() => navigate('/')}
-            className="mt-6 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="mt-6 text-sm text-muted-foreground hover:text-foreground transition-colors block"
           >
             ← Back to Home
           </button>
+          <p className="mt-8 text-xs text-muted-foreground/50 text-center">© {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.</p>
         </div>
       </div>
     </div>

@@ -366,6 +366,9 @@ const Landing = () => {
           <MemberCard key={member.name} member={member} index={index} />
           )}
         </div>
+        <p style={{ color: 'rgba(241,240,255,0.25)', fontSize: '0.75rem', marginTop: '32px', textAlign: 'center' }}>
+          © {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.
+        </p>
       </div>
     </div>);
 

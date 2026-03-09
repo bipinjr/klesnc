@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import * as faceapi from '@vladmandic/face-api';
 import { getSignedPhotoUrl } from '@/lib/storage';
+import paymentQrImage from '@/assets/payment-qr.jpeg';
 
 async function loadImageForFaceApi(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -417,20 +418,19 @@ const RegisterForm = () => {
 
             {/* QR Code */}
             <div className="flex justify-center mb-6">
-              <div style={{ background: 'white', borderRadius: '16px', padding: '20px', boxShadow: '0 0 40px rgba(124,58,237,0.3)' }}>
+              <div style={{ background: 'white', borderRadius: '16px', padding: '12px', boxShadow: '0 0 40px rgba(124,58,237,0.3)' }}>
                 <img
-                  src="https://upiqr.in/api/qr?name=HackMarch2.0&vpa=hackmarch@upi&amount=1000&tn=HackMarch2.0Registration"
-                  alt="UPI QR Code"
-                  style={{ width: 200, height: 200, display: 'block' }}
-                  onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                  src={paymentQrImage}
+                  alt="UPI QR Code - Pay ₹1000"
+                  style={{ width: 220, height: 'auto', display: 'block', borderRadius: '8px' }}
                 />
-                <p className="text-center text-xs text-gray-600 mt-2 font-medium">Scan to pay ₹1000</p>
               </div>
             </div>
 
             <div className="text-center text-sm text-muted-foreground mb-6 space-y-1">
-              <p>UPI ID: <span className="text-foreground font-mono">hackmarch@upi</span></p>
-              <p>Name: <span className="text-foreground">HackMarch 2.0</span></p>
+              <p>UPI ID: <span className="text-foreground font-mono">abipin10373-1@oksbi</span></p>
+              <p>Name: <span className="text-foreground">Bipin A</span></p>
+              <p>Amount: <span className="text-foreground font-bold">₹1,000.00</span></p>
             </div>
 
             <div className="bg-muted/20 rounded-xl p-4 mb-6 text-sm text-muted-foreground space-y-1">
