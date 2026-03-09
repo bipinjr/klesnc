@@ -72,6 +72,7 @@ const AdminLogin = () => {
       {/* Right login form */}
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-[420px]" style={{ animation: 'fadeSlideIn 0.5s ease-out' }}>
+          <img src={kleLogo} alt="KLE BCA Logo" className="w-16 h-auto mb-4 rounded-lg lg:hidden" />
           <h1 className="text-3xl font-display font-bold gradient-text mb-1">⚡ HackMarch 2.0</h1>
           <p className="text-muted-foreground mb-8">Admin Portal</p>
 
