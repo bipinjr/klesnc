@@ -548,41 +548,49 @@ const AdminCheckIn = () => {
       const { data: participant } = await supabase.from('participants').select('*').eq('registration_id', registrationId).single();
       if (!participant) { setKioskState('failed'); setTimeout(() => setKioskState('scanning'), 3000); return; }
       if (participant.is_present) {
+        // ALREADY CHECKED IN — no selfie
         setMatchedParticipant(participant as any);
         await fetchTeamStatus(participant.team_name);
         setKioskState('alreadyCheckedIn');
         speakAlreadyCheckedIn(participant as any);
         setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
       } else {
-        const selfieDataUrl = captureArrivalSelfie();
-        setArrivalSelfie(selfieDataUrl);
-        const emotion = await detectEmotion();
-        setDetectedEmotion(emotion);
-
+        // NEW CHECK-IN
         await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', participant.id);
         const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
         setMatchedParticipant(updated as any);
         setCheckedInCount(c => c + 1);
+
+        const { dataUrl: selfieDataUrl, storagePath: selfiePath } = await captureAndUploadSelfie(updated as any);
+        setArrivalSelfie(selfieDataUrl);
+        setSelfieStoragePath(selfiePath);
+        selfieStoragePathRef.current = selfiePath;
+
+        const emotion = await detectEmotion();
+        setDetectedEmotion(emotion);
+
         const teamStatus = await fetchTeamStatus(participant.team_name);
         setKioskState('success');
         speakAnnouncement(updated as any, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
 
-        if (selfieDataUrl) {
-          try {
-            const blob = await (await fetch(selfieDataUrl)).blob();
-            const path = `selfies/${participant.id}_${Date.now()}.jpg`;
-            await supabase.storage.from('participant-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
-          } catch { /* non-critical */ }
-        }
-
         const { data: teamData } = await supabase.from('participants').select('is_present').eq('team_name', participant.team_name);
         if (teamData && teamData.every((m: any) => m.is_present)) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 4000);
+
+        setTimeout(async () => {
+          await hardDeleteSelfie(selfiePath);
+          setKioskState('scanning');
+          setMatchedParticipant(null);
+          setDetectedEmotion(null);
+          setArrivalSelfie(null);
+          setSelfieStoragePath(null);
+          selfieStoragePathRef.current = null;
+          setPhotoTab('Profile');
+        }, 4000);
       }
     } catch {
       // invalid QR
     }
-  }, [fetchTeamStatus, speakAlreadyCheckedIn, speakAnnouncement, captureArrivalSelfie, detectEmotion]);
+  }, [fetchTeamStatus, speakAlreadyCheckedIn, speakAnnouncement, captureAndUploadSelfie, detectEmotion, hardDeleteSelfie]);
 
   useEffect(() => {
     if (scanMode !== 'qr' || !readyToScan) return;
