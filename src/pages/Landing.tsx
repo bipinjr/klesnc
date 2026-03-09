@@ -288,7 +288,7 @@ const Landing = () => {
           </div>
         }
 
-        <div className="flex flex-wrap gap-3 justify-center mb-12" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
+        <div className="flex flex-wrap gap-3 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
           <div className="glass rounded-lg px-4 py-2 text-xs">
             <span className="text-primary font-bold">{stats.checkedIn}/{stats.total}</span>
             <span className="text-muted-foreground ml-1.5">Participants Checked In</span>
@@ -304,7 +304,7 @@ const Landing = () => {
         </div>
 
         {/* Scroll down hint */}
-        <div className="absolute left-1/2 -translate-x-1/2 text-center bottom-2" style={{ animation: 'bounce 2s ease-in-out infinite' }}>
+        <div className="absolute left-1/2 -translate-x-1/2 text-center bottom-5 md:bottom-5 sm:bottom-3" style={{ animation: 'bounce 2s ease-in-out infinite' }}>
           <span style={{ fontSize: '0.65rem', color: 'hsl(var(--muted-foreground))', letterSpacing: '0.1em', display: 'block', marginBottom: '4px' }}>scroll down</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--muted-foreground))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
         </div>
