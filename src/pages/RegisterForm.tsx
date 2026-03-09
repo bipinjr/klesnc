@@ -201,11 +201,12 @@ const RegisterForm = () => {
       email: m.email,
       phone: m.phone,
       college: m.college || college,
+      domain,
       registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
       photo_url: m.photoUrl,
       face_descriptor: null,
       is_present: false,
-    }));
+    } as any));
 
     const { data: insertedParticipants, error: insertError } = await supabase.from('participants').insert(memberRows).select();
     if (insertError) { toast.error('Failed to save participants'); setSubmitting(false); return; }
