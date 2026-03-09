@@ -6,6 +6,7 @@ import { useCountdown } from '@/hooks/useCountdown';
 import lohithPhoto from '@/assets/team/lohith.png';
 import bipinPhoto from '@/assets/team/bipin.jpg';
 import darshanPhoto from '@/assets/team/darshan.jpg';
+import kleLogo from '@/assets/kle-logo.jpeg';
 
 const TEAM_MEMBERS = [
 {
