@@ -39,6 +39,7 @@ const sectionLabels = ['👑 Team Leader', '👤 Member 2', '👤 Member 3', '�
 const RegisterForm = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [error, setError] = useState('');
 
   // Step 1
   const [teamName, setTeamName] = useState('');
@@ -127,10 +128,48 @@ const RegisterForm = () => {
   const canProceedStep2 = members.slice(0, teamSize).every(m => m.name && m.email && m.phone && m.photo);
   const canProceedStep3 = !!paymentFile;
 
+  const validateStep = (): boolean => {
+    setError('');
+    if (step === 1) {
+      if (!teamName.trim()) { setError('Team name is required'); return false; }
+      if (teamNameStatus === 'taken') { setError('Team name is already taken'); return false; }
+      if (teamNameStatus !== 'available') { setError('Please wait for team name check'); return false; }
+      if (!college.trim()) { setError('College name is required'); return false; }
+      return true;
+    }
+    if (step === 2) {
+      for (let i = 0; i < teamSize; i++) {
+        const m = members[i];
+        if (!m.name?.trim()) { setError(`Member ${i + 1} name is required`); return false; }
+        if (!m.email?.trim()) { setError(`Member ${i + 1} email is required`); return false; }
+        if (!m.phone?.trim()) { setError(`Member ${i + 1} phone is required`); return false; }
+        if (!m.photo) { setError(`Please upload photo for Member ${i + 1}`); return false; }
+      }
+      return true;
+    }
+    if (step === 3) {
+      if (!paymentFile) { setError('Please upload payment screenshot'); return false; }
+      return true;
+    }
+    return true;
+  };
+
   const goNext = async () => {
+    if (!validateStep()) return;
     if (step === 2) await uploadPhotos();
     if (step === 3) await uploadPayment();
     setStep(s => s + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goBack = () => {
+    setError('');
+    if (step === 1) {
+      navigate('/register');
+    } else {
+      setStep(s => s - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const submitRegistration = async () => {
@@ -276,8 +315,18 @@ const RegisterForm = () => {
               </div>
             </div>
 
-            <div className="flex justify-end mt-8">
-              <button onClick={() => canProceedStep1 && setStep(2)} disabled={!canProceedStep1}
+            {/* Error display */}
+            {error && (
+              <div className="mt-6 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                ⚠️ {error}
+              </div>
+            )}
+
+            <div className="flex justify-between mt-8">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+                ← Back
+              </button>
+              <button onClick={goNext} disabled={!canProceedStep1}
                 className="px-8 py-3 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-40 disabled:pointer-events-none">
                 Next → Member Details
               </button>
@@ -337,8 +386,15 @@ const RegisterForm = () => {
               </div>
             ))}
 
+            {/* Error display */}
+            {error && (
+              <div className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                ⚠️ {error}
+              </div>
+            )}
+
             <div className="flex justify-between mt-6">
-              <button onClick={() => setStep(1)} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
                 ← Back
               </button>
               <button onClick={goNext} disabled={!canProceedStep2}
@@ -404,8 +460,15 @@ const RegisterForm = () => {
 
             <p className="text-xs text-warning mb-6">⚠️ Payment will be verified by admin before your registration is confirmed.</p>
 
-            <div className="flex justify-between">
-              <button onClick={() => setStep(2)} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+            {/* Error display */}
+            {error && (
+              <div className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                ⚠️ {error}
+              </div>
+            )}
+
+            <div className="flex justify-between mt-4">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
                 ← Back
               </button>
               <button onClick={goNext} disabled={!canProceedStep3}
@@ -466,7 +529,7 @@ const RegisterForm = () => {
             </label>
 
             <div className="flex justify-between">
-              <button onClick={() => setStep(3)} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+              <button onClick={goBack} className="px-6 py-3 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
                 ← Edit
               </button>
               <button onClick={submitRegistration} disabled={!confirmed || submitting}
