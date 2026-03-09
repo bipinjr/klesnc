@@ -443,37 +443,34 @@ const AdminCheckIn = () => {
           if (!participant) return;
 
           if (participant.is_present) {
+            // ALREADY CHECKED IN — no selfie capture at all
             setMatchedParticipant(participant);
             await fetchTeamStatus(participant.team_name);
             setKioskState('alreadyCheckedIn');
             speakAlreadyCheckedIn(participant);
             setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
           } else {
-            // Capture selfie + emotion BEFORE state change
-            const selfieDataUrl = captureArrivalSelfie();
-            setArrivalSelfie(selfieDataUrl);
-            const emotion = await detectEmotion();
-            setDetectedEmotion(emotion);
-
+            // NEW CHECK-IN — capture selfie, then delete after overlay
             await supabase.from('participants')
               .update({ is_present: true, checked_in_at: new Date().toISOString() })
               .eq('id', participant.id);
             const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
-            setMatchedParticipant(updated);
-            setCheckedInCount(c => c + 1);
             setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
+            setCheckedInCount(c => c + 1);
+
+            // Capture & upload selfie with fixed path
+            const { dataUrl: selfieDataUrl, storagePath: selfiePath } = await captureAndUploadSelfie(participant);
+            setArrivalSelfie(selfieDataUrl);
+            setSelfieStoragePath(selfiePath);
+            selfieStoragePathRef.current = selfiePath;
+
+            const emotion = await detectEmotion();
+            setDetectedEmotion(emotion);
+
+            setMatchedParticipant(updated);
             const teamStatus = await fetchTeamStatus(participant.team_name);
             setKioskState('success');
             speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
-
-            // Upload selfie
-            if (selfieDataUrl) {
-              try {
-                const blob = await (await fetch(selfieDataUrl)).blob();
-                const path = `selfies/${participant.id}_${Date.now()}.jpg`;
-                await supabase.storage.from('participant-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
-              } catch { /* non-critical */ }
-            }
 
             const { data: teamData } = await supabase.from('participants')
               .select('is_present').eq('team_name', participant.team_name);
@@ -482,7 +479,16 @@ const AdminCheckIn = () => {
               setTeamsFullyDone(c => c + 1);
             }
 
-            setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 4000);
+            setTimeout(async () => {
+              await hardDeleteSelfie(selfiePath);
+              setKioskState('scanning');
+              setMatchedParticipant(null);
+              setDetectedEmotion(null);
+              setArrivalSelfie(null);
+              setSelfieStoragePath(null);
+              selfieStoragePathRef.current = null;
+              setPhotoTab('Profile');
+            }, 4000);
           }
         } else {
           setKioskState('failed');
@@ -498,7 +504,7 @@ const AdminCheckIn = () => {
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureArrivalSelfie]);
+  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie]);
 
   // Visibility change
   useEffect(() => {
