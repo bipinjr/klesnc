@@ -32,7 +32,7 @@ interface MemberData {
   photoUrl: string;
 }
 
-const DOMAINS = ['Web Development', 'AI / Machine Learning', 'Cybersecurity', 'Mobile App', 'Open Innovation'];
+const DOMAINS = ['BCA', 'B.Tech', 'BE'];
 const sectionColors = ['border-[#a855f7]', 'border-[#7c3aed]', 'border-[#6366f1]', 'border-[#4f46e5]'];
 const sectionLabels = ['👑 Team Leader', '👤 Member 2', '👤 Member 3', '👤 Member 4'];
 
@@ -124,7 +124,7 @@ const RegisterForm = () => {
     }
   };
 
-  const canProceedStep1 = teamName.length >= 3 && teamNameStatus === 'available' && college.length > 0;
+  const canProceedStep1 = teamName.length >= 3 && teamNameStatus === 'available' && college.length > 0 && domain !== '';
   const canProceedStep2 = members.slice(0, teamSize).every(m => m.name && m.email && m.phone && m.photo);
   const canProceedStep3 = !!paymentFile;
 
@@ -135,6 +135,7 @@ const RegisterForm = () => {
       if (teamNameStatus === 'taken') { setError('Team name is already taken'); return false; }
       if (teamNameStatus !== 'available') { setError('Please wait for team name check'); return false; }
       if (!college.trim()) { setError('College name is required'); return false; }
+      if (!domain) { setError('Please select your domain / course'); return false; }
       return true;
     }
     if (step === 2) {
@@ -179,9 +180,10 @@ const RegisterForm = () => {
     const { data: team, error: teamError } = await supabase.from('teams').insert({
       team_name: teamName,
       college,
+      domain,
       payment_screenshot_url: paymentUrl,
       payment_verified: false,
-    }).select().single();
+    } as any).select().single();
 
     if (teamError) { toast.error('Failed to create team: ' + teamError.message); setSubmitting(false); return; }
 
@@ -199,11 +201,12 @@ const RegisterForm = () => {
       email: m.email,
       phone: m.phone,
       college: m.college || college,
+      domain,
       registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
       photo_url: m.photoUrl,
       face_descriptor: null,
       is_present: false,
-    }));
+    } as any));
 
     const { data: insertedParticipants, error: insertError } = await supabase.from('participants').insert(memberRows).select();
     if (insertError) { toast.error('Failed to save participants'); setSubmitting(false); return; }
@@ -306,10 +309,10 @@ const RegisterForm = () => {
               </div>
 
               <div>
-                <label className="block text-sm text-foreground mb-1.5">Domain / Track</label>
-                <select value={domain} onChange={e => setDomain(e.target.value)}
+                <label className="block text-sm text-foreground mb-1.5">Domain / Course <span className="text-destructive">*</span></label>
+                <select value={domain} onChange={e => { setDomain(e.target.value); setError(''); }}
                   className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm">
-                  <option value="">Select domain (optional)</option>
+                  <option value="">Select your course</option>
                   {DOMAINS.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
