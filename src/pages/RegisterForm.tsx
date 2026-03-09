@@ -309,10 +309,10 @@ const RegisterForm = () => {
               </div>
 
               <div>
-                <label className="block text-sm text-foreground mb-1.5">Domain / Track</label>
-                <select value={domain} onChange={e => setDomain(e.target.value)}
+                <label className="block text-sm text-foreground mb-1.5">Domain / Course <span className="text-destructive">*</span></label>
+                <select value={domain} onChange={e => { setDomain(e.target.value); setError(''); }}
                   className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm">
-                  <option value="">Select domain (optional)</option>
+                  <option value="">Select your course</option>
                   {DOMAINS.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
