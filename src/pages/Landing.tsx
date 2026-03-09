@@ -304,7 +304,7 @@ const Landing = () => {
         </div>
 
         {/* Scroll down hint */}
-        <div style={{ position: 'absolute', bottom: '20px', left: '50%', transform: 'translateX(-50%)', textAlign: 'center', animation: 'bounce 2s ease-in-out infinite' }}>
+        <div className="absolute left-1/2 -translate-x-1/2 text-center bottom-5 md:bottom-5 sm:bottom-3" style={{ animation: 'bounce 2s ease-in-out infinite' }}>
           <span style={{ fontSize: '0.65rem', color: 'hsl(var(--muted-foreground))', letterSpacing: '0.1em', display: 'block', marginBottom: '4px' }}>scroll down</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--muted-foreground))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
         </div>
