@@ -3,6 +3,188 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import ParticleCanvas from '@/components/ParticleCanvas';
 import { useCountdown } from '@/hooks/useCountdown';
+import lohithPhoto from '@/assets/team/lohith.png';
+import bipinPhoto from '@/assets/team/bipin.jpg';
+import darshanPhoto from '@/assets/team/darshan.jpg';
+
+const TEAM_MEMBERS = [
+  {
+    name: 'Lohith L',
+    photo: lohithPhoto,
+    linkedin: 'https://www.linkedin.com/in/lohith-l',
+    gradient: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+    glow: 'rgba(124,58,237,0.4)',
+  },
+  {
+    name: 'Bipin A',
+    photo: bipinPhoto,
+    linkedin: 'https://www.linkedin.com/in/bipin-a',
+    gradient: 'linear-gradient(135deg, #6366f1, #818cf8)',
+    glow: 'rgba(99,102,241,0.4)',
+  },
+  {
+    name: 'Darshan H S',
+    photo: darshanPhoto,
+    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda',
+    gradient: 'linear-gradient(135deg, #4f46e5, #6366f1)',
+    glow: 'rgba(79,70,229,0.4)',
+  },
+];
+
+interface TeamMember {
+  name: string;
+  photo: string;
+  linkedin: string;
+  gradient: string;
+  glow: string;
+}
+
+function MemberCard({ member, index }: { member: TeamMember; index: number }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: hovered ? 'rgba(28,24,52,0.98)' : 'rgba(18,18,32,0.80)',
+        border: hovered
+          ? '1px solid rgba(168,85,247,0.50)'
+          : '1px solid rgba(124,58,237,0.12)',
+        borderRadius: '20px',
+        padding: '32px 22px 26px',
+        backdropFilter: 'blur(14px)',
+        boxShadow: hovered
+          ? `0 0 40px ${member.glow}, 0 16px 48px rgba(0,0,0,0.5)`
+          : '0 4px 20px rgba(0,0,0,0.3)',
+        transform: hovered ? 'translateY(-6px)' : 'translateY(0)',
+        transition: 'all 0.35s cubic-bezier(0.34,1.56,0.64,1)',
+        animation: `fadeSlideIn 0.5s ease ${index * 0.15}s both`,
+        position: 'relative' as const,
+        overflow: 'hidden',
+        textAlign: 'center' as const,
+        cursor: 'default',
+      }}
+    >
+      <div style={{
+        position: 'absolute', top: 0, left: 0, right: 0,
+        height: '2.5px',
+        background: member.gradient,
+        opacity: hovered ? 1 : 0.35,
+        transition: 'opacity 0.3s ease',
+      }} />
+      <div style={{
+        position: 'absolute', top: '-50px', left: '50%',
+        transform: 'translateX(-50%)',
+        width: '220px', height: '220px',
+        borderRadius: '50%',
+        background: `radial-gradient(circle, ${member.glow} 0%, transparent 70%)`,
+        opacity: hovered ? 0.6 : 0,
+        transition: 'opacity 0.4s ease',
+        pointerEvents: 'none',
+      }} />
+      <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 18px' }}>
+        <div style={{
+          position: 'absolute', inset: '-4px',
+          borderRadius: '50%',
+          background: member.gradient,
+          animation: hovered ? 'rotateRing 3s linear infinite' : 'none',
+          opacity: hovered ? 1 : 0.35,
+          transition: 'opacity 0.3s ease',
+        }} />
+        <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
+        <img
+          src={member.photo}
+          alt={member.name}
+          style={{
+            position: 'relative', zIndex: 2,
+            width: '100px', height: '100px',
+            borderRadius: '50%',
+            objectFit: 'cover',
+            objectPosition: 'top center',
+            display: 'block',
+            boxShadow: hovered ? `0 0 24px ${member.glow}` : '0 4px 16px rgba(0,0,0,0.45)',
+            transition: 'box-shadow 0.3s ease',
+          }}
+          onError={(e) => {
+            const target = e.currentTarget;
+            target.style.display = 'none';
+            const next = target.nextElementSibling as HTMLElement;
+            if (next) next.style.display = 'flex';
+          }}
+        />
+        <div style={{
+          display: 'none',
+          position: 'relative', zIndex: 2,
+          width: '100px', height: '100px',
+          borderRadius: '50%',
+          background: member.gradient,
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '2.4rem',
+          color: 'white',
+          fontWeight: '700',
+        }}>
+          {member.name.charAt(0).toUpperCase()}
+        </div>
+      </div>
+      <h3 style={{
+        color: '#f1f0ff',
+        fontSize: '1.1rem',
+        fontWeight: '700',
+        margin: '0 0 22px',
+        letterSpacing: '-0.01em',
+        fontFamily: "'Space Grotesk', sans-serif",
+      }}>
+        {member.name}
+      </h3>
+      <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)', marginBottom: '18px' }} />
+      <a
+        href={member.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '8px',
+          background: 'rgba(10,102,194,0.13)',
+          border: '1px solid rgba(10,102,194,0.35)',
+          color: '#60a5fa',
+          borderRadius: '10px',
+          padding: '10px 16px',
+          fontSize: '0.82rem',
+          fontWeight: '600',
+          textDecoration: 'none',
+          transition: 'all 0.2s ease',
+          width: '100%',
+          boxSizing: 'border-box' as const,
+        }}
+        onMouseEnter={(e) => {
+          const t = e.currentTarget;
+          t.style.background = 'rgba(10,102,194,0.28)';
+          t.style.borderColor = 'rgba(10,102,194,0.65)';
+          t.style.color = '#93c5fd';
+          t.style.transform = 'translateY(-2px)';
+          t.style.boxShadow = '0 4px 14px rgba(10,102,194,0.3)';
+        }}
+        onMouseLeave={(e) => {
+          const t = e.currentTarget;
+          t.style.background = 'rgba(10,102,194,0.13)';
+          t.style.borderColor = 'rgba(10,102,194,0.35)';
+          t.style.color = '#60a5fa';
+          t.style.transform = 'translateY(0)';
+          t.style.boxShadow = 'none';
+        }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+        </svg>
+        Connect on LinkedIn
+      </a>
+    </div>
+  );
+}
 
 const Landing = () => {
   const navigate = useNavigate();
@@ -41,94 +223,156 @@ const Landing = () => {
   const timeLeft = useCountdown(eventDate);
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+    <div className="relative min-h-screen flex flex-col overflow-hidden bg-background">
       <ParticleCanvas />
-      <div className="relative z-10 text-center px-4" style={{ animation: 'fadeSlideIn 0.6s ease-out' }}>
-        <h1 className="text-5xl md:text-7xl font-bold font-display mb-4 gradient-text">
-          ⚡ HackMarch 2.0
-        </h1>
-        <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-xl mx-auto">
-          Smart Attendance Powered by Face Recognition Technology
-        </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6" style={{ animation: 'fadeSlideIn 0.8s ease-out' }}>
-          <button
-            onClick={() => navigate('/register')}
-            className="px-8 py-3.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all duration-200 text-base"
-          >
-            🚀 Register Your Team
-          </button>
-          <button
-            onClick={() => navigate('/admin/login')}
-            className="px-8 py-3.5 rounded-xl font-semibold border border-primary text-primary hover:bg-primary/10 btn-glow transition-all duration-200 text-base"
-          >
-            🔒 Admin Check-In Login
-          </button>
-        </div>
-        <div className="flex justify-center gap-4 mb-8" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
-          <button onClick={() => navigate('/admin/login')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
-            Admin Login →
-          </button>
-          <button onClick={() => navigate('/register/track')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
-            Track Registration →
-          </button>
-        </div>
+      {/* Hero section */}
+      <div className="relative z-10 flex-1 flex items-center justify-center">
+        <div className="text-center px-4" style={{ animation: 'fadeSlideIn 0.6s ease-out' }}>
+          <h1 className="text-5xl md:text-7xl font-bold font-display mb-4 gradient-text">
+            ⚡ HackMarch 2.0
+          </h1>
+          <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-xl mx-auto">
+            Smart Attendance Powered by Face Recognition Technology
+          </p>
 
-        {/* Countdown Timer */}
-        {timeLeft && (
-          <div className="mb-10" style={{ animation: 'fadeSlideIn 0.95s ease-out' }}>
-            {timeLeft.isLive ? (
-              <div className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl" style={{
-                background: 'rgba(16,185,129,0.1)',
-                border: '1px solid rgba(16,185,129,0.3)',
-                animation: 'livePulse 3s ease-in-out infinite',
-              }}>
-                <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
-                <span className="text-lg font-display font-bold text-success">HackMarch 2.0 is LIVE NOW!</span>
-                <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
-              </div>
-            ) : (
-              <div>
-                <div className="text-sm text-muted-foreground font-semibold tracking-widest mb-4">HACKMARCH 2.0 BEGINS IN</div>
-                <div className="flex justify-center items-center gap-1">
-                  {[
-                    { value: timeLeft.days, label: 'DAYS' },
-                    { value: timeLeft.hours, label: 'HOURS' },
-                    { value: timeLeft.minutes, label: 'MINUTES' },
-                    { value: timeLeft.seconds, label: 'SECONDS' },
-                  ].map(({ value, label }, i) => (
-                    <div key={label} className="flex items-center">
-                      <div className="glass rounded-xl px-4 py-3 min-w-[72px]" style={{ borderTop: '2px solid hsl(var(--primary))' }}>
-                        <div className="text-2xl md:text-3xl font-display font-bold text-foreground" style={{ animation: 'countFlip 0.3s ease-out' }}>
-                          {String(value).padStart(2, '0')}
-                        </div>
-                        <div className="text-[0.6rem] text-muted-foreground font-semibold tracking-widest mt-1">{label}</div>
-                      </div>
-                      {i < 3 && (
-                        <span className="text-2xl font-bold text-primary mx-1" style={{ animation: 'colonBlink 1s ease-in-out infinite' }}>:</span>
-                      )}
-                    </div>
-                  ))}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6" style={{ animation: 'fadeSlideIn 0.8s ease-out' }}>
+            <button
+              onClick={() => navigate('/register')}
+              className="px-8 py-3.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all duration-200 text-base"
+            >
+              🚀 Register Your Team
+            </button>
+            <button
+              onClick={() => navigate('/admin/login')}
+              className="px-8 py-3.5 rounded-xl font-semibold border border-primary text-primary hover:bg-primary/10 btn-glow transition-all duration-200 text-base"
+            >
+              🔒 Admin Check-In Login
+            </button>
+          </div>
+          <div className="flex justify-center gap-4 mb-8" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
+            <button onClick={() => navigate('/admin/login')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
+              Admin Login →
+            </button>
+            <button onClick={() => navigate('/register/track')} className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">
+              Track Registration →
+            </button>
+          </div>
+
+          {/* Countdown Timer */}
+          {timeLeft && (
+            <div className="mb-10" style={{ animation: 'fadeSlideIn 0.95s ease-out' }}>
+              {timeLeft.isLive ? (
+                <div className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl" style={{
+                  background: 'rgba(16,185,129,0.1)',
+                  border: '1px solid rgba(16,185,129,0.3)',
+                  animation: 'livePulse 3s ease-in-out infinite',
+                }}>
+                  <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
+                  <span className="text-lg font-display font-bold text-success">HackMarch 2.0 is LIVE NOW!</span>
+                  <div className="w-3 h-3 rounded-full bg-success" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
                 </div>
-                <div className="text-xs text-muted-foreground mt-4">28 March 2026 • BCA - KLE S.Nijalingappa College • 8 Hours</div>
-              </div>
-            )}
-          </div>
-        )}
+              ) : (
+                <div>
+                  <div className="text-sm text-muted-foreground font-semibold tracking-widest mb-4">HACKMARCH 2.0 BEGINS IN</div>
+                  <div className="flex justify-center items-center gap-1">
+                    {[
+                      { value: timeLeft.days, label: 'DAYS' },
+                      { value: timeLeft.hours, label: 'HOURS' },
+                      { value: timeLeft.minutes, label: 'MINUTES' },
+                      { value: timeLeft.seconds, label: 'SECONDS' },
+                    ].map(({ value, label }, i) => (
+                      <div key={label} className="flex items-center">
+                        <div className="glass rounded-xl px-4 py-3 min-w-[72px]" style={{ borderTop: '2px solid hsl(var(--primary))' }}>
+                          <div className="text-2xl md:text-3xl font-display font-bold text-foreground" style={{ animation: 'countFlip 0.3s ease-out' }}>
+                            {String(value).padStart(2, '0')}
+                          </div>
+                          <div className="text-[0.6rem] text-muted-foreground font-semibold tracking-widest mt-1">{label}</div>
+                        </div>
+                        {i < 3 && (
+                          <span className="text-2xl font-bold text-primary mx-1" style={{ animation: 'colonBlink 1s ease-in-out infinite' }}>:</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-4">28 March 2026 • BCA - KLE S.Nijalingappa College • 8 Hours</div>
+                </div>
+              )}
+            </div>
+          )}
 
-        <div className="flex flex-wrap gap-4 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
-          <div className="glass rounded-xl px-5 py-3 text-sm">
-            <span className="text-primary font-bold">{stats.checkedIn}/{stats.total}</span>
-            <span className="text-muted-foreground ml-1.5">Participants Checked In</span>
+          <div className="flex flex-wrap gap-4 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
+            <div className="glass rounded-xl px-5 py-3 text-sm">
+              <span className="text-primary font-bold">{stats.checkedIn}/{stats.total}</span>
+              <span className="text-muted-foreground ml-1.5">Participants Checked In</span>
+            </div>
+            <div className="glass rounded-xl px-5 py-3 text-sm">
+              <span className="text-primary font-bold">{stats.teamsChecked}/{stats.totalTeams}</span>
+              <span className="text-muted-foreground ml-1.5">Teams Fully Checked In</span>
+            </div>
+            <div className="glass rounded-xl px-5 py-3 text-sm">
+              <span className="text-primary font-bold">{stats.paymentVerified}</span>
+              <span className="text-muted-foreground ml-1.5">Teams Payment Verified</span>
+            </div>
           </div>
-          <div className="glass rounded-xl px-5 py-3 text-sm">
-            <span className="text-primary font-bold">{stats.teamsChecked}/{stats.totalTeams}</span>
-            <span className="text-muted-foreground ml-1.5">Teams Fully Checked In</span>
-          </div>
-          <div className="glass rounded-xl px-5 py-3 text-sm">
-            <span className="text-primary font-bold">{stats.paymentVerified}</span>
-            <span className="text-muted-foreground ml-1.5">Teams Payment Verified</span>
-          </div>
+        </div>
+      </div>
+
+      {/* Built By Section */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        maxWidth: '900px', margin: '0 auto',
+        padding: '80px 24px 60px',
+        textAlign: 'center',
+        width: '100%',
+      }}>
+        <div style={{
+          height: '1px',
+          background: 'linear-gradient(90deg, transparent, rgba(124,58,237,0.4), transparent)',
+          marginBottom: '60px',
+        }} />
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: '8px',
+          background: 'rgba(124,58,237,0.10)',
+          border: '1px solid rgba(124,58,237,0.25)',
+          borderRadius: '999px', padding: '6px 18px',
+          marginBottom: '20px',
+        }}>
+          <span style={{ fontSize: '0.75rem' }}>⚡</span>
+          <span style={{
+            color: '#a855f7', fontSize: '0.75rem',
+            fontWeight: '700', letterSpacing: '0.12em',
+          }}>
+            BUILT BY
+          </span>
+        </div>
+        <h2 style={{
+          background: 'linear-gradient(135deg, #f1f0ff, #c4b5fd, #7c3aed)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          fontSize: 'clamp(1.6rem, 4vw, 2.4rem)',
+          fontWeight: '800', lineHeight: 1.2,
+          margin: '0 0 14px',
+          fontFamily: "'Space Grotesk', sans-serif",
+        }}>
+          The Team Behind HackMarch 2.0
+        </h2>
+        <p style={{
+          color: 'rgba(241,240,255,0.35)',
+          fontSize: '0.95rem', lineHeight: '1.7',
+          maxWidth: '460px', margin: '0 auto 48px',
+        }}>
+          Designed and built from scratch by 3 developers from KLE College, Belgaum.
+        </p>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '20px',
+          marginBottom: '40px',
+        }}>
+          {TEAM_MEMBERS.map((member, index) => (
+            <MemberCard key={member.name} member={member} index={index} />
+          ))}
         </div>
       </div>
     </div>
