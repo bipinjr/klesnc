@@ -90,6 +90,8 @@ const AdminCheckIn = () => {
   // Effect 4 — Selfie
   const [arrivalSelfie, setArrivalSelfie] = useState<string | null>(null);
   const [photoTab, setPhotoTab] = useState<'Profile' | 'Arrival'>('Profile');
+  const [selfieStoragePath, setSelfieStoragePath] = useState<string | null>(null);
+  const selfieStoragePathRef = useRef<string | null>(null);
 
   // Particle state
   const [particles] = useState(() =>
