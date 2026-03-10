@@ -7,6 +7,7 @@ import lohithPhoto from '@/assets/team/lohith.png';
 import bipinPhoto from '@/assets/team/bipin.jpg';
 import darshanPhoto from '@/assets/team/darshan.jpg';
 import kleLogo from '@/assets/kle-logo.jpeg';
+import EventInfoSection from '@/components/EventInfoSection';
 
 const TEAM_MEMBERS = [
 {
@@ -395,6 +396,9 @@ const Landing = () => {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--muted-foreground))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
         </div>
       </div>
+
+      {/* Event Info Section */}
+      <EventInfoSection />
 
       {/* Built By Section */}
       <div style={{
