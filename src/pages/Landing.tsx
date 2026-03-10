@@ -397,6 +397,9 @@ const Landing = () => {
         </div>
       </div>
 
+      {/* Event Info Section */}
+      <EventInfoSection />
+
       {/* Built By Section */}
       <div style={{
         position: 'relative', zIndex: 10,
