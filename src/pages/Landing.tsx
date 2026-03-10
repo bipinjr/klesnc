@@ -7,6 +7,7 @@ import lohithPhoto from '@/assets/team/lohith.png';
 import bipinPhoto from '@/assets/team/bipin.jpg';
 import darshanPhoto from '@/assets/team/darshan.jpg';
 import kleLogo from '@/assets/kle-logo.jpeg';
+import EventInfoSection from '@/components/EventInfoSection';
 
 const TEAM_MEMBERS = [
 {
