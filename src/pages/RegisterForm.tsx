@@ -284,9 +284,12 @@ const RegisterForm = () => {
         } as any);
 
         if (pErr) {
-          throw new Error(`Member ${i + 1} registration failed: ${pErr.message}`);
+          console.error(`Member ${i + 1} insert error:`, pErr);
+          setError('Registration failed. Please try again later.');
+          setSubmitting(false);
+          return;
         }
-        insertedParticipants.push(participant);
+        insertedParticipants.push({ registration_id: participantRegId, photo_url: photoUrl, name: member.name });
       }
 
       // 6. Face processing
