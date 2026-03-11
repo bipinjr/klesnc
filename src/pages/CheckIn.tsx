@@ -8,7 +8,7 @@ import { resolvePhotoUrls } from '@/lib/storage';
 interface ParticipantData {
   id: string; name: string; email: string; college: string; team_name: string;
   team_member_number: number; is_team_leader: boolean; registration_id: string;
-  photo_url: string; face_descriptor: number[]; is_present: boolean; checked_in_at: string;
+  photo_url: string; is_present: boolean; checked_in_at: string;
 }
 
 interface TeamMember {
@@ -16,27 +16,28 @@ interface TeamMember {
   is_present: boolean; checked_in_at: string;
 }
 
-type KioskState = 'scanning' | 'success' | 'failed' | 'alreadyCheckedIn';
+type KioskState = 'loading' | 'scanning' | 'success' | 'failed' | 'alreadyCheckedIn';
+
+// Cache keys
+const CACHE_KEY = 'hm_face_descriptors_v2';
+const CACHE_TS_KEY = 'hm_face_descriptors_ts';
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 const CheckIn = () => {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [cameraLoading, setCameraLoading] = useState(true);
   const [cameraError, setCameraError] = useState(false);
-  const [loadingModels, setLoadingModels] = useState(false);
-  const [loadingDescriptors, setLoadingDescriptors] = useState(false);
-  const [loadProgress, setLoadProgress] = useState(0);
-  const [noDescriptorsWarning, setNoDescriptorsWarning] = useState(false);
-  const [readyToScan, setReadyToScan] = useState(false);
-  const [kioskState, setKioskState] = useState<KioskState>('scanning');
+  const [kioskState, setKioskState] = useState<KioskState>('loading');
+  const [kioskStatus, setKioskStatus] = useState('Initializing...');
   const [faceDetected, setFaceDetected] = useState(false);
   const [matchProgress, setMatchProgress] = useState(0);
   const [cardCountdown, setCardCountdown] = useState(8);
+  const [loadProgress, setLoadProgress] = useState(0);
 
-  const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
-  const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
+  const faceMatcherRef = useRef<faceapi.FaceMatcher | null>(null);
+  const participantMapRef = useRef<Map<string, ParticipantData>>(new Map());
   const [matchedParticipant, setMatchedParticipant] = useState<ParticipantData | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [teamCheckedIn, setTeamCheckedIn] = useState(0);
@@ -45,17 +46,20 @@ const CheckIn = () => {
   const [checkedInCount, setCheckedInCount] = useState(0);
   const [checkInClosed, setCheckInClosed] = useState(false);
   const [kioskError, setKioskError] = useState<string | null>(null);
+  const [noDescriptorsWarning, setNoDescriptorsWarning] = useState(false);
 
   // Multi-frame confirmation tracking
   const consecutiveMatchesRef = useRef<Record<string, { count: number; distances: number[] }>>({});
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isProcessingRef = useRef(false);
+  const lastDrawTimeRef = useRef(0);
 
   // Thresholds
   const MATCH_THRESHOLD = 0.38;
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
   const MIN_DETECTION_CONFIDENCE = 0.5;
+  const DRAW_INTERVAL = 150;
 
   // Countdown timer for success/alreadyCheckedIn cards
   useEffect(() => {
@@ -80,112 +84,202 @@ const CheckIn = () => {
     }
   }, [kioskState]);
 
-  // Initialize
-  useEffect(() => {
-    async function initialize() {
-      // STEP 1 — camera (lower resolution for speed)
-      setCameraLoading(true);
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }
-        });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.setAttribute('autoplay', '');
-          videoRef.current.setAttribute('playsinline', '');
-          videoRef.current.muted = true;
-          await videoRef.current.play();
-        }
-        setCameraLoading(false);
-      } catch {
-        setCameraError(true);
-        setCameraLoading(false);
-        return;
+  // --- Descriptor loading with chunking ---
+  const loadAllDescriptors = useCallback(async () => {
+    const PAGE_SIZE = 50;
+    const allDescriptors: faceapi.LabeledFaceDescriptors[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+
+      const { data, error } = await supabase
+        .from('participants')
+        .select('id, name, face_descriptor')
+        .not('face_descriptor', 'is', null)
+        .range(from, to);
+
+      if (error || !data || data.length === 0) {
+        hasMore = false;
+        break;
       }
 
-      // STEP 2 — models (tiny versions for speed)
-      setLoadingModels(true);
-      const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-      ]);
-      setLoadingModels(false);
-
-      // STEP 2.5 — Warm up model (forces GPU shader compilation)
-      console.time('Warmup');
-      const dummyCanvas = document.createElement('canvas');
-      dummyCanvas.width = 224;
-      dummyCanvas.height = 224;
-      try {
-        await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 }));
-      } catch { /* expected on blank canvas */ }
-      console.timeEnd('Warmup');
-      console.log('✅ Model warmed up');
-
-      // STEP 3 — descriptors with quality validation
-      setLoadingDescriptors(true);
-      setLoadProgress(30);
-      const { data } = await supabase.from('participants')
-        .select('id,name,email,college,team_name,team_member_number,is_team_leader,registration_id,photo_url,face_descriptor,is_present,checked_in_at')
-        .not('face_descriptor', 'is', null);
-      setLoadProgress(80);
-
-      const { data: allP } = await supabase.from('participants').select('is_present');
-      setCheckedInCount((allP || []).filter((p: any) => p.is_present).length);
-
-      setLoadingDescriptors(false);
-      setLoadProgress(100);
-
-      if (!data || data.length === 0) {
-        setNoDescriptorsWarning(true);
-        return;
-      }
-
-      // STEP 4 — FaceMatcher
-      const { data: settings } = await supabase.from('event_settings').select('face_threshold, check_in_open').limit(1).single();
-      if (settings && settings.check_in_open === false) {
-        setCheckInClosed(true);
-        return;
-      }
-
-      const resolvedData = await resolvePhotoUrls(data as any[]);
-
-      // Validate descriptors in parallel
-      const results = await Promise.all(
-        (resolvedData as any[]).map(async (p: any) => {
+      const chunk = data
+        .map((p: any) => {
           try {
-            let descriptor = p.face_descriptor;
-            if (typeof descriptor === 'string') descriptor = JSON.parse(descriptor);
-            if (!Array.isArray(descriptor) || descriptor.length !== 128) return null;
-            if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
-            return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(descriptor)]);
+            let desc = p.face_descriptor;
+            if (typeof desc === 'string') desc = JSON.parse(desc);
+            if (!Array.isArray(desc) || desc.length !== 128) return null;
+            if (!desc.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
+            return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(desc)]);
           } catch { return null; }
         })
-      );
-      const labeledDescriptors = results.filter(Boolean) as faceapi.LabeledFaceDescriptors[];
-      console.log(`✅ Loaded ${labeledDescriptors.length}/${(resolvedData as any[]).length} descriptors`);
+        .filter(Boolean) as faceapi.LabeledFaceDescriptors[];
 
-      if (labeledDescriptors.length === 0) {
-        setKioskError('No valid face data found. Please re-upload participant photos.');
-        setNoDescriptorsWarning(true);
-        return;
+      allDescriptors.push(...chunk);
+      setLoadProgress(Math.min(Math.round((allDescriptors.length / 250) * 100), 99));
+      console.log(`Loaded chunk ${page + 1}: ${allDescriptors.length} descriptors`);
+
+      if (data.length < PAGE_SIZE) {
+        hasMore = false;
+      } else {
+        page++;
+        await new Promise(r => setTimeout(r, 50));
       }
-
-      console.time('FaceMatcher build');
-      setFaceMatcher(new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD));
-      console.timeEnd('FaceMatcher build');
-      setParticipantsCache(resolvedData as ParticipantData[]);
-      setReadyToScan(true);
     }
-    initialize();
+
+    console.log(`✅ Total descriptors loaded: ${allDescriptors.length}`);
+    setLoadProgress(100);
+    return allDescriptors;
+  }, []);
+
+  // --- Descriptor caching ---
+  const getDescriptorsWithCache = useCallback(async () => {
+    try {
+      const cachedTs = sessionStorage.getItem(CACHE_TS_KEY);
+      const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+      const now = Date.now();
+
+      if (cachedTs && cachedRaw && now - parseInt(cachedTs) < CACHE_TTL_MS) {
+        const parsed = JSON.parse(cachedRaw);
+        const descriptors = parsed.map((item: any) =>
+          new faceapi.LabeledFaceDescriptors(item.label, item.descriptors.map((d: number[]) => new Float32Array(d)))
+        );
+        console.log(`✅ Loaded ${descriptors.length} descriptors from cache`);
+        return descriptors;
+      }
+    } catch (e) {
+      console.warn('Cache read failed:', e);
+      sessionStorage.removeItem(CACHE_KEY);
+      sessionStorage.removeItem(CACHE_TS_KEY);
+    }
+
+    const descriptors = await loadAllDescriptors();
+
+    try {
+      const serialized = descriptors.map(ld => ({
+        label: ld.label,
+        descriptors: ld.descriptors.map(d => Array.from(d)),
+      }));
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify(serialized));
+      sessionStorage.setItem(CACHE_TS_KEY, Date.now().toString());
+      console.log('✅ Descriptors cached in sessionStorage');
+    } catch (e) {
+      console.warn('Cache write failed:', e);
+    }
+
+    return descriptors;
+  }, [loadAllDescriptors]);
+
+  // Initialize kiosk
+  useEffect(() => {
+    async function initKiosk() {
+      setKioskState('loading');
+
+      try {
+        // Step 1 — Camera + models in parallel
+        setKioskStatus('Starting camera & loading AI models...');
+
+        const cameraPromise = (async () => {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }
+          });
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.setAttribute('autoplay', '');
+            videoRef.current.setAttribute('playsinline', '');
+            videoRef.current.muted = true;
+            await videoRef.current.play();
+          }
+        })();
+
+        const modelsPromise = (async () => {
+          const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+            faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+          ]);
+        })();
+
+        await Promise.all([cameraPromise, modelsPromise]).catch((err) => {
+          if (err.name === 'NotAllowedError' || err.name === 'NotFoundError') {
+            setCameraError(true);
+            throw err;
+          }
+          throw err;
+        });
+
+        // Step 2 — Warm up
+        setKioskStatus('Warming up AI...');
+        console.time('Warmup');
+        const dummyCanvas = document.createElement('canvas');
+        dummyCanvas.width = 224;
+        dummyCanvas.height = 224;
+        try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })); } catch { /* expected */ }
+        console.timeEnd('Warmup');
+
+        // Step 3 — Check event settings
+        const { data: settings } = await supabase.from('event_settings').select('check_in_open').limit(1).single();
+        if (settings && settings.check_in_open === false) {
+          setCheckInClosed(true);
+          return;
+        }
+
+        // Step 4 — Load descriptors (cached)
+        setKioskStatus('Loading face data...');
+        const descriptors = await getDescriptorsWithCache();
+
+        if (!descriptors || descriptors.length === 0) {
+          setKioskError('No face data found. Upload participant photos first.');
+          setNoDescriptorsWarning(true);
+          return;
+        }
+
+        // Step 5 — Build FaceMatcher ONCE
+        setKioskStatus('Building face matcher...');
+        console.time('FaceMatcher build');
+        faceMatcherRef.current = new faceapi.FaceMatcher(descriptors, MATCH_THRESHOLD);
+        console.timeEnd('FaceMatcher build');
+        console.log(`✅ FaceMatcher ready: ${descriptors.length} faces`);
+
+        // Step 6 — Load participant map (separate query, no face_descriptor)
+        setKioskStatus('Loading participant data...');
+        const { data: participantsData } = await supabase.from('participants')
+          .select('id, name, email, college, team_name, team_member_number, is_team_leader, registration_id, photo_url, is_present, checked_in_at')
+          .order('name');
+
+        const resolvedParticipants = await resolvePhotoUrls(participantsData as any[] || []);
+
+        participantMapRef.current = new Map(
+          (resolvedParticipants as ParticipantData[]).map(p => [p.id, p])
+        );
+        setCheckedInCount((resolvedParticipants as any[]).filter((p: any) => p.is_present).length);
+        console.log(`✅ Participant map ready: ${participantMapRef.current.size} participants`);
+
+        // Step 7 — Start scanning
+        setLoadProgress(100);
+        setKioskState('scanning');
+
+      } catch (err: any) {
+        if (!cameraError) {
+          console.error('Kiosk init failed:', err);
+          setKioskError(`Startup failed: ${err.message}`);
+        }
+      }
+    }
+
+    initKiosk();
+
     return () => {
       const stream = videoRef.current?.srcObject as MediaStream | null;
       stream?.getTracks().forEach(t => t.stop());
       isProcessingRef.current = false;
+      if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, []);
+  }, [getDescriptorsWithCache]);
 
   const fetchTeamStatus = useCallback(async (teamName: string) => {
     const { data } = await supabase.rpc('get_public_participants' as any, { p_team_name: teamName });
@@ -199,6 +293,10 @@ const CheckIn = () => {
   }, []);
 
   const drawBoundingBox = useCallback((det: faceapi.WithFaceDescriptor<faceapi.WithFaceLandmarks<{ detection: faceapi.FaceDetection }>>) => {
+    const now = Date.now();
+    if (now - lastDrawTimeRef.current < DRAW_INTERVAL) return;
+    lastDrawTimeRef.current = now;
+
     const canvas = canvasRef.current;
     const video = videoRef.current;
     if (!canvas || !video) return;
@@ -213,9 +311,9 @@ const CheckIn = () => {
     ctx.strokeRect(box.x, box.y, box.width, box.height);
   }, []);
 
-  // Scan loop — TinyFaceDetector, 100ms, isProcessing lock, multi-frame confirmation
+  // Scan loop
   useEffect(() => {
-    if (!readyToScan || !faceMatcher) return;
+    if (kioskState !== 'scanning' || !faceMatcherRef.current) return;
 
     consecutiveMatchesRef.current = {};
     setMatchProgress(0);
@@ -237,15 +335,21 @@ const CheckIn = () => {
           setFaceDetected(false);
           setMatchProgress(0);
           consecutiveMatchesRef.current = {};
-          const ctx = canvasRef.current?.getContext('2d');
-          if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+          const now = Date.now();
+          if (now - lastDrawTimeRef.current > DRAW_INTERVAL) {
+            const ctx = canvasRef.current?.getContext('2d');
+            if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+            lastDrawTimeRef.current = now;
+          }
           return;
         }
 
         setFaceDetected(true);
         drawBoundingBox(det);
 
-        const match = faceMatcher.findBestMatch(det.descriptor);
+        if (!faceMatcherRef.current) return;
+
+        const match = faceMatcherRef.current.findBestMatch(det.descriptor);
         const distance = match.distance;
         const label = match.label;
 
@@ -258,28 +362,26 @@ const CheckIn = () => {
         }
 
         if (distance > MATCH_THRESHOLD) {
-          console.log(`Uncertain match rejected: ${distance.toFixed(4)} > ${MATCH_THRESHOLD}`);
           consecutiveMatchesRef.current = {};
           setMatchProgress(0);
           return;
         }
 
         // Multi-frame confirmation
-        if (!consecutiveMatchesRef.current[label]) {
-          consecutiveMatchesRef.current[label] = { count: 0, distances: [] };
-        }
-        consecutiveMatchesRef.current[label].count++;
-        consecutiveMatchesRef.current[label].distances.push(distance);
+        const cm = consecutiveMatchesRef.current;
+        if (!cm[label]) cm[label] = { count: 0, distances: [] };
+        cm[label].count++;
+        cm[label].distances.push(distance);
 
-        Object.keys(consecutiveMatchesRef.current).forEach(id => {
-          if (id !== label) consecutiveMatchesRef.current[id] = { count: 0, distances: [] };
+        Object.keys(cm).forEach(id => {
+          if (id !== label) cm[id] = { count: 0, distances: [] };
         });
 
-        setMatchProgress(consecutiveMatchesRef.current[label].count);
+        setMatchProgress(cm[label].count);
 
-        if (consecutiveMatchesRef.current[label].count < REQUIRED_CONSECUTIVE_MATCHES) return;
+        if (cm[label].count < REQUIRED_CONSECUTIVE_MATCHES) return;
 
-        const avgDistance = consecutiveMatchesRef.current[label].distances.reduce((a, b) => a + b, 0) / consecutiveMatchesRef.current[label].distances.length;
+        const avgDistance = cm[label].distances.reduce((a, b) => a + b, 0) / cm[label].distances.length;
         console.log(`✅ CONFIRMED: ${label} | Avg: ${avgDistance.toFixed(4)}`);
 
         if (avgDistance > MATCH_THRESHOLD) {
@@ -293,8 +395,13 @@ const CheckIn = () => {
         consecutiveMatchesRef.current = {};
         setMatchProgress(0);
 
-        const participant = participantsCache.find(p => p.id === label);
-        if (!participant) return;
+        // O(1) Map lookup
+        const participant = participantMapRef.current.get(label);
+        if (!participant) {
+          console.error('Participant not in map:', label);
+          setKioskState('scanning');
+          return;
+        }
 
         if (participant.is_present) {
           setMatchedParticipant(participant);
@@ -302,13 +409,17 @@ const CheckIn = () => {
           setKioskState('alreadyCheckedIn');
           setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 5000);
         } else {
+          // Update DB
           await supabase.from('participants')
             .update({ is_present: true, checked_in_at: new Date().toISOString() })
             .eq('id', participant.id);
+
+          // Update local Map only — no full refetch
           const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
+          participantMapRef.current.set(participant.id, updated);
+
           setMatchedParticipant(updated);
           setCheckedInCount(c => c + 1);
-          setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
           await fetchTeamStatus(participant.team_name);
           setKioskState('success');
 
@@ -328,7 +439,7 @@ const CheckIn = () => {
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawBoundingBox, fetchTeamStatus]);
+  }, [kioskState, drawBoundingBox, fetchTeamStatus]);
 
   if (checkInClosed) {
     return (
@@ -368,7 +479,7 @@ const CheckIn = () => {
       </div>
 
       {/* Scanning frame */}
-      {kioskState === 'scanning' && readyToScan && (
+      {kioskState === 'scanning' && (
         <div className="absolute inset-0 flex items-center justify-center z-5 pointer-events-none">
           <div className="relative w-72 h-72 md:w-80 md:h-80" style={{ animation: 'pulseBorder 2s ease-in-out infinite', border: '2px solid rgba(124,58,237,0.6)', borderRadius: '24px' }}>
             <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-primary rounded-tl-xl" />
@@ -403,7 +514,7 @@ const CheckIn = () => {
 
       {/* Bottom bar */}
       <div className="absolute bottom-0 left-0 right-0 z-10 p-4 text-center">
-        {kioskState === 'scanning' && readyToScan && (
+        {kioskState === 'scanning' && (
           <div className="px-6 py-3 rounded-xl inline-block mb-2" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
             <span className="text-foreground text-sm">👁️ Look at the camera to check in</span>
           </div>
@@ -413,38 +524,37 @@ const CheckIn = () => {
         </div>
       </div>
 
-      {/* OVERLAYS */}
-      {cameraLoading && !cameraError && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-background/90">
-          <div className="text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
-            <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" style={{ animation: 'spin 1s linear infinite' }} />
-            <p className="text-foreground">📷 Starting camera...</p>
-          </div>
-        </div>
-      )}
+      {/* LOADING STATE */}
+      {kioskState === 'loading' && !cameraError && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center" style={{ background: 'rgba(4,4,12,0.97)' }}>
+          <div style={{
+            width: '64px', height: '64px', borderRadius: '16px',
+            background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '2rem', animation: 'pulse 2s ease infinite',
+          }}>⚡</div>
 
-      {loadingModels && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-sm text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
-            <div className="text-4xl mb-3">⚙️</div>
-            <h3 className="text-lg font-display font-bold text-foreground mb-2">Loading Face Recognition</h3>
-            <p className="text-sm text-muted-foreground mb-4">Initializing AI models — takes a few seconds on first load</p>
-            <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full mx-auto" style={{ animation: 'spin 1s linear infinite' }} />
+          <div className="text-center mt-6">
+            <h3 className="text-lg font-display font-bold text-foreground mb-2">{kioskStatus}</h3>
+            <p className="text-xs text-muted-foreground">Preparing face recognition for participants...</p>
           </div>
-        </div>
-      )}
 
-      {loadingDescriptors && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center" style={{ background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-sm text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
-            <div className="text-4xl mb-3">🧠</div>
-            <h3 className="text-lg font-display font-bold text-foreground mb-2">Loading Participant Data</h3>
-            <p className="text-sm text-muted-foreground mb-4">Fetching face descriptors from database...</p>
-            <div className="h-2 rounded-full bg-muted overflow-hidden mb-2">
-              <div className="h-full rounded-full gradient-purple-bg transition-all" style={{ width: `${loadProgress}%` }} />
+          <div className="mt-6" style={{ width: '280px', height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{
+              height: '100%', width: `${loadProgress}%`,
+              background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))',
+              borderRadius: '999px', transition: 'width 0.3s ease',
+              boxShadow: '0 0 12px hsl(var(--primary) / 0.6)',
+            }} />
+          </div>
+
+          <span className="text-xs text-muted-foreground mt-3 font-mono">{loadProgress}%</span>
+
+          {kioskError && (
+            <div className="mt-6 px-6 py-3 rounded-xl text-center" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)' }}>
+              <p className="text-sm text-destructive">{kioskError}</p>
             </div>
-            <p className="text-xs text-muted-foreground">{loadProgress}% complete</p>
-          </div>
+          )}
         </div>
       )}
 
