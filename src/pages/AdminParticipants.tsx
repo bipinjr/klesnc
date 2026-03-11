@@ -18,7 +18,7 @@ interface Participant {
 const AdminParticipants = () => {
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'list' | 'team'>('list');
+  const [view, setView] = useState<'list' | 'team' | 'college'>('list');
   const [filter, setFilter] = useState<'all' | 'present' | 'absent'>('all');
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
 
