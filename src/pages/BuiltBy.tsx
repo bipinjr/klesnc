@@ -31,6 +31,14 @@ const TEAM_MEMBERS = [
     gradient: 'linear-gradient(135deg, #4f46e5, #6366f1)',
     glow: 'rgba(79,70,229,0.4)',
   },
+  {
+    name: 'Kaushal Ved',
+    photo: kaushalPhoto,
+    linkedin: 'https://www.linkedin.com/in/kaushal-ved-4675883b1/',
+    github: '',
+    gradient: 'linear-gradient(135deg, #059669, #34d399)',
+    glow: 'rgba(5,150,105,0.4)',
+  },
 ];
 
 interface TeamMember {
