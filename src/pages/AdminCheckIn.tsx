@@ -70,6 +70,8 @@ const AdminCheckIn = () => {
   const [readyToScan, setReadyToScan] = useState(false);
   const [kioskState, setKioskState] = useState<KioskState>('scanning');
   const [faceDetected, setFaceDetected] = useState(false);
+  const [matchProgress, setMatchProgress] = useState(0);
+  const [kioskError, setKioskError] = useState<string | null>(null);
 
   const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
   const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
@@ -82,6 +84,15 @@ const AdminCheckIn = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
   const [checkInClosed, setCheckInClosed] = useState(false);
+
+  // Multi-frame confirmation tracking
+  const consecutiveMatchesRef = useRef<Record<string, { count: number; distances: number[] }>>({});
+
+  // Thresholds
+  const MATCH_THRESHOLD = 0.38;
+  const UNKNOWN_THRESHOLD = 0.5;
+  const REQUIRED_CONSECUTIVE_MATCHES = 3;
+  const MIN_DETECTION_CONFIDENCE = 0.7;
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
