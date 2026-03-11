@@ -388,8 +388,8 @@ const AdminCheckIn = () => {
       setCheckedInCount(presentCount);
       setTotalCount((allP || []).length);
 
-      const { data: teamSummary } = await supabase.from('team_attendance_summary').select('fully_checked_in');
-      setTeamsFullyDone((teamSummary || []).filter((t: any) => t.fully_checked_in).length);
+      const { data: statsData } = await supabase.rpc('get_public_event_stats' as any);
+      setTeamsFullyDone((statsData as any)?.teams_fully_done || 0);
 
       setLoadingDescriptors(false);
       setLoadProgress(100);

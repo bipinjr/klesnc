@@ -14,18 +14,19 @@ const RegisterTrack = () => {
     setLoading(true);
     setSearched(true);
 
-    const safeSelect = 'id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at';
-
     // Try by registration ID first
-    const { data: byReg } = await supabase.from('public_participants' as any)
-      .select(safeSelect).eq('registration_id', query.trim().toUpperCase());
+    const { data: byReg } = await supabase.rpc('get_public_participants' as any, {
+      p_registration_id: query.trim().toUpperCase(),
+    });
 
-    if (byReg && byReg.length > 0) {
-      const teamName = (byReg[0] as any).team_name;
+    if (byReg && (byReg as any[]).length > 0) {
+      const teamName = (byReg as any[])[0].team_name;
       const { data: teamData } = await supabase.from('teams').select('*').eq('team_name', teamName).single();
-      const { data: allMembers } = await supabase.from('public_participants' as any).select(safeSelect).eq('team_name', teamName).order('team_member_number');
+      const { data: allMembers } = await supabase.rpc('get_public_participants' as any, {
+        p_team_name: teamName,
+      });
       setTeam(teamData);
-      setMembers(allMembers || []);
+      setMembers((allMembers as any[]) || []);
       setLoading(false);
       return;
     }
@@ -33,9 +34,11 @@ const RegisterTrack = () => {
     // Try by team name
     const { data: teamData } = await supabase.from('teams').select('*').ilike('team_name', query.trim()).single();
     if (teamData) {
-      const { data: allMembers } = await supabase.from('public_participants' as any).select(safeSelect).eq('team_name', teamData.team_name).order('team_member_number');
+      const { data: allMembers } = await supabase.rpc('get_public_participants' as any, {
+        p_team_name: teamData.team_name,
+      });
       setTeam(teamData);
-      setMembers(allMembers || []);
+      setMembers((allMembers as any[]) || []);
     } else {
       setTeam(null);
       setMembers([]);
@@ -51,7 +54,6 @@ const RegisterTrack = () => {
           <p className="text-muted-foreground text-sm">Enter your Registration ID or Team Name</p>
         </div>
 
-        {/* Search */}
         <div className="glass-bright rounded-2xl p-6 mb-6">
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -70,7 +72,6 @@ const RegisterTrack = () => {
           </div>
         </div>
 
-        {/* Results */}
         {searched && !loading && team && (
           <div className="glass-bright rounded-2xl p-6" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
             <div className="flex items-center justify-between mb-4">
@@ -84,7 +85,7 @@ const RegisterTrack = () => {
             </div>
 
             <div className="space-y-3 mb-4">
-              {members.map(m => (
+              {members.map((m: any) => (
                 <div key={m.id} className="flex items-center justify-between text-sm bg-muted/10 rounded-lg p-3">
                   <div className="flex items-center gap-2">
                     <span>{m.is_team_leader ? '👑' : '👤'}</span>

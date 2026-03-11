@@ -68,7 +68,7 @@ const RegisterSuccess = () => {
           const filePath = `qrcodes/${member.registration_id}.png`;
           await supabase.storage.from('participant-photos').upload(filePath, blob, { contentType: 'image/png', upsert: true });
           // Store relative path (bucket is private)
-          await supabase.from('participants').update({ qr_code_url: filePath } as any).eq('registration_id', member.registration_id);
+          await supabase.rpc('update_participant_after_registration' as any, { p_registration_id: member.registration_id, p_qr_code_url: filePath });
         } catch (e) {
           console.warn('Failed to save QR to storage:', e);
         }

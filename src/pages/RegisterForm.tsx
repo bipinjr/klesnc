@@ -332,7 +332,7 @@ const RegisterForm = () => {
       navigate(`/register/success?team=${teamId}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants.length}`);
     } catch (err: any) {
       console.error('Registration error:', err);
-      setError(err.message || 'Registration failed. Please try again.');
+      setError('Registration failed. Please try again later.');
     } finally {
       setSubmitting(false);
     }
