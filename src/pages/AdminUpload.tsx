@@ -186,10 +186,11 @@ const AdminUpload = () => {
       if (teamError) throw teamError;
 
       // Insert participants
-      const participantsToInsert = members.map((m, i) => ({
+      const participantsToInsert = activeMembers.map((m, i) => ({
         team_id: teamData.id, team_name: teamName, team_member_number: i + 1,
         is_team_leader: i === 0, name: m.name, email: m.email || null,
         phone: m.phone || null, college: m.college || teamCollege,
+        domain: domain,
         registration_id: m.regId, photo_url: photoUrls[i],
       }));
       await supabase.from('participants').insert(participantsToInsert);
