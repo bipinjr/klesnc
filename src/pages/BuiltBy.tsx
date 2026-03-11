@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import lohithPhoto from '@/assets/team/lohith.png';
 import bipinPhoto from '@/assets/team/bipin.jpg';
 import darshanPhoto from '@/assets/team/darshan.jpg';
+import kaushalPhoto from '@/assets/team/kaushal.jpg';
 
 const TEAM_MEMBERS = [
   {
@@ -17,7 +18,7 @@ const TEAM_MEMBERS = [
   {
     name: 'Bipin A',
     photo: bipinPhoto,
-    linkedin: 'https://www.linkedin.com/in/bipin-a-14b304389',
+    linkedin: 'https://www.linkedin.com/in/bipinjr',
     github: 'https://github.com/bipina',
     gradient: 'linear-gradient(135deg, #6366f1, #818cf8)',
     glow: 'rgba(99,102,241,0.4)',
@@ -25,10 +26,18 @@ const TEAM_MEMBERS = [
   {
     name: 'Darshan H S',
     photo: darshanPhoto,
-    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda-48911b382',
+    linkedin: 'https://www.linkedin.com/in/h-s-darshan-gowda-48911b382/',
     github: 'https://github.com/darshanhs',
     gradient: 'linear-gradient(135deg, #4f46e5, #6366f1)',
     glow: 'rgba(79,70,229,0.4)',
+  },
+  {
+    name: 'Kaushal Ved',
+    photo: kaushalPhoto,
+    linkedin: 'https://www.linkedin.com/in/kaushal-ved-4675883b1/',
+    github: '',
+    gradient: 'linear-gradient(135deg, #059669, #34d399)',
+    glow: 'rgba(5,150,105,0.4)',
   },
 ];
 
