@@ -295,3 +295,13 @@
   0%, 100% { box-shadow: 0 0 20px rgba(16,185,129,0.2); }
   50%      { box-shadow: 0 0 40px rgba(16,185,129,0.5); }
 }
+
+@keyframes cardFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes cardSlideIn {
+  from { opacity: 0; transform: scale(0.85) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
