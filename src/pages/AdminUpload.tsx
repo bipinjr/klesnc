@@ -422,11 +422,33 @@ const AdminUpload = () => {
                 <label className="block text-sm text-muted-foreground mb-1">College</label>
                 <input value={teamCollege} onChange={e => setTeamCollege(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all" placeholder="KLE College" />
               </div>
+              <div>
+                <label className="block text-sm text-muted-foreground mb-1">Team Size *</label>
+                <div className="flex gap-2">
+                  {[2, 3, 4].map(size => (
+                    <button key={size} onClick={() => handleTeamSizeChange(size)}
+                      className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${teamSize === size ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
+                      {size} Members
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-muted-foreground mb-1">Domain *</label>
+                <div className="flex gap-2">
+                  {DOMAINS.map(d => (
+                    <button key={d} onClick={() => setDomain(d)}
+                      className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${domain === d ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
+                      {d}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Member sections */}
-          {members.map((m, i) => (
+          {members.slice(0, teamSize).map((m, i) => (
             <div key={i} className={`glass rounded-xl p-6 ${sectionStyles[i]}`}>
               <h3 className="text-base font-display font-semibold text-foreground mb-4">{sectionLabels[i]}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
