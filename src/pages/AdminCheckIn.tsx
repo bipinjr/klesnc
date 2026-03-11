@@ -706,7 +706,7 @@ const AdminCheckIn = () => {
           setSelfieStoragePath(null);
           selfieStoragePathRef.current = null;
           setPhotoTab('Profile');
-        }, 4000);
+        }, 8000);
       }
     } catch {
       // invalid QR
