@@ -18,7 +18,7 @@ const TEAM_MEMBERS = [
   {
     name: 'Bipin A',
     photo: bipinPhoto,
-    linkedin: 'https://www.linkedin.com/in/bipin-a-14b304389',
+    linkedin: 'https://www.linkedin.com/in/bipinjr',
     github: 'https://github.com/bipina',
     gradient: 'linear-gradient(135deg, #6366f1, #818cf8)',
     glow: 'rgba(99,102,241,0.4)',
