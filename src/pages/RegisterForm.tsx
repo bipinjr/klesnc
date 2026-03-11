@@ -329,7 +329,7 @@ const RegisterForm = () => {
       }
 
       // 7. Navigate to success
-      navigate(`/register/success?team=${team.id}&prefix=KLEHACK&startNum=${nextNum}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants.length}`);
+      navigate(`/register/success?team=${teamId}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants.length}`);
     } catch (err: any) {
       console.error('Registration error:', err);
       setError(err.message || 'Registration failed. Please try again.');
