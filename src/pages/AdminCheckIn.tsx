@@ -59,6 +59,7 @@ const AdminCheckIn = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isProcessingRef = useRef(false);
 
   const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
@@ -72,6 +73,7 @@ const AdminCheckIn = () => {
   const [faceDetected, setFaceDetected] = useState(false);
   const [matchProgress, setMatchProgress] = useState(0);
   const [kioskError, setKioskError] = useState<string | null>(null);
+  const [cardCountdown, setCardCountdown] = useState(8);
 
   const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
   const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
@@ -92,7 +94,7 @@ const AdminCheckIn = () => {
   const MATCH_THRESHOLD = 0.38;
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
-  const MIN_DETECTION_CONFIDENCE = 0.7;
+  const MIN_DETECTION_CONFIDENCE = 0.5;
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
