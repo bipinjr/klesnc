@@ -28,7 +28,8 @@ const RegisterSuccess = () => {
     confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
     
     const fetchData = async () => {
-      const { data: teamData } = await supabase.from('teams').select('*').eq('id', teamId).single();
+      const { data: teamRows } = await supabase.rpc('get_public_team_info' as any, { p_team_id: teamId });
+      const teamData = (teamRows as any[])?.[0] || null;
       if (!teamData) {
         navigate('/register');
         return;
