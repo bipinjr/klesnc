@@ -582,6 +582,35 @@ const AdminUpload = () => {
           </div>
         </div>
       )}
+
+      {/* Camera capture modal */}
+      {cameraOpen !== null && (
+        <div className="fixed inset-0 bg-background/90 backdrop-blur-sm z-50 flex items-center justify-center" onClick={closeCamera}>
+          <div className="glass-bright rounded-2xl p-6 max-w-lg w-full mx-4" style={{ animation: 'successPop 0.3s ease-out' }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-display font-bold text-foreground">
+                📷 Capture Photo — {sectionLabels[cameraOpen]}
+              </h3>
+              <button onClick={closeCamera} className="w-8 h-8 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground flex items-center justify-center transition-all">✕</button>
+            </div>
+            <div className="relative rounded-xl overflow-hidden bg-black aspect-[4/3] mb-4">
+              <video ref={cameraVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
+              {/* Face guide overlay */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="w-40 h-48 rounded-full border-2 border-primary/50" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.3)' }} />
+              </div>
+            </div>
+            <div className="flex gap-3 justify-center">
+              <button onClick={closeCamera} className="px-5 py-2.5 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+                Cancel
+              </button>
+              <button onClick={capturePhoto} className="px-6 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm">
+                📸 Capture
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
