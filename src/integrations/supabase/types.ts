@@ -131,17 +131,37 @@ export type Database = {
             foreignKeyName: "participants_team_id_fkey"
             columns: ["team_id"]
             isOneToOne: false
-            referencedRelation: "team_attendance_summary"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "participants_team_id_fkey"
-            columns: ["team_id"]
-            isOneToOne: false
             referencedRelation: "teams"
             referencedColumns: ["id"]
           },
         ]
+      }
+      rate_limits: {
+        Row: {
+          action: string
+          attempt_count: number | null
+          first_attempt: string | null
+          id: string
+          identifier: string
+          last_attempt: string | null
+        }
+        Insert: {
+          action: string
+          attempt_count?: number | null
+          first_attempt?: string | null
+          id?: string
+          identifier: string
+          last_attempt?: string | null
+        }
+        Update: {
+          action?: string
+          attempt_count?: number | null
+          first_attempt?: string | null
+          id?: string
+          identifier?: string
+          last_attempt?: string | null
+        }
+        Relationships: []
       }
       teams: {
         Row: {
@@ -196,89 +216,63 @@ export type Database = {
       }
     }
     Views: {
-      public_participants: {
-        Row: {
-          checked_in_at: string | null
-          college: string | null
-          created_at: string | null
-          id: string | null
-          is_present: boolean | null
-          is_team_leader: boolean | null
-          name: string | null
-          photo_url: string | null
-          registration_id: string | null
-          team_id: string | null
-          team_member_number: number | null
-          team_name: string | null
-        }
-        Insert: {
-          checked_in_at?: string | null
-          college?: string | null
-          created_at?: string | null
-          id?: string | null
-          is_present?: boolean | null
-          is_team_leader?: boolean | null
-          name?: string | null
-          photo_url?: string | null
-          registration_id?: string | null
-          team_id?: string | null
-          team_member_number?: number | null
-          team_name?: string | null
-        }
-        Update: {
-          checked_in_at?: string | null
-          college?: string | null
-          created_at?: string | null
-          id?: string | null
-          is_present?: boolean | null
-          is_team_leader?: boolean | null
-          name?: string | null
-          photo_url?: string | null
-          registration_id?: string | null
-          team_id?: string | null
-          team_member_number?: number | null
-          team_name?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "participants_team_id_fkey"
-            columns: ["team_id"]
-            isOneToOne: false
-            referencedRelation: "team_attendance_summary"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "participants_team_id_fkey"
-            columns: ["team_id"]
-            isOneToOne: false
-            referencedRelation: "teams"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      team_attendance_summary: {
-        Row: {
-          checked_in_count: number | null
-          college: string | null
-          first_checkin: string | null
-          fully_checked_in: boolean | null
-          id: string | null
-          last_checkin: string | null
-          payment_screenshot_url: string | null
-          payment_verified: boolean | null
-          pending_count: number | null
-          team_name: string | null
-          total_members: number | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
+      check_registration_rate_limit: {
+        Args: { p_identifier: string }
+        Returns: boolean
+      }
+      get_public_event_stats: { Args: never; Returns: Json }
+      get_public_participants: {
+        Args: {
+          p_is_present?: boolean
+          p_limit?: number
+          p_order_by_checkin?: boolean
+          p_registration_id?: string
+          p_team_id?: string
+          p_team_name?: string
+        }
+        Returns: {
+          checked_in_at: string
+          college: string
+          created_at: string
+          id: string
+          is_present: boolean
+          is_team_leader: boolean
+          name: string
+          photo_url: string
+          registration_id: string
+          team_id: string
+          team_member_number: number
+          team_name: string
+        }[]
+      }
+      get_team_checkin_stats: {
+        Args: { p_team_names: string[] }
+        Returns: {
+          checked_in: number
+          team_name: string
+          total: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      update_participant_after_registration: {
+        Args: {
+          p_face_descriptor?: Json
+          p_qr_code_url?: string
+          p_registration_id: string
+        }
+        Returns: boolean
+      }
+      update_team_payment_url: {
+        Args: { p_payment_url: string; p_team_id: string }
         Returns: boolean
       }
     }
