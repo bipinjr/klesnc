@@ -301,7 +301,7 @@ const Landing = () => {
           alignItems: 'center',
           gap: '12px',
           margin: '10px 0 16px',
-          animation: 'fadeSlideIn 1s ease-out',
+          animation: 'fadeSlideIn 1s ease-out'
         }}>
           <div style={{
             display: 'flex',
@@ -311,7 +311,7 @@ const Landing = () => {
             border: '1px solid rgba(255,255,255,0.08)',
             borderRadius: '16px',
             padding: '10px 20px',
-            backdropFilter: 'blur(8px)',
+            backdropFilter: 'blur(8px)'
           }}>
             <img
               src={kleLogo}
@@ -321,10 +321,10 @@ const Landing = () => {
                 width: 'auto',
                 objectFit: 'contain',
                 borderRadius: '6px',
-                filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.15))',
+                filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.15))'
               }}
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-            />
+              onError={(e) => {(e.target as HTMLImageElement).style.display = 'none';}} />
+            
             <div style={{ textAlign: 'left' }}>
               <div style={{ color: '#f1f0ff', fontSize: '0.9rem', fontWeight: '700', lineHeight: 1.2 }}>
                 KLE BCA
@@ -352,7 +352,7 @@ const Landing = () => {
               fontWeight: '600',
               textDecoration: 'none',
               transition: 'all 0.2s ease',
-              letterSpacing: '0.02em',
+              letterSpacing: '0.02em'
             }}
             onMouseEnter={(e) => {
               const t = e.currentTarget;
@@ -369,11 +369,11 @@ const Landing = () => {
               t.style.color = 'rgba(134,239,172,0.85)';
               t.style.transform = 'translateY(0)';
               t.style.boxShadow = 'none';
-            }}
-          >
+            }}>
+            
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-              <circle cx="12" cy="10" r="3"/>
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
             </svg>
             📍 View Venue on Google Maps
           </a>
@@ -448,7 +448,7 @@ const Landing = () => {
           fontSize: '0.95rem', lineHeight: '1.7',
           maxWidth: '460px', margin: '0 auto 48px'
         }}>
-          Designed and built from scratch by 3 developers from BCA - KLE S.Nijalingappa College 
+          Designed and built from scratch by 4 developers from BCA - KLE S.Nijalingappa College 
         </p>
         <div style={{
           display: 'grid',
