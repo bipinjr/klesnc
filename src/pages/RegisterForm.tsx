@@ -207,14 +207,17 @@ const RegisterForm = () => {
       } as any);
 
       if (teamError) {
+        console.error('Team insert error:', teamError);
         if (teamError.code === '23505') {
-          setError(`Team name "${teamName.trim()}" was just taken by another team. Please go back and choose a different name.`);
+          setError(`Team name "${teamName.trim()}" was just taken. Please choose a different name.`);
           setStep(1);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           setSubmitting(false);
           return;
         }
-        throw new Error(`Team registration failed: ${teamError.message}`);
+        setError('Registration failed. Please try again later.');
+        setSubmitting(false);
+        return;
       }
 
       // 3. Upload payment screenshot
