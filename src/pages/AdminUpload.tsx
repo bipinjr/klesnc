@@ -57,16 +57,25 @@ const AdminUpload = () => {
   // Manual form state
   const [teamName, setTeamName] = useState('');
   const [teamCollege, setTeamCollege] = useState('');
-  const [members, setMembers] = useState([
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-  ]);
+  const [teamSize, setTeamSize] = useState(4);
+  const [domain, setDomain] = useState('');
+  const DOMAINS = ['BCA', 'B.Tech', 'BE'];
+  const emptyMember = () => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' });
+  const [members, setMembers] = useState(Array.from({ length: 4 }, emptyMember));
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [paymentPreview, setPaymentPreview] = useState('');
   const [paymentVerified, setPaymentVerified] = useState(false);
   const [registering, setRegistering] = useState(false);
+
+  const handleTeamSizeChange = (size: number) => {
+    setTeamSize(size);
+    setMembers(prev => {
+      if (size > prev.length) {
+        return [...prev, ...Array.from({ length: size - prev.length }, emptyMember)];
+      }
+      return prev.slice(0, size);
+    });
+  };
 
   const handleCSVFile = (file: File) => {
     Papa.parse(file, {
@@ -136,13 +145,15 @@ const AdminUpload = () => {
 
   const handleRegisterTeam = async () => {
     if (!teamName) { toast.error('Team name required'); return; }
-    if (members.some(m => !m.name || !m.regId)) { toast.error('Name and Registration ID required for all members'); return; }
+    if (!domain) { toast.error('Domain required'); return; }
+    const activeMembers = members.slice(0, teamSize);
+    if (activeMembers.some(m => !m.name || !m.regId)) { toast.error('Name and Registration ID required for all members'); return; }
     setRegistering(true);
 
     try {
       // Upload photos
       const photoUrls: (string | null)[] = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < teamSize; i++) {
         if (members[i].photo) {
           const ext = members[i].photo!.name.split('.').pop();
           const path = `${teamName}/${members[i].regId}.${ext}`;
@@ -169,15 +180,17 @@ const AdminUpload = () => {
       // Create team
       const { data: teamData, error: teamError } = await supabase.from('teams').insert({
         team_name: teamName, college: teamCollege || members[0].college,
+        domain: domain,
         payment_screenshot_url: paymentUrl, payment_verified: paymentVerified,
       }).select().single();
       if (teamError) throw teamError;
 
       // Insert participants
-      const participantsToInsert = members.map((m, i) => ({
+      const participantsToInsert = activeMembers.map((m, i) => ({
         team_id: teamData.id, team_name: teamName, team_member_number: i + 1,
         is_team_leader: i === 0, name: m.name, email: m.email || null,
         phone: m.phone || null, college: m.college || teamCollege,
+        domain: domain,
         registration_id: m.regId, photo_url: photoUrls[i],
       }));
       await supabase.from('participants').insert(participantsToInsert);
@@ -190,7 +203,7 @@ const AdminUpload = () => {
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
       ]);
 
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < teamSize; i++) {
         if (photoUrls[i]) {
           try {
             const img = await loadImageForFaceApi(photoUrls[i]!);
@@ -198,16 +211,16 @@ const AdminUpload = () => {
             if (det) {
               await supabase.from('participants')
                 .update({ face_descriptor: Array.from(det.descriptor) as any })
-                .eq('registration_id', members[i].regId);
+                .eq('registration_id', activeMembers[i].regId);
             }
           } catch { /* skip */ }
         }
       }
 
-      toast.success(`Team "${teamName}" registered — 4 members, faces processed ✅`);
+      toast.success(`Team "${teamName}" registered — ${teamSize} members, faces processed ✅`);
       // Reset form
-      setTeamName(''); setTeamCollege('');
-      setMembers(members.map(() => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null, photoPreview: '' })));
+      setTeamName(''); setTeamCollege(''); setDomain(''); setTeamSize(4);
+      setMembers(Array.from({ length: 4 }, emptyMember));
       setPaymentFile(null); setPaymentPreview(''); setPaymentVerified(false);
     } catch (e: any) {
       toast.error(e.message || 'Failed to register team');
@@ -409,11 +422,33 @@ const AdminUpload = () => {
                 <label className="block text-sm text-muted-foreground mb-1">College</label>
                 <input value={teamCollege} onChange={e => setTeamCollege(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all" placeholder="KLE College" />
               </div>
+              <div>
+                <label className="block text-sm text-muted-foreground mb-1">Team Size *</label>
+                <div className="flex gap-2">
+                  {[2, 3, 4].map(size => (
+                    <button key={size} onClick={() => handleTeamSizeChange(size)}
+                      className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${teamSize === size ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
+                      {size} Members
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-muted-foreground mb-1">Domain *</label>
+                <div className="flex gap-2">
+                  {DOMAINS.map(d => (
+                    <button key={d} onClick={() => setDomain(d)}
+                      className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${domain === d ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
+                      {d}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Member sections */}
-          {members.map((m, i) => (
+          {members.slice(0, teamSize).map((m, i) => (
             <div key={i} className={`glass rounded-xl p-6 ${sectionStyles[i]}`}>
               <h3 className="text-base font-display font-semibold text-foreground mb-4">{sectionLabels[i]}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -472,7 +507,7 @@ const AdminUpload = () => {
           </div>
 
           <div className="flex gap-3">
-            <button onClick={() => { setTeamName(''); setTeamCollege(''); setMembers(members.map(() => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null, photoPreview: '' }))); }} className="px-5 py-2.5 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">Cancel</button>
+            <button onClick={() => { setTeamName(''); setTeamCollege(''); setDomain(''); setTeamSize(4); setMembers(Array.from({ length: 4 }, emptyMember)); }} className="px-5 py-2.5 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">Cancel</button>
             <button onClick={handleRegisterTeam} disabled={registering} className="px-5 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-50">
               {registering ? 'Registering...' : 'Register Team ✅'}
             </button>
