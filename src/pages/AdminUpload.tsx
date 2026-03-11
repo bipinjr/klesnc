@@ -507,7 +507,7 @@ const AdminUpload = () => {
           </div>
 
           <div className="flex gap-3">
-            <button onClick={() => { setTeamName(''); setTeamCollege(''); setMembers(members.map(() => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null, photoPreview: '' }))); }} className="px-5 py-2.5 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">Cancel</button>
+            <button onClick={() => { setTeamName(''); setTeamCollege(''); setDomain(''); setTeamSize(4); setMembers(Array.from({ length: 4 }, emptyMember)); }} className="px-5 py-2.5 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">Cancel</button>
             <button onClick={handleRegisterTeam} disabled={registering} className="px-5 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-50">
               {registering ? 'Registering...' : 'Register Team ✅'}
             </button>
