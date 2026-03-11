@@ -9,6 +9,13 @@ import darshanPhoto from '@/assets/team/darshan.jpg';
 import kaushalPhoto from '@/assets/team/kaushal.jpg';
 import kleLogo from '@/assets/kle-logo.jpeg';
 import EventInfoSection from '@/components/EventInfoSection';
+import certisuredLogo from '@/assets/sponsors/certisured.png';
+import builderThinkingLogo from '@/assets/sponsors/builderthinking.png';
+import goodAiLogo from '@/assets/sponsors/goodai.png';
+import kleSocietyLogo from '@/assets/sponsors/kle-society.png';
+import naacLogo from '@/assets/sponsors/naac.png';
+import kleMcaLogo from '@/assets/sponsors/kle-mca.png';
+import kleBcaLogo from '@/assets/sponsors/kle-bca.webp';
 
 const TEAM_MEMBERS = [
 {
