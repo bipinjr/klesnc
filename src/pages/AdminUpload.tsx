@@ -484,7 +484,7 @@ const AdminUpload = () => {
                   {[2, 3, 4].map(size => (
                     <button key={size} onClick={() => handleTeamSizeChange(size)}
                       className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${teamSize === size ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
-                      {size} Members
+                      {size}
                     </button>
                   ))}
                 </div>
