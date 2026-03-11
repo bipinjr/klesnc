@@ -35,7 +35,7 @@ const RegisterSuccess = () => {
       }
       setTeam(teamData);
       
-      const { data: membersData } = await supabase.from('public_participants' as any).select('id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at').eq('team_id', teamId).order('team_member_number');
+      const { data: membersData } = await supabase.rpc('get_public_participants' as any, { p_team_id: teamId });
       setMembers(membersData || []);
       setLoading(false);
     };
@@ -68,7 +68,7 @@ const RegisterSuccess = () => {
           const filePath = `qrcodes/${member.registration_id}.png`;
           await supabase.storage.from('participant-photos').upload(filePath, blob, { contentType: 'image/png', upsert: true });
           // Store relative path (bucket is private)
-          await supabase.from('participants').update({ qr_code_url: filePath } as any).eq('registration_id', member.registration_id);
+          await supabase.rpc('update_participant_after_registration' as any, { p_registration_id: member.registration_id, p_qr_code_url: filePath });
         } catch (e) {
           console.warn('Failed to save QR to storage:', e);
         }

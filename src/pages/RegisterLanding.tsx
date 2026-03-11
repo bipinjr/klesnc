@@ -9,9 +9,11 @@ const RegisterLanding = () => {
 
   useEffect(() => {
     (async () => {
-      const { data: teams } = await supabase.from('teams').select('id');
-      const { data: parts } = await supabase.from('participants').select('id');
-      setStats({ teams: teams?.length || 0, participants: parts?.length || 0 });
+      const { data } = await supabase.rpc('get_public_event_stats' as any);
+      if (data) {
+        const d = data as any;
+        setStats({ teams: Number(d.total_teams) || 0, participants: Number(d.total_participants) || 0 });
+      }
     })();
   }, []);
 

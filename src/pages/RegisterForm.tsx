@@ -195,24 +195,29 @@ const RegisterForm = () => {
         return;
       }
 
-      // 2. Insert team — first Supabase write
+      // 2. Insert team — first Supabase write (generate ID client-side)
       setSubmitStep('Creating team...');
-      const { data: team, error: teamError } = await supabase.from('teams').insert({
+      const teamId = crypto.randomUUID();
+      const { error: teamError } = await supabase.from('teams').insert({
+        id: teamId,
         team_name: teamName.trim(),
         college: college.trim(),
         domain,
         payment_verified: false,
-      } as any).select().single();
+      } as any);
 
       if (teamError) {
+        console.error('Team insert error:', teamError);
         if (teamError.code === '23505') {
-          setError(`Team name "${teamName.trim()}" was just taken by another team. Please go back and choose a different name.`);
+          setError(`Team name "${teamName.trim()}" was just taken. Please choose a different name.`);
           setStep(1);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           setSubmitting(false);
           return;
         }
-        throw new Error(`Team registration failed: ${teamError.message}`);
+        setError('Registration failed. Please try again later.');
+        setSubmitting(false);
+        return;
       }
 
       // 3. Upload payment screenshot
@@ -225,17 +230,17 @@ const RegisterForm = () => {
           .from('payment-screenshots')
           .upload(paymentPath, paymentFile, { upsert: true });
         if (!payErr) {
-          await supabase.from('teams').update({
-            payment_screenshot_url: paymentPath,
-          } as any).eq('id', team.id);
+          await supabase.rpc('update_team_payment_url' as any, {
+            p_team_id: teamId,
+            p_payment_url: paymentPath,
+          });
         } else {
           console.warn('Payment upload warning:', payErr.message);
         }
       }
 
-      // 4. Get next registration number
-      const { count } = await supabase.from('participants').select('*', { count: 'exact', head: true });
-      const nextNum = (count || 0) + 1;
+      // 4. Generate registration ID base from team ID
+      const regBase = `HM_${teamId.substring(0, 8).toUpperCase()}`;
 
       // 5. Upload photos + insert participants
       setSubmitStep('Saving participant details...');
@@ -260,9 +265,10 @@ const RegisterForm = () => {
           }
         }
 
-        // Insert participant
-        const { data: participant, error: pErr } = await supabase.from('participants').insert({
-          team_id: team.id,
+        // Insert participant (generate ID client-side, no .select() needed)
+        const participantRegId = `${regBase}_${i + 1}`;
+        const { error: pErr } = await supabase.from('participants').insert({
+          team_id: teamId,
           team_name: teamName.trim(),
           team_member_number: i + 1,
           is_team_leader: i === 0,
@@ -271,16 +277,19 @@ const RegisterForm = () => {
           phone: member.phone.trim(),
           college: member.college?.trim() || college.trim(),
           domain,
-          registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
+          registration_id: participantRegId,
           photo_url: photoUrl,
           face_descriptor: null,
           is_present: false,
-        } as any).select().single();
+        } as any);
 
         if (pErr) {
-          throw new Error(`Member ${i + 1} registration failed: ${pErr.message}`);
+          console.error(`Member ${i + 1} insert error:`, pErr);
+          setError('Registration failed. Please try again later.');
+          setSubmitting(false);
+          return;
         }
-        insertedParticipants.push(participant);
+        insertedParticipants.push({ registration_id: participantRegId, photo_url: photoUrl, name: member.name });
       }
 
       // 6. Face processing
@@ -301,11 +310,16 @@ const RegisterForm = () => {
           const p = insertedParticipants[i];
           setSubmitStep(`Registering face ${i + 1} of ${insertedParticipants.length}: ${members[i].name}...`);
           try {
-            const signedUrl = await getSignedPhotoUrl(p.photo_url);
-            const img = await loadImageForFaceApi(signedUrl);
+            // Use local blob URL (faster, no network call needed)
+            const blobUrl = members[i].photoPreview;
+            if (!blobUrl) continue;
+            const img = await loadImageForFaceApi(blobUrl);
             const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
             if (det) {
-              await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', p.id);
+              await supabase.rpc('update_participant_after_registration' as any, {
+                p_registration_id: p.registration_id,
+                p_face_descriptor: Array.from(det.descriptor),
+              });
               facesProcessed++;
             }
           } catch { /* continue */ }
@@ -315,10 +329,10 @@ const RegisterForm = () => {
       }
 
       // 7. Navigate to success
-      navigate(`/register/success?team=${team.id}&prefix=KLEHACK&startNum=${nextNum}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants.length}`);
+      navigate(`/register/success?team=${teamId}&facesProcessed=${facesProcessed}&totalMembers=${insertedParticipants.length}`);
     } catch (err: any) {
       console.error('Registration error:', err);
-      setError(err.message || 'Registration failed. Please try again.');
+      setError('Registration failed. Please try again later.');
     } finally {
       setSubmitting(false);
     }

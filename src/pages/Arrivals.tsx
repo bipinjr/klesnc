@@ -25,49 +25,43 @@ const Arrivals = () => {
 
   async function enrichWithTeamData(arrivals: any[]): Promise<ArrivalParticipant[]> {
     if (!arrivals || arrivals.length === 0) return [];
-    const teamNames = [...new Set(arrivals.map(p => p.team_name))];
-    const { data: allMembers } = await supabase
-      .from('public_participants')
-      .select('team_name, is_present')
-      .in('team_name', teamNames);
-    const teamStats: Record<string, { total: number; checkedIn: number }> = {};
-    allMembers?.forEach((m: any) => {
-      if (!teamStats[m.team_name]) teamStats[m.team_name] = { total: 0, checkedIn: 0 };
-      teamStats[m.team_name].total++;
-      if (m.is_present) teamStats[m.team_name].checkedIn++;
+    const teamNames = [...new Set(arrivals.map((p: any) => p.team_name))];
+    const { data: teamStats } = await supabase.rpc('get_team_checkin_stats' as any, {
+      p_team_names: teamNames,
     });
-    return arrivals.map(p => ({
+    const statsMap: Record<string, { total: number; checkedIn: number }> = {};
+    (teamStats as any[])?.forEach((t: any) => {
+      statsMap[t.team_name] = { total: Number(t.total), checkedIn: Number(t.checked_in) };
+    });
+    return arrivals.map((p: any) => ({
       ...p,
-      teamTotal: teamStats[p.team_name]?.total || 1,
-      teamCheckedIn: teamStats[p.team_name]?.checkedIn || 0,
+      teamTotal: statsMap[p.team_name]?.total || 1,
+      teamCheckedIn: statsMap[p.team_name]?.checkedIn || 0,
     }));
   }
 
   async function fetchStats() {
-    const [{ count: total }, { count: present }, { data: teams }] = await Promise.all([
-      supabase.from('public_participants').select('*', { count: 'exact', head: true }),
-      supabase.from('public_participants').select('*', { count: 'exact', head: true }).eq('is_present', true),
-      supabase.from('team_attendance_summary').select('fully_checked_in'),
-    ]);
-    setTotalCount(total || 0);
-    setTotalCheckedIn(present || 0);
-    setTeamsFullyDone((teams || []).filter((t: any) => t.fully_checked_in).length);
+    const { data } = await supabase.rpc('get_public_event_stats' as any);
+    if (data) {
+      const d = data as any;
+      setTotalCount(Number(d.total_participants) || 0);
+      setTotalCheckedIn(Number(d.checked_in_count) || 0);
+      setTeamsFullyDone(Number(d.teams_fully_done) || 0);
+    }
   }
 
   async function fetchArrivals() {
-    const { data, error } = await supabase
-      .from('public_participants')
-      .select('id, name, photo_url, team_name, college, is_team_leader, team_member_number, checked_in_at, registration_id, is_present')
-      .eq('is_present', true)
-      .not('checked_in_at', 'is', null)
-      .order('checked_in_at', { ascending: false })
-      .limit(6);
+    const { data, error } = await supabase.rpc('get_public_participants' as any, {
+      p_is_present: true,
+      p_order_by_checkin: true,
+      p_limit: 6,
+    });
     if (error) {
       console.error('Arrivals fetch error:', error.message);
       return;
     }
-    if (data && data.length > 0) {
-      const enriched = await enrichWithTeamData(data);
+    if (data && (data as any[]).length > 0) {
+      const enriched = await enrichWithTeamData(data as any[]);
       const resolved = await resolvePhotoUrls(enriched);
       setRecentArrivals(resolved);
     } else {
@@ -79,26 +73,11 @@ const Arrivals = () => {
     fetchStats();
     fetchArrivals();
 
-    const channel = supabase
-      .channel('arrivals-feed')
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'participants',
-      }, async (payload) => {
-        if (payload.new.is_present === true && payload.old.is_present === false) {
-          fetchArrivals();
-          fetchStats();
-        }
-      })
-      .subscribe((status) => {
-        console.log('Arrivals realtime status:', status);
-      });
-
+    // Poll every 10 seconds for near-realtime updates
     const pollInterval = setInterval(() => {
       fetchArrivals();
       fetchStats();
-    }, 30000);
+    }, 10000);
 
     const clockInterval = setInterval(() => {
       setCurrentTime(new Date().toLocaleTimeString([], {
@@ -110,7 +89,6 @@ const Arrivals = () => {
     }));
 
     return () => {
-      supabase.removeChannel(channel);
       clearInterval(clockInterval);
       clearInterval(pollInterval);
     };
@@ -130,13 +108,11 @@ const Arrivals = () => {
         background: 'linear-gradient(to bottom, rgba(8,8,18,0.98), rgba(8,8,18,0.85))',
         borderBottom: '1px solid rgba(124,58,237,0.2)',
       }}>
-        {/* Left — logo */}
         <div>
           <div className="text-2xl font-display font-bold gradient-text">⚡ HackMarch 2.0</div>
           <div className="text-xs text-muted-foreground mt-0.5">Live Arrival Feed — BCA - KLE S.Nijalingappa College</div>
         </div>
 
-        {/* Center — live stats */}
         <div className="flex gap-8">
           {[
             { label: 'CHECKED IN', value: totalCheckedIn, color: '#10b981' },
@@ -150,7 +126,6 @@ const Arrivals = () => {
           ))}
         </div>
 
-        {/* Right — live indicator + time */}
         <div className="flex flex-col items-end gap-1">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-destructive" style={{ animation: 'pulse-glow 2s ease-in-out infinite' }} />
@@ -192,7 +167,6 @@ function ArrivalCard({ participant, index, isNewest }: { participant: ArrivalPar
         ...(isNewest ? { boxShadow: '0 0 30px rgba(124,58,237,0.3)' } : {}),
       }}
     >
-      {/* NEW badge */}
       {isNewest && (
         <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[0.65rem] font-bold tracking-wider"
           style={{
@@ -204,7 +178,6 @@ function ArrivalCard({ participant, index, isNewest }: { participant: ArrivalPar
         </div>
       )}
 
-      {/* Photo + info row */}
       <div className="flex items-center gap-4 mb-4">
         <div className="relative" style={{ width: 56, height: 56 }}>
           <div className="absolute inset-0 rounded-full" style={{
@@ -235,13 +208,11 @@ function ArrivalCard({ participant, index, isNewest }: { participant: ArrivalPar
         </div>
       </div>
 
-      {/* Team + college info */}
       <div className="flex items-center justify-between mb-3">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-primary truncate">{participant.team_name}</div>
           <div className="text-xs text-muted-foreground truncate">{participant.college}</div>
         </div>
-        {/* Team progress mini bar */}
         <div className="flex items-center gap-2 flex-shrink-0">
           <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
             <div className="h-full rounded-full gradient-purple-bg transition-all" style={{ width: `${progressPercent}%` }} />
@@ -250,7 +221,6 @@ function ArrivalCard({ participant, index, isNewest }: { participant: ArrivalPar
         </div>
       </div>
 
-      {/* Check-in time */}
       <div className="flex items-center justify-between">
         <span className="text-xs text-success font-semibold">✅ Checked In</span>
         <span className="text-xs text-muted-foreground font-mono">
