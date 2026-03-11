@@ -52,6 +52,11 @@ const EMOTION_MAP: Record<string, EmotionResult> = {
   disgusted: { emoji: '🤔', label: 'THINKING',   color: '#8b5cf6' },
 };
 
+// Cache keys
+const ADMIN_CACHE_KEY = 'hm_face_descriptors_v2';
+const ADMIN_CACHE_TS_KEY = 'hm_face_descriptors_ts';
+const ADMIN_CACHE_TTL_MS = 10 * 60 * 1000;
+
 const AdminCheckIn = () => {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -60,6 +65,7 @@ const AdminCheckIn = () => {
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isProcessingRef = useRef(false);
+  const lastDrawTimeRef = useRef(0);
 
   const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
@@ -75,7 +81,8 @@ const AdminCheckIn = () => {
   const [kioskError, setKioskError] = useState<string | null>(null);
   const [cardCountdown, setCardCountdown] = useState(8);
 
-  const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
+  const faceMatcherRef = useRef<faceapi.FaceMatcher | null>(null);
+  const participantMapRef = useRef<Map<string, ParticipantData>>(new Map());
   const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
   const [matchedParticipant, setMatchedParticipant] = useState<ParticipantData | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -95,6 +102,7 @@ const AdminCheckIn = () => {
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
   const MIN_DETECTION_CONFIDENCE = 0.5;
+  const DRAW_INTERVAL = 150;
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
