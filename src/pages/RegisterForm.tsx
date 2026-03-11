@@ -310,11 +310,16 @@ const RegisterForm = () => {
           const p = insertedParticipants[i];
           setSubmitStep(`Registering face ${i + 1} of ${insertedParticipants.length}: ${members[i].name}...`);
           try {
-            const signedUrl = await getSignedPhotoUrl(p.photo_url);
-            const img = await loadImageForFaceApi(signedUrl);
+            // Use local blob URL (faster, no network call needed)
+            const blobUrl = members[i].photoPreview;
+            if (!blobUrl) continue;
+            const img = await loadImageForFaceApi(blobUrl);
             const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
             if (det) {
-              await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', p.id);
+              await supabase.rpc('update_participant_after_registration' as any, {
+                p_registration_id: p.registration_id,
+                p_face_descriptor: Array.from(det.descriptor),
+              });
               facesProcessed++;
             }
           } catch { /* continue */ }
