@@ -304,7 +304,44 @@ const AdminParticipants = () => {
         );
       })}
 
-      {/* Floating action bar */}
+      {/* College View */}
+      {view === 'college' && Object.entries(collegeGroups).sort(([a], [b]) => a.localeCompare(b)).map(([collegeName, members]) => {
+        const expanded = expandedTeams.has(collegeName);
+        const checkedIn = members.filter(m => m.is_present).length;
+        const teams = [...new Set(members.map(m => m.team_name))];
+        return (
+          <div key={collegeName} className="glass rounded-xl mb-4 overflow-hidden">
+            <button
+              onClick={() => { const n = new Set(expandedTeams); expanded ? n.delete(collegeName) : n.add(collegeName); setExpandedTeams(n); }}
+              className="w-full flex items-center justify-between p-5 hover:bg-muted/10 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-muted-foreground">{expanded ? '▼' : '▶'}</span>
+                <span className="font-display font-bold text-foreground">{collegeName}</span>
+                <span className="text-sm text-muted-foreground">[{checkedIn}/{members.length} checked in · {teams.length} team{teams.length !== 1 ? 's' : ''}]</span>
+                {checkedIn === members.length && <span className="text-sm">🎉</span>}
+              </div>
+            </button>
+            {expanded && (
+              <div className="px-5 pb-5 space-y-2" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
+                {members.sort((a, b) => a.team_name.localeCompare(b.team_name) || a.team_member_number - b.team_member_number).map((m) => (
+                  <div key={m.id} className="flex items-center gap-4 p-3 rounded-lg bg-muted/10">
+                    <img src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
+                    <div className="flex-1">
+                      <div className="text-sm font-medium text-foreground">{m.is_team_leader && '👑 '}{m.name}</div>
+                      <div className="text-xs text-muted-foreground">{m.team_name} · {m.registration_id}</div>
+                    </div>
+                    <span className={`text-xs px-2 py-1 rounded-full ${m.is_present ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'}`}>
+                      {m.is_present ? `✅ ${new Date(m.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}` : '⏳ Pending'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
       {selectedCount > 0 && (
         <div
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 px-6 py-3.5 rounded-2xl border border-primary/40"
