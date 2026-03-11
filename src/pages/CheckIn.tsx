@@ -31,6 +31,8 @@ const CheckIn = () => {
   const [noDescriptorsWarning, setNoDescriptorsWarning] = useState(false);
   const [readyToScan, setReadyToScan] = useState(false);
   const [kioskState, setKioskState] = useState<KioskState>('scanning');
+  const [faceDetected, setFaceDetected] = useState(false);
+  const [matchProgress, setMatchProgress] = useState(0);
 
   const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
   const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
@@ -41,6 +43,17 @@ const CheckIn = () => {
   const [teamPaymentVerified, setTeamPaymentVerified] = useState(false);
   const [checkedInCount, setCheckedInCount] = useState(0);
   const [checkInClosed, setCheckInClosed] = useState(false);
+  const [kioskError, setKioskError] = useState<string | null>(null);
+
+  // Multi-frame confirmation tracking
+  const consecutiveMatchesRef = useRef<Record<string, { count: number; distances: number[] }>>({});
+  const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Thresholds
+  const MATCH_THRESHOLD = 0.38;
+  const UNKNOWN_THRESHOLD = 0.5;
+  const REQUIRED_CONSECUTIVE_MATCHES = 3;
+  const MIN_DETECTION_CONFIDENCE = 0.7;
 
   // Initialize
   useEffect(() => {
