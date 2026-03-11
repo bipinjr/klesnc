@@ -1143,8 +1143,17 @@ const AdminCheckIn = () => {
 
       {/* z30 — ALREADY CHECKED IN */}
       {kioskState === 'alreadyCheckedIn' && matchedParticipant && (
-        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)', animation: 'cardFadeIn 0.3s ease-out' }}>
+          <div className="glass-bright rounded-[28px] p-8 max-w-md w-full mx-4 text-center relative overflow-hidden" style={{ animation: 'cardSlideIn 0.5s ease-out' }}>
+            <div className="absolute top-4 right-4">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                <circle cx="22" cy="22" r="18" fill="none" stroke={cardCountdown > 2 ? '#f59e0b' : '#f87171'} strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 18}`} strokeDashoffset={`${2 * Math.PI * 18 * (1 - cardCountdown / 5)}`}
+                  transform="rotate(-90 22 22)" style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s ease' }} />
+                <text x="22" y="27" textAnchor="middle" fill={cardCountdown > 2 ? '#f59e0b' : '#f87171'} fontSize="14" fontWeight="700" fontFamily="monospace">{cardCountdown}</text>
+              </svg>
+            </div>
             <div className="flex justify-center mb-3">
               <div className="relative" style={{ width: 72, height: 72 }}>
                 <img src={matchedParticipant.photo_url || '/placeholder.svg'} alt={matchedParticipant.name} className="w-full h-full rounded-full object-cover border-2 border-primary/60" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }} />
@@ -1168,7 +1177,9 @@ const AdminCheckIn = () => {
                 <p className="text-xs text-muted-foreground mt-2">{teamTotal - teamCheckedIn} teammate(s) still need to check in</p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">Auto-resetting in 3 seconds...</p>
+            <div className="absolute bottom-0 left-0 right-0 h-1 overflow-hidden" style={{ borderRadius: '0 0 28px 28px' }}>
+              <div style={{ height: '100%', background: cardCountdown > 2 ? 'linear-gradient(90deg, #f59e0b, #eab308)' : 'linear-gradient(90deg, #f87171, #ef4444)', width: `${(cardCountdown / 5) * 100}%`, transition: 'width 1s linear, background 0.3s ease' }} />
+            </div>
           </div>
         </div>
       )}
