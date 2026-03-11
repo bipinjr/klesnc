@@ -203,7 +203,7 @@ const AdminUpload = () => {
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
       ]);
 
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < teamSize; i++) {
         if (photoUrls[i]) {
           try {
             const img = await loadImageForFaceApi(photoUrls[i]!);
@@ -211,16 +211,16 @@ const AdminUpload = () => {
             if (det) {
               await supabase.from('participants')
                 .update({ face_descriptor: Array.from(det.descriptor) as any })
-                .eq('registration_id', members[i].regId);
+                .eq('registration_id', activeMembers[i].regId);
             }
           } catch { /* skip */ }
         }
       }
 
-      toast.success(`Team "${teamName}" registered — 4 members, faces processed ✅`);
+      toast.success(`Team "${teamName}" registered — ${teamSize} members, faces processed ✅`);
       // Reset form
-      setTeamName(''); setTeamCollege('');
-      setMembers(members.map(() => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null, photoPreview: '' })));
+      setTeamName(''); setTeamCollege(''); setDomain(''); setTeamSize(4);
+      setMembers(Array.from({ length: 4 }, emptyMember));
       setPaymentFile(null); setPaymentPreview(''); setPaymentVerified(false);
     } catch (e: any) {
       toast.error(e.message || 'Failed to register team');
