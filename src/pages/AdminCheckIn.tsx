@@ -119,6 +119,29 @@ const AdminCheckIn = () => {
   );
   const [particlePositions, setParticlePositions] = useState(particles);
 
+  // Countdown timer for success/alreadyCheckedIn cards
+  useEffect(() => {
+    if (kioskState === 'success') {
+      setCardCountdown(8);
+      const interval = setInterval(() => {
+        setCardCountdown(prev => {
+          if (prev <= 1) { clearInterval(interval); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(interval);
+    } else if (kioskState === 'alreadyCheckedIn') {
+      setCardCountdown(5);
+      const interval = setInterval(() => {
+        setCardCountdown(prev => {
+          if (prev <= 1) { clearInterval(interval); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [kioskState]);
+
   // Particle animation
   useEffect(() => {
     const interval = setInterval(() => {
