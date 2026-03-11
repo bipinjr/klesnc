@@ -61,6 +61,13 @@ const AdminParticipants = () => {
     return acc;
   }, {});
 
+  const collegeGroups = filtered.reduce<Record<string, Participant[]>>((acc, p) => {
+    const college = p.college || 'Unknown College';
+    if (!acc[college]) acc[college] = [];
+    acc[college].push(p);
+    return acc;
+  }, {});
+
   const toggleSelectAll = () => {
     if (allFilteredSelected) {
       // Deselect all filtered
