@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
@@ -53,6 +53,62 @@ const AdminUpload = () => {
   const [processingFaces, setProcessingFaces] = useState(false);
   const [faceProgress, setFaceProgress] = useState({ current: 0, total: 0, processed: 0, noFace: 0, failed: 0, currentName: '', failDetails: [] as string[] });
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const [cameraOpen, setCameraOpen] = useState<number | null>(null); // index of member being captured
+
+  const openCamera = async (memberIdx: number) => {
+    setCameraOpen(memberIdx);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+      });
+      cameraStreamRef.current = stream;
+      // Wait for ref to be available after render
+      setTimeout(() => {
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream;
+          cameraVideoRef.current.play();
+        }
+      }, 100);
+    } catch (err) {
+      toast.error('Camera access denied');
+      setCameraOpen(null);
+    }
+  };
+
+  const capturePhoto = () => {
+    if (cameraOpen === null || !cameraVideoRef.current) return;
+    const video = cameraVideoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(video, 0, 0);
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const file = new File([blob], `member-${cameraOpen + 1}-photo.jpg`, { type: 'image/jpeg' });
+      handleMemberPhoto(cameraOpen!, file);
+      closeCamera();
+    }, 'image/jpeg', 0.9);
+  };
+
+  const closeCamera = () => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach(t => t.stop());
+      cameraStreamRef.current = null;
+    }
+    setCameraOpen(null);
+  };
+
+  // Cleanup camera on unmount
+  useEffect(() => {
+    return () => {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, []);
 
   // Manual form state
   const [teamName, setTeamName] = useState('');
@@ -474,8 +530,20 @@ const AdminUpload = () => {
                 </div>
                 <div>
                   <label className="block text-sm text-muted-foreground mb-1">Photo 📸</label>
-                  <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && handleMemberPhoto(i, e.target.files[0])} className="w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/20 file:text-primary file:px-3 file:py-1.5 file:text-sm file:font-medium" />
-                  {m.photoPreview && <img src={m.photoPreview} className="mt-2 w-16 h-16 rounded-lg object-cover border border-border" />}
+                  <div className="flex gap-2 items-start">
+                    <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && handleMemberPhoto(i, e.target.files[0])} className="flex-1 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/20 file:text-primary file:px-3 file:py-1.5 file:text-sm file:font-medium" />
+                    <button type="button" onClick={() => openCamera(i)}
+                      className="px-3 py-1.5 rounded-lg bg-primary/20 text-primary text-sm font-medium hover:bg-primary/30 transition-all flex items-center gap-1 shrink-0">
+                      📷 Camera
+                    </button>
+                  </div>
+                  {m.photoPreview && (
+                    <div className="mt-2 relative inline-block">
+                      <img src={m.photoPreview} className="w-16 h-16 rounded-lg object-cover border border-border" />
+                      <button onClick={() => { const updated = [...members]; updated[i].photo = null; updated[i].photoPreview = ''; setMembers(updated); }}
+                        className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center">✕</button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -511,6 +579,35 @@ const AdminUpload = () => {
             <button onClick={handleRegisterTeam} disabled={registering} className="px-5 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-50">
               {registering ? 'Registering...' : 'Register Team ✅'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Camera capture modal */}
+      {cameraOpen !== null && (
+        <div className="fixed inset-0 bg-background/90 backdrop-blur-sm z-50 flex items-center justify-center" onClick={closeCamera}>
+          <div className="glass-bright rounded-2xl p-6 max-w-lg w-full mx-4" style={{ animation: 'successPop 0.3s ease-out' }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-display font-bold text-foreground">
+                📷 Capture Photo — {sectionLabels[cameraOpen]}
+              </h3>
+              <button onClick={closeCamera} className="w-8 h-8 rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground flex items-center justify-center transition-all">✕</button>
+            </div>
+            <div className="relative rounded-xl overflow-hidden bg-black aspect-[4/3] mb-4">
+              <video ref={cameraVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
+              {/* Face guide overlay */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="w-40 h-48 rounded-full border-2 border-primary/50" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.3)' }} />
+              </div>
+            </div>
+            <div className="flex gap-3 justify-center">
+              <button onClick={closeCamera} className="px-5 py-2.5 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+                Cancel
+              </button>
+              <button onClick={capturePhoto} className="px-6 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm">
+                📸 Capture
+              </button>
+            </div>
           </div>
         </div>
       )}
