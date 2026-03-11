@@ -452,7 +452,7 @@ const Landing = () => {
         </p>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '20px',
           marginBottom: '40px'
         }}>
