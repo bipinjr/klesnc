@@ -259,13 +259,13 @@ const AdminCheckIn = () => {
     ctx.restore();
   }, []);
 
-  // === EFFECT 3 — Emotion detection ===
+  // === EFFECT 3 — Emotion detection (uses TinyFaceDetector) ===
   const detectEmotion = useCallback(async (): Promise<EmotionResult | null> => {
     if (!videoRef.current) return null;
     try {
       const result = await faceapi
-        .detectSingleFace(videoRef.current)
-        .withFaceLandmarks()
+        .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+        .withFaceLandmarks(true)
         .withFaceExpressions();
       if (!result) return null;
       const expressions = result.expressions as unknown as Record<string, number>;
