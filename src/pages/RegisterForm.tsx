@@ -265,9 +265,10 @@ const RegisterForm = () => {
           }
         }
 
-        // Insert participant
-        const { data: participant, error: pErr } = await supabase.from('participants').insert({
-          team_id: team.id,
+        // Insert participant (generate ID client-side, no .select() needed)
+        const participantRegId = `${regBase}_${i + 1}`;
+        const { error: pErr } = await supabase.from('participants').insert({
+          team_id: teamId,
           team_name: teamName.trim(),
           team_member_number: i + 1,
           is_team_leader: i === 0,
@@ -276,11 +277,11 @@ const RegisterForm = () => {
           phone: member.phone.trim(),
           college: member.college?.trim() || college.trim(),
           domain,
-          registration_id: `KLEHACK_${String(nextNum + i).padStart(3, '0')}`,
+          registration_id: participantRegId,
           photo_url: photoUrl,
           face_descriptor: null,
           is_present: false,
-        } as any).select().single();
+        } as any);
 
         if (pErr) {
           throw new Error(`Member ${i + 1} registration failed: ${pErr.message}`);
