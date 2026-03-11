@@ -35,7 +35,7 @@ const RegisterSuccess = () => {
       }
       setTeam(teamData);
       
-      const { data: membersData } = await supabase.from('public_participants' as any).select('id,name,team_name,is_team_leader,team_member_number,registration_id,is_present,college,team_id,checked_in_at').eq('team_id', teamId).order('team_member_number');
+      const { data: membersData } = await supabase.rpc('get_public_participants' as any, { p_team_id: teamId });
       setMembers(membersData || []);
       setLoading(false);
     };
