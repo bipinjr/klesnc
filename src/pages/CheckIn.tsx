@@ -126,14 +126,13 @@ const CheckIn = () => {
   }, []);
 
   const fetchTeamStatus = useCallback(async (teamName: string) => {
-    const { data } = await supabase.from('participants')
-      .select('id,name,is_team_leader,team_member_number,is_present,checked_in_at')
-      .eq('team_name', teamName).order('team_member_number');
-    setTeamMembers((data || []) as TeamMember[]);
-    setTeamCheckedIn((data || []).filter((m: any) => m.is_present).length);
-    setTeamTotal((data || []).length);
-    const { data: teamData } = await supabase.from('teams')
-      .select('payment_verified').eq('team_name', teamName).single();
+    const { data } = await supabase.rpc('get_public_participants' as any, { p_team_name: teamName });
+    const members = (data || []) as any[];
+    setTeamMembers(members as TeamMember[]);
+    setTeamCheckedIn(members.filter((m: any) => m.is_present).length);
+    setTeamTotal(members.length);
+    const { data: teamRows } = await supabase.rpc('get_public_team_info' as any, { p_team_name: teamName });
+    const teamData = (teamRows as any[])?.[0];
     setTeamPaymentVerified(teamData?.payment_verified || false);
   }, []);
 

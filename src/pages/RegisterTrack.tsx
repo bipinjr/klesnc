@@ -21,7 +21,8 @@ const RegisterTrack = () => {
 
     if (byReg && (byReg as any[]).length > 0) {
       const teamName = (byReg as any[])[0].team_name;
-      const { data: teamData } = await supabase.from('teams').select('*').eq('team_name', teamName).single();
+      const { data: teamRows } = await supabase.rpc('get_public_team_info' as any, { p_team_name: teamName });
+      const teamData = (teamRows as any[])?.[0] || null;
       const { data: allMembers } = await supabase.rpc('get_public_participants' as any, {
         p_team_name: teamName,
       });
@@ -32,7 +33,8 @@ const RegisterTrack = () => {
     }
 
     // Try by team name
-    const { data: teamData } = await supabase.from('teams').select('*').ilike('team_name', query.trim()).single();
+    const { data: teamRows } = await supabase.rpc('get_public_team_info' as any, { p_team_name: query.trim() });
+    const teamData = (teamRows as any[])?.[0] || null;
     if (teamData) {
       const { data: allMembers } = await supabase.rpc('get_public_participants' as any, {
         p_team_name: teamData.team_name,

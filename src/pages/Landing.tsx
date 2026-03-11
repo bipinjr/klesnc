@@ -195,18 +195,15 @@ const Landing = () => {
 
   useEffect(() => {
     const fetchStats = async () => {
-      const { data: participants } = await supabase.from('participants').select('is_present');
-      const { data: teams } = await supabase.from('teams').select('payment_verified');
-      if (participants && teams) {
-        const checkedIn = participants.filter((p: any) => p.is_present).length;
-        const total = participants.length;
-        const { data: teamSummary } = await supabase.from('team_attendance_summary' as any).select('*');
-        const teamsFullyDone = (teamSummary || []).filter((t: any) => t.fully_checked_in).length;
+      const { data: eventStats } = await supabase.rpc('get_public_event_stats');
+      if (eventStats) {
+        const s = eventStats as any;
         setStats({
-          checkedIn, total,
-          teamsChecked: teamsFullyDone,
-          totalTeams: teams.length,
-          paymentVerified: teams.filter((t: any) => t.payment_verified).length
+          checkedIn: s.checked_in_count || 0,
+          total: s.total_participants || 0,
+          teamsChecked: s.teams_fully_done || 0,
+          totalTeams: s.total_teams || 0,
+          paymentVerified: 0
         });
       }
     };
