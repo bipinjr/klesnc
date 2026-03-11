@@ -178,9 +178,9 @@ const AdminParticipants = () => {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, team, reg ID..." className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm" />
         </div>
         <div className="flex gap-1">
-          {(['list', 'team'] as const).map(v => (
+          {(['list', 'team', 'college'] as const).map(v => (
             <button key={v} onClick={() => setView(v)} className={`px-4 py-2 rounded-xl text-sm transition-all ${view === v ? 'gradient-purple-bg text-primary-foreground' : 'glass text-muted-foreground'}`}>
-              {v === 'list' ? 'List View' : 'Group by Team'}
+              {v === 'list' ? 'List View' : v === 'team' ? 'Group by Team' : 'Group by College'}
             </button>
           ))}
         </div>

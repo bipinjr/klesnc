@@ -39,7 +39,9 @@ const AdminDashboard = () => {
         totalTeams: teams.length, teamsFullyDone: fullyDone, teamsPartial: partial,
         paymentVerified: teams.filter((t: any) => t.payment_verified).length,
       });
-      setRecentCheckins(participants.filter((p: any) => p.is_present).slice(0, 10) as Participant[]);
+      const recentPresent = participants.filter((p: any) => p.is_present).slice(0, 10);
+      const resolvedRecent = await resolvePhotoUrls(recentPresent);
+      setRecentCheckins(resolvedRecent as Participant[]);
     };
     fetch();
   }, []);
