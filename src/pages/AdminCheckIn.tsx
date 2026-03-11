@@ -382,10 +382,11 @@ const AdminCheckIn = () => {
   // Initialize
   useEffect(() => {
     async function initialize() {
+      // Camera — lower resolution for speed
       setCameraLoading(true);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
+          video: { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }
         });
         streamRef.current = stream;
         if (videoRef.current) {
@@ -402,15 +403,27 @@ const AdminCheckIn = () => {
         return;
       }
 
+      // Models — tiny versions for speed
       setLoadingModels(true);
       const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
       await Promise.all([
-        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
         faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
       ]);
       setLoadingModels(false);
+
+      // Warm up model
+      console.time('Warmup');
+      const dummyCanvas = document.createElement('canvas');
+      dummyCanvas.width = 224;
+      dummyCanvas.height = 224;
+      try {
+        await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 }));
+      } catch { /* expected */ }
+      console.timeEnd('Warmup');
+      console.log('✅ Model warmed up');
 
       setLoadingDescriptors(true);
       setLoadProgress(30);
