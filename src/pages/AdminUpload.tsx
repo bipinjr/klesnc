@@ -53,6 +53,62 @@ const AdminUpload = () => {
   const [processingFaces, setProcessingFaces] = useState(false);
   const [faceProgress, setFaceProgress] = useState({ current: 0, total: 0, processed: 0, noFace: 0, failed: 0, currentName: '', failDetails: [] as string[] });
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const [cameraOpen, setCameraOpen] = useState<number | null>(null); // index of member being captured
+
+  const openCamera = async (memberIdx: number) => {
+    setCameraOpen(memberIdx);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+      });
+      cameraStreamRef.current = stream;
+      // Wait for ref to be available after render
+      setTimeout(() => {
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream;
+          cameraVideoRef.current.play();
+        }
+      }, 100);
+    } catch (err) {
+      toast.error('Camera access denied');
+      setCameraOpen(null);
+    }
+  };
+
+  const capturePhoto = () => {
+    if (cameraOpen === null || !cameraVideoRef.current) return;
+    const video = cameraVideoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(video, 0, 0);
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const file = new File([blob], `member-${cameraOpen + 1}-photo.jpg`, { type: 'image/jpeg' });
+      handleMemberPhoto(cameraOpen!, file);
+      closeCamera();
+    }, 'image/jpeg', 0.9);
+  };
+
+  const closeCamera = () => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach(t => t.stop());
+      cameraStreamRef.current = null;
+    }
+    setCameraOpen(null);
+  };
+
+  // Cleanup camera on unmount
+  useEffect(() => {
+    return () => {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, []);
 
   // Manual form state
   const [teamName, setTeamName] = useState('');
