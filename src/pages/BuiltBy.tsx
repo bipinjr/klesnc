@@ -330,9 +330,9 @@ export default function BuiltBy() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '28px',
-          maxWidth: '960px',
+          maxWidth: '1200px',
           width: '100%',
         }}
       >
