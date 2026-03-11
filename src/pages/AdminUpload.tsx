@@ -180,6 +180,7 @@ const AdminUpload = () => {
       // Create team
       const { data: teamData, error: teamError } = await supabase.from('teams').insert({
         team_name: teamName, college: teamCollege || members[0].college,
+        domain: domain,
         payment_screenshot_url: paymentUrl, payment_verified: paymentVerified,
       }).select().single();
       if (teamError) throw teamError;
