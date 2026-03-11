@@ -459,35 +459,20 @@ const AdminCheckIn = () => {
       // Resolve photo URLs (bucket is private)
       const resolvedData = await resolvePhotoUrls(data as any[]);
 
-      // Validate and build labeled descriptors
-      const labeledDescriptors: faceapi.LabeledFaceDescriptors[] = [];
-      let skipped = 0;
-
-      for (const p of resolvedData as any[]) {
-        try {
-          let descriptor = p.face_descriptor;
-          if (typeof descriptor === 'string') {
-            descriptor = JSON.parse(descriptor);
-          }
-          if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            console.warn(`Invalid descriptor for ${p.name} — skipping`);
-            skipped++;
-            continue;
-          }
-          if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) {
-            console.warn(`Corrupt descriptor for ${p.name} — skipping`);
-            skipped++;
-            continue;
-          }
-          const float32 = new Float32Array(descriptor);
-          labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(p.id, [float32]));
-        } catch (e) {
-          console.warn(`Failed to load descriptor for ${p.name}:`, e);
-          skipped++;
-        }
-      }
-
-      console.log(`Loaded ${labeledDescriptors.length} descriptors, skipped ${skipped}`);
+      // Validate descriptors in parallel
+      const results = await Promise.all(
+        (resolvedData as any[]).map(async (p: any) => {
+          try {
+            let descriptor = p.face_descriptor;
+            if (typeof descriptor === 'string') descriptor = JSON.parse(descriptor);
+            if (!Array.isArray(descriptor) || descriptor.length !== 128) return null;
+            if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
+            return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(descriptor)]);
+          } catch { return null; }
+        })
+      );
+      const labeledDescriptors = results.filter(Boolean) as faceapi.LabeledFaceDescriptors[];
+      console.log(`✅ Loaded ${labeledDescriptors.length}/${(resolvedData as any[]).length} descriptors`);
 
       if (labeledDescriptors.length === 0) {
         setKioskError('No valid face data found. Please re-upload participant photos.');
@@ -495,7 +480,9 @@ const AdminCheckIn = () => {
         return;
       }
 
+      console.time('FaceMatcher build');
       setFaceMatcher(new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD));
+      console.timeEnd('FaceMatcher build');
       setParticipantsCache(resolvedData as ParticipantData[]);
       setReadyToScan(true);
     }
