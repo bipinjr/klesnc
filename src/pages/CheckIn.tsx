@@ -374,6 +374,47 @@ const CheckIn = () => {
         </div>
       )}
 
+      {/* Match progress indicator */}
+      {faceDetected && matchProgress > 0 && kioskState === 'scanning' && (
+        <div className="absolute z-20 pointer-events-none" style={{
+          bottom: '100px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+        }}>
+          <div style={{
+            background: 'rgba(8,8,18,0.9)',
+            border: '1px solid hsl(var(--primary) / 0.4)',
+            borderRadius: '999px',
+            padding: '8px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            backdropFilter: 'blur(8px)',
+          }}>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[1, 2, 3].map(i => (
+                <div key={i} style={{
+                  width: '10px', height: '10px',
+                  borderRadius: '50%',
+                  background: i <= matchProgress
+                    ? 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))'
+                    : 'rgba(255,255,255,0.1)',
+                  transition: 'all 0.2s ease',
+                  boxShadow: i <= matchProgress
+                    ? '0 0 8px hsl(var(--primary) / 0.8)'
+                    : 'none',
+                }} />
+              ))}
+            </div>
+            <span style={{
+              color: 'hsl(var(--muted-foreground))',
+              fontSize: '0.78rem', fontWeight: '600',
+            }}>
+              {matchProgress < 3 ? 'Verifying identity...' : 'Confirmed!'}
+            </span>
+          </div>
+        </div>
+
       {/* Bottom bar */}
       <div className="absolute bottom-0 left-0 right-0 z-10 p-4 text-center">
         {kioskState === 'scanning' && readyToScan && (
