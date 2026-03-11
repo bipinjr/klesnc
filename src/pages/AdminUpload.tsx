@@ -145,7 +145,9 @@ const AdminUpload = () => {
 
   const handleRegisterTeam = async () => {
     if (!teamName) { toast.error('Team name required'); return; }
-    if (members.some(m => !m.name || !m.regId)) { toast.error('Name and Registration ID required for all members'); return; }
+    if (!domain) { toast.error('Domain required'); return; }
+    const activeMembers = members.slice(0, teamSize);
+    if (activeMembers.some(m => !m.name || !m.regId)) { toast.error('Name and Registration ID required for all members'); return; }
     setRegistering(true);
 
     try {
