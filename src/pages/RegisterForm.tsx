@@ -230,9 +230,10 @@ const RegisterForm = () => {
           .from('payment-screenshots')
           .upload(paymentPath, paymentFile, { upsert: true });
         if (!payErr) {
-          await supabase.from('teams').update({
-            payment_screenshot_url: paymentPath,
-          } as any).eq('id', team.id);
+          await supabase.rpc('update_team_payment_url' as any, {
+            p_team_id: teamId,
+            p_payment_url: paymentPath,
+          });
         } else {
           console.warn('Payment upload warning:', payErr.message);
         }
