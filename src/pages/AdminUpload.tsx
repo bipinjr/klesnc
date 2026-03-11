@@ -530,8 +530,20 @@ const AdminUpload = () => {
                 </div>
                 <div>
                   <label className="block text-sm text-muted-foreground mb-1">Photo 📸</label>
-                  <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && handleMemberPhoto(i, e.target.files[0])} className="w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/20 file:text-primary file:px-3 file:py-1.5 file:text-sm file:font-medium" />
-                  {m.photoPreview && <img src={m.photoPreview} className="mt-2 w-16 h-16 rounded-lg object-cover border border-border" />}
+                  <div className="flex gap-2 items-start">
+                    <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && handleMemberPhoto(i, e.target.files[0])} className="flex-1 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/20 file:text-primary file:px-3 file:py-1.5 file:text-sm file:font-medium" />
+                    <button type="button" onClick={() => openCamera(i)}
+                      className="px-3 py-1.5 rounded-lg bg-primary/20 text-primary text-sm font-medium hover:bg-primary/30 transition-all flex items-center gap-1 shrink-0">
+                      📷 Camera
+                    </button>
+                  </div>
+                  {m.photoPreview && (
+                    <div className="mt-2 relative inline-block">
+                      <img src={m.photoPreview} className="w-16 h-16 rounded-lg object-cover border border-border" />
+                      <button onClick={() => { const updated = [...members]; updated[i].photo = null; updated[i].photoPreview = ''; setMembers(updated); }}
+                        className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center">✕</button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
