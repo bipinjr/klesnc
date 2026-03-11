@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { resolvePhotoUrls } from '@/lib/storage';
 
 interface Participant {
   id: string; name: string; team_name: string; is_team_leader: boolean; college: string;
