@@ -59,6 +59,7 @@ const AdminCheckIn = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isProcessingRef = useRef(false);
 
   const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
@@ -72,6 +73,7 @@ const AdminCheckIn = () => {
   const [faceDetected, setFaceDetected] = useState(false);
   const [matchProgress, setMatchProgress] = useState(0);
   const [kioskError, setKioskError] = useState<string | null>(null);
+  const [cardCountdown, setCardCountdown] = useState(8);
 
   const [faceMatcher, setFaceMatcher] = useState<faceapi.FaceMatcher | null>(null);
   const [participantsCache, setParticipantsCache] = useState<ParticipantData[]>([]);
@@ -92,7 +94,7 @@ const AdminCheckIn = () => {
   const MATCH_THRESHOLD = 0.38;
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
-  const MIN_DETECTION_CONFIDENCE = 0.7;
+  const MIN_DETECTION_CONFIDENCE = 0.5;
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
@@ -116,6 +118,29 @@ const AdminCheckIn = () => {
     }))
   );
   const [particlePositions, setParticlePositions] = useState(particles);
+
+  // Countdown timer for success/alreadyCheckedIn cards
+  useEffect(() => {
+    if (kioskState === 'success') {
+      setCardCountdown(8);
+      const interval = setInterval(() => {
+        setCardCountdown(prev => {
+          if (prev <= 1) { clearInterval(interval); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(interval);
+    } else if (kioskState === 'alreadyCheckedIn') {
+      setCardCountdown(5);
+      const interval = setInterval(() => {
+        setCardCountdown(prev => {
+          if (prev <= 1) { clearInterval(interval); return 0; }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [kioskState]);
 
   // Particle animation
   useEffect(() => {
@@ -234,13 +259,13 @@ const AdminCheckIn = () => {
     ctx.restore();
   }, []);
 
-  // === EFFECT 3 — Emotion detection ===
+  // === EFFECT 3 — Emotion detection (uses TinyFaceDetector) ===
   const detectEmotion = useCallback(async (): Promise<EmotionResult | null> => {
     if (!videoRef.current) return null;
     try {
       const result = await faceapi
-        .detectSingleFace(videoRef.current)
-        .withFaceLandmarks()
+        .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+        .withFaceLandmarks(true)
         .withFaceExpressions();
       if (!result) return null;
       const expressions = result.expressions as unknown as Record<string, number>;
@@ -357,10 +382,11 @@ const AdminCheckIn = () => {
   // Initialize
   useEffect(() => {
     async function initialize() {
+      // Camera — lower resolution for speed
       setCameraLoading(true);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
+          video: { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }
         });
         streamRef.current = stream;
         if (videoRef.current) {
@@ -377,15 +403,27 @@ const AdminCheckIn = () => {
         return;
       }
 
+      // Models — tiny versions for speed
       setLoadingModels(true);
       const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
       await Promise.all([
-        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
         faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
       ]);
       setLoadingModels(false);
+
+      // Warm up model
+      console.time('Warmup');
+      const dummyCanvas = document.createElement('canvas');
+      dummyCanvas.width = 224;
+      dummyCanvas.height = 224;
+      try {
+        await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 }));
+      } catch { /* expected */ }
+      console.timeEnd('Warmup');
+      console.log('✅ Model warmed up');
 
       setLoadingDescriptors(true);
       setLoadProgress(30);
@@ -421,35 +459,20 @@ const AdminCheckIn = () => {
       // Resolve photo URLs (bucket is private)
       const resolvedData = await resolvePhotoUrls(data as any[]);
 
-      // Validate and build labeled descriptors
-      const labeledDescriptors: faceapi.LabeledFaceDescriptors[] = [];
-      let skipped = 0;
-
-      for (const p of resolvedData as any[]) {
-        try {
-          let descriptor = p.face_descriptor;
-          if (typeof descriptor === 'string') {
-            descriptor = JSON.parse(descriptor);
-          }
-          if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            console.warn(`Invalid descriptor for ${p.name} — skipping`);
-            skipped++;
-            continue;
-          }
-          if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) {
-            console.warn(`Corrupt descriptor for ${p.name} — skipping`);
-            skipped++;
-            continue;
-          }
-          const float32 = new Float32Array(descriptor);
-          labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(p.id, [float32]));
-        } catch (e) {
-          console.warn(`Failed to load descriptor for ${p.name}:`, e);
-          skipped++;
-        }
-      }
-
-      console.log(`Loaded ${labeledDescriptors.length} descriptors, skipped ${skipped}`);
+      // Validate descriptors in parallel
+      const results = await Promise.all(
+        (resolvedData as any[]).map(async (p: any) => {
+          try {
+            let descriptor = p.face_descriptor;
+            if (typeof descriptor === 'string') descriptor = JSON.parse(descriptor);
+            if (!Array.isArray(descriptor) || descriptor.length !== 128) return null;
+            if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
+            return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(descriptor)]);
+          } catch { return null; }
+        })
+      );
+      const labeledDescriptors = results.filter(Boolean) as faceapi.LabeledFaceDescriptors[];
+      console.log(`✅ Loaded ${labeledDescriptors.length}/${(resolvedData as any[]).length} descriptors`);
 
       if (labeledDescriptors.length === 0) {
         setKioskError('No valid face data found. Please re-upload participant photos.');
@@ -457,7 +480,9 @@ const AdminCheckIn = () => {
         return;
       }
 
+      console.time('FaceMatcher build');
       setFaceMatcher(new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD));
+      console.timeEnd('FaceMatcher build');
       setParticipantsCache(resolvedData as ParticipantData[]);
       setReadyToScan(true);
     }
@@ -473,141 +498,129 @@ const AdminCheckIn = () => {
     setMatchProgress(0);
 
     scanIntervalRef.current = setInterval(async () => {
+      if (isProcessingRef.current) return;
       if (kioskState !== 'scanning' || !videoRef.current) return;
       if (videoRef.current.readyState < 2) return;
 
-      const det = await faceapi.detectSingleFace(
-        videoRef.current,
-        new faceapi.SsdMobilenetv1Options({ minConfidence: MIN_DETECTION_CONFIDENCE })
-      ).withFaceLandmarks().withFaceDescriptor();
+      isProcessingRef.current = true;
 
-      if (!det) {
-        setFaceDetected(false);
-        setMatchProgress(0);
-        consecutiveMatchesRef.current = {};
-        const ctx = canvasRef.current?.getContext('2d');
-        if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-        return;
-      }
+      try {
+        const det = await faceapi.detectSingleFace(
+          videoRef.current,
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: MIN_DETECTION_CONFIDENCE })
+        ).withFaceLandmarks(true).withFaceDescriptor();
 
-      setFaceDetected(true);
-      drawFaceMesh(det);
-
-      // Detection confidence check
-      const detectionScore = det.detection.score;
-      if (detectionScore < MIN_DETECTION_CONFIDENCE) {
-        consecutiveMatchesRef.current = {};
-        setMatchProgress(0);
-        return;
-      }
-
-      const match = faceMatcher.findBestMatch(det.descriptor);
-      const distance = match.distance;
-      const label = match.label;
-
-      console.log(`Match: ${label} | Distance: ${distance.toFixed(4)} | Confidence: ${detectionScore.toFixed(2)}`);
-
-      // Definitely unknown
-      if (label === 'unknown' || distance > UNKNOWN_THRESHOLD) {
-        consecutiveMatchesRef.current = {};
-        setMatchProgress(0);
-        return;
-      }
-
-      // Uncertain — reject
-      if (distance > MATCH_THRESHOLD) {
-        console.log(`Uncertain match rejected: distance ${distance.toFixed(4)} > ${MATCH_THRESHOLD}`);
-        consecutiveMatchesRef.current = {};
-        setMatchProgress(0);
-        return;
-      }
-
-      // Multi-frame confirmation
-      if (!consecutiveMatchesRef.current[label]) {
-        consecutiveMatchesRef.current[label] = { count: 0, distances: [] };
-      }
-      consecutiveMatchesRef.current[label].count++;
-      consecutiveMatchesRef.current[label].distances.push(distance);
-
-      // Reset counts for other labels
-      Object.keys(consecutiveMatchesRef.current).forEach(id => {
-        if (id !== label) consecutiveMatchesRef.current[id] = { count: 0, distances: [] };
-      });
-
-      setMatchProgress(consecutiveMatchesRef.current[label].count);
-      console.log(`Consecutive matches for ${label}: ${consecutiveMatchesRef.current[label].count}/${REQUIRED_CONSECUTIVE_MATCHES}`);
-
-      if (consecutiveMatchesRef.current[label].count < REQUIRED_CONSECUTIVE_MATCHES) {
-        return; // keep scanning
-      }
-
-      // Final safety: check average distance
-      const avgDistance = consecutiveMatchesRef.current[label].distances.reduce((a, b) => a + b, 0) / consecutiveMatchesRef.current[label].distances.length;
-      console.log(`✅ CONFIRMED MATCH: ${label} | Avg distance: ${avgDistance.toFixed(4)}`);
-
-      if (avgDistance > MATCH_THRESHOLD) {
-        console.log(`❌ Average distance too high — rejected`);
-        consecutiveMatchesRef.current = {};
-        setMatchProgress(0);
-        return;
-      }
-
-      // Stop scanning — process match
-      if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
-      consecutiveMatchesRef.current = {};
-      setMatchProgress(0);
-
-      const participant = participantsCache.find(p => p.id === label);
-      if (!participant) return;
-
-      if (participant.is_present) {
-        // ALREADY CHECKED IN — no selfie
-        setMatchedParticipant(participant);
-        await fetchTeamStatus(participant.team_name);
-        setKioskState('alreadyCheckedIn');
-        speakAlreadyCheckedIn(participant);
-        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
-      } else {
-        // NEW CHECK-IN
-        await supabase.from('participants')
-          .update({ is_present: true, checked_in_at: new Date().toISOString() })
-          .eq('id', participant.id);
-        const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
-        setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
-        setCheckedInCount(c => c + 1);
-
-        const { dataUrl: selfieDataUrl, storagePath: selfiePath } = await captureAndUploadSelfie(participant);
-        setArrivalSelfie(selfieDataUrl);
-        setSelfieStoragePath(selfiePath);
-        selfieStoragePathRef.current = selfiePath;
-
-        const emotion = await detectEmotion();
-        setDetectedEmotion(emotion);
-
-        setMatchedParticipant(updated);
-        const teamStatus = await fetchTeamStatus(participant.team_name);
-        setKioskState('success');
-        speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
-
-        const { data: teamData } = await supabase.from('participants')
-          .select('is_present').eq('team_name', participant.team_name);
-        if (teamData && teamData.every((m: any) => m.is_present)) {
-          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-          setTeamsFullyDone(c => c + 1);
+        if (!det) {
+          setFaceDetected(false);
+          setMatchProgress(0);
+          consecutiveMatchesRef.current = {};
+          const ctx = canvasRef.current?.getContext('2d');
+          if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+          return;
         }
 
-        setTimeout(async () => {
-          await hardDeleteSelfie(selfiePath);
-          setKioskState('scanning');
-          setMatchedParticipant(null);
-          setDetectedEmotion(null);
-          setArrivalSelfie(null);
-          setSelfieStoragePath(null);
-          selfieStoragePathRef.current = null;
-          setPhotoTab('Profile');
-        }, 4000);
+        setFaceDetected(true);
+        drawFaceMesh(det);
+
+        const match = faceMatcher.findBestMatch(det.descriptor);
+        const distance = match.distance;
+        const label = match.label;
+
+        console.log(`Match: ${label} | Distance: ${distance.toFixed(4)} | Score: ${det.detection.score.toFixed(2)}`);
+
+        if (label === 'unknown' || distance > UNKNOWN_THRESHOLD) {
+          consecutiveMatchesRef.current = {};
+          setMatchProgress(0);
+          return;
+        }
+
+        if (distance > MATCH_THRESHOLD) {
+          consecutiveMatchesRef.current = {};
+          setMatchProgress(0);
+          return;
+        }
+
+        // Multi-frame confirmation
+        if (!consecutiveMatchesRef.current[label]) {
+          consecutiveMatchesRef.current[label] = { count: 0, distances: [] };
+        }
+        consecutiveMatchesRef.current[label].count++;
+        consecutiveMatchesRef.current[label].distances.push(distance);
+
+        Object.keys(consecutiveMatchesRef.current).forEach(id => {
+          if (id !== label) consecutiveMatchesRef.current[id] = { count: 0, distances: [] };
+        });
+
+        setMatchProgress(consecutiveMatchesRef.current[label].count);
+
+        if (consecutiveMatchesRef.current[label].count < REQUIRED_CONSECUTIVE_MATCHES) return;
+
+        const avgDistance = consecutiveMatchesRef.current[label].distances.reduce((a, b) => a + b, 0) / consecutiveMatchesRef.current[label].distances.length;
+        console.log(`✅ CONFIRMED: ${label} | Avg: ${avgDistance.toFixed(4)}`);
+
+        if (avgDistance > MATCH_THRESHOLD) {
+          consecutiveMatchesRef.current = {};
+          setMatchProgress(0);
+          return;
+        }
+
+        // Stop scanning — process match
+        if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
+        consecutiveMatchesRef.current = {};
+        setMatchProgress(0);
+
+        const participant = participantsCache.find(p => p.id === label);
+        if (!participant) return;
+
+        if (participant.is_present) {
+          setMatchedParticipant(participant);
+          await fetchTeamStatus(participant.team_name);
+          setKioskState('alreadyCheckedIn');
+          speakAlreadyCheckedIn(participant);
+          setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 5000);
+        } else {
+          await supabase.from('participants')
+            .update({ is_present: true, checked_in_at: new Date().toISOString() })
+            .eq('id', participant.id);
+          const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
+          setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
+          setCheckedInCount(c => c + 1);
+
+          const { dataUrl: selfieDataUrl, storagePath: selfiePath } = await captureAndUploadSelfie(participant);
+          setArrivalSelfie(selfieDataUrl);
+          setSelfieStoragePath(selfiePath);
+          selfieStoragePathRef.current = selfiePath;
+
+          const emotion = await detectEmotion();
+          setDetectedEmotion(emotion);
+
+          setMatchedParticipant(updated);
+          const teamStatus = await fetchTeamStatus(participant.team_name);
+          setKioskState('success');
+          speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
+
+          const { data: teamData } = await supabase.from('participants')
+            .select('is_present').eq('team_name', participant.team_name);
+          if (teamData && teamData.every((m: any) => m.is_present)) {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            setTeamsFullyDone(c => c + 1);
+          }
+
+          setTimeout(async () => {
+            await hardDeleteSelfie(selfiePath);
+            setKioskState('scanning');
+            setMatchedParticipant(null);
+            setDetectedEmotion(null);
+            setArrivalSelfie(null);
+            setSelfieStoragePath(null);
+            selfieStoragePathRef.current = null;
+            setPhotoTab('Profile');
+          }, 8000);
+        }
+      } finally {
+        isProcessingRef.current = false;
       }
-    }, 200);
+    }, 100);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
@@ -661,7 +674,7 @@ const AdminCheckIn = () => {
         await fetchTeamStatus(participant.team_name);
         setKioskState('alreadyCheckedIn');
         speakAlreadyCheckedIn(participant as any);
-        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 5000);
       } else {
         // NEW CHECK-IN
         await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', participant.id);
@@ -693,7 +706,7 @@ const AdminCheckIn = () => {
           setSelfieStoragePath(null);
           selfieStoragePathRef.current = null;
           setPhotoTab('Profile');
-        }, 4000);
+        }, 8000);
       }
     } catch {
       // invalid QR
@@ -993,8 +1006,26 @@ const AdminCheckIn = () => {
 
       {/* z30 — SUCCESS */}
       {kioskState === 'success' && matchedParticipant && (
-        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto" style={{ animation: 'successPop 0.5s ease-out' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)', animation: 'cardFadeIn 0.3s ease-out' }}>
+          <div className="glass-bright rounded-[28px] p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto relative" style={{ animation: 'cardSlideIn 0.5s ease-out' }}>
+            {/* Countdown ring */}
+            <div className="absolute top-4 right-4">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                <circle cx="22" cy="22" r="18" fill="none"
+                  stroke={cardCountdown > 3 ? '#22c55e' : '#f87171'}
+                  strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 18}`}
+                  strokeDashoffset={`${2 * Math.PI * 18 * (1 - cardCountdown / 8)}`}
+                  transform="rotate(-90 22 22)"
+                  style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s ease' }}
+                />
+                <text x="22" y="27" textAnchor="middle" fill={cardCountdown > 3 ? '#22c55e' : '#f87171'} fontSize="14" fontWeight="700" fontFamily="monospace">
+                  {cardCountdown}
+                </text>
+              </svg>
+            </div>
+
             {/* Photo tab toggle */}
             {arrivalSelfie && (
               <div className="flex justify-center gap-2 mb-4">
@@ -1024,8 +1055,10 @@ const AdminCheckIn = () => {
               </div>
             </div>
 
-            <div className="text-5xl text-center mb-3">✅</div>
-            <h2 className="text-2xl font-display font-bold text-foreground text-center mb-1">Welcome, {matchedParticipant.name}!</h2>
+            <div className="text-center mb-1">
+              <span className="text-xs font-bold tracking-widest px-3 py-1 rounded-full" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>✅ CHECKED IN</span>
+            </div>
+            <h2 className="text-2xl font-display font-bold text-foreground text-center mb-1 mt-3">Welcome, {matchedParticipant.name.split(' ')[0]}! 👋</h2>
 
             {/* Emotion badge */}
             {detectedEmotion && (
@@ -1076,25 +1109,22 @@ const AdminCheckIn = () => {
             {/* Download selfie button */}
             {arrivalSelfie && (
               <div className="text-center">
-                <button
-                  onClick={() => {
-                    const a = document.createElement('a');
-                    a.href = arrivalSelfie!;
-                    a.download = `HackMarch_${matchedParticipant.registration_id}_arrival.jpg`;
-                    a.click();
-                  }}
-                  style={{
-                    background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)',
-                    color: '#a855f7', borderRadius: '10px', padding: '8px 20px', fontSize: '0.8rem',
-                    fontWeight: '600', cursor: 'pointer', marginTop: '8px', transition: 'all 0.2s ease',
-                  }}
-                >
+                <button onClick={() => { const a = document.createElement('a'); a.href = arrivalSelfie!; a.download = `HackMarch_${matchedParticipant.registration_id}_arrival.jpg`; a.click(); }}
+                  style={{ background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)', color: '#a855f7', borderRadius: '10px', padding: '8px 20px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', marginTop: '8px', transition: 'all 0.2s ease' }}>
                   📥 Download Arrival Photo
                 </button>
               </div>
             )}
 
-            <p className="text-xs text-muted-foreground text-center mt-3">Auto-resetting in 4 seconds...</p>
+            {/* Progress bar at bottom */}
+            <div className="absolute bottom-0 left-0 right-0 h-1 overflow-hidden" style={{ borderRadius: '0 0 28px 28px' }}>
+              <div style={{
+                height: '100%',
+                background: cardCountdown > 3 ? 'linear-gradient(90deg, #22c55e, #10b981)' : 'linear-gradient(90deg, #f87171, #ef4444)',
+                width: `${(cardCountdown / 8) * 100}%`,
+                transition: 'width 1s linear, background 0.3s ease',
+              }} />
+            </div>
           </div>
         </div>
       )}
@@ -1113,8 +1143,17 @@ const AdminCheckIn = () => {
 
       {/* z30 — ALREADY CHECKED IN */}
       {kioskState === 'alreadyCheckedIn' && matchedParticipant && (
-        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 text-center" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)', animation: 'cardFadeIn 0.3s ease-out' }}>
+          <div className="glass-bright rounded-[28px] p-8 max-w-md w-full mx-4 text-center relative overflow-hidden" style={{ animation: 'cardSlideIn 0.5s ease-out' }}>
+            <div className="absolute top-4 right-4">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                <circle cx="22" cy="22" r="18" fill="none" stroke={cardCountdown > 2 ? '#f59e0b' : '#f87171'} strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 18}`} strokeDashoffset={`${2 * Math.PI * 18 * (1 - cardCountdown / 5)}`}
+                  transform="rotate(-90 22 22)" style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s ease' }} />
+                <text x="22" y="27" textAnchor="middle" fill={cardCountdown > 2 ? '#f59e0b' : '#f87171'} fontSize="14" fontWeight="700" fontFamily="monospace">{cardCountdown}</text>
+              </svg>
+            </div>
             <div className="flex justify-center mb-3">
               <div className="relative" style={{ width: 72, height: 72 }}>
                 <img src={matchedParticipant.photo_url || '/placeholder.svg'} alt={matchedParticipant.name} className="w-full h-full rounded-full object-cover border-2 border-primary/60" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; ((e.target as HTMLElement).nextElementSibling as HTMLElement)!.style.display = 'flex'; }} />
@@ -1138,7 +1177,9 @@ const AdminCheckIn = () => {
                 <p className="text-xs text-muted-foreground mt-2">{teamTotal - teamCheckedIn} teammate(s) still need to check in</p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">Auto-resetting in 3 seconds...</p>
+            <div className="absolute bottom-0 left-0 right-0 h-1 overflow-hidden" style={{ borderRadius: '0 0 28px 28px' }}>
+              <div style={{ height: '100%', background: cardCountdown > 2 ? 'linear-gradient(90deg, #f59e0b, #eab308)' : 'linear-gradient(90deg, #f87171, #ef4444)', width: `${(cardCountdown / 5) * 100}%`, transition: 'width 1s linear, background 0.3s ease' }} />
+            </div>
           </div>
         </div>
       )}
