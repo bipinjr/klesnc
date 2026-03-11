@@ -332,7 +332,7 @@ export default function BuiltBy() {
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '28px',
-          maxWidth: '960px',
+          maxWidth: '1200px',
           width: '100%',
         }}
       >
