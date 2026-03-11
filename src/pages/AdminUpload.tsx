@@ -153,7 +153,7 @@ const AdminUpload = () => {
     try {
       // Upload photos
       const photoUrls: (string | null)[] = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < teamSize; i++) {
         if (members[i].photo) {
           const ext = members[i].photo!.name.split('.').pop();
           const path = `${teamName}/${members[i].regId}.${ext}`;
