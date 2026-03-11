@@ -387,120 +387,172 @@ const AdminCheckIn = () => {
     return { checkedIn, total, verified };
   }, []);
 
+  // --- Chunked descriptor loading ---
+  const loadAllDescriptors = useCallback(async () => {
+    const PAGE_SIZE = 50;
+    const allDescriptors: faceapi.LabeledFaceDescriptors[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      const { data, error } = await supabase
+        .from('participants')
+        .select('id, name, face_descriptor')
+        .not('face_descriptor', 'is', null)
+        .range(from, to);
+
+      if (error || !data || data.length === 0) { hasMore = false; break; }
+
+      const chunk = data.map((p: any) => {
+        try {
+          let desc = p.face_descriptor;
+          if (typeof desc === 'string') desc = JSON.parse(desc);
+          if (!Array.isArray(desc) || desc.length !== 128) return null;
+          if (!desc.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
+          return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(desc)]);
+        } catch { return null; }
+      }).filter(Boolean) as faceapi.LabeledFaceDescriptors[];
+
+      allDescriptors.push(...chunk);
+      setLoadProgress(Math.min(Math.round((allDescriptors.length / 250) * 100), 99));
+      console.log(`Loaded chunk ${page + 1}: ${allDescriptors.length} descriptors`);
+
+      if (data.length < PAGE_SIZE) { hasMore = false; } else { page++; await new Promise(r => setTimeout(r, 50)); }
+    }
+
+    console.log(`✅ Total descriptors loaded: ${allDescriptors.length}`);
+    setLoadProgress(100);
+    return allDescriptors;
+  }, []);
+
+  // --- Descriptor caching ---
+  const getDescriptorsWithCache = useCallback(async () => {
+    try {
+      const cachedTs = sessionStorage.getItem(ADMIN_CACHE_TS_KEY);
+      const cachedRaw = sessionStorage.getItem(ADMIN_CACHE_KEY);
+      const now = Date.now();
+      if (cachedTs && cachedRaw && now - parseInt(cachedTs) < ADMIN_CACHE_TTL_MS) {
+        const parsed = JSON.parse(cachedRaw);
+        const descriptors = parsed.map((item: any) =>
+          new faceapi.LabeledFaceDescriptors(item.label, item.descriptors.map((d: number[]) => new Float32Array(d)))
+        );
+        console.log(`✅ Loaded ${descriptors.length} descriptors from cache`);
+        return descriptors;
+      }
+    } catch (e) {
+      console.warn('Cache read failed:', e);
+      sessionStorage.removeItem(ADMIN_CACHE_KEY);
+      sessionStorage.removeItem(ADMIN_CACHE_TS_KEY);
+    }
+
+    const descriptors = await loadAllDescriptors();
+
+    try {
+      const serialized = descriptors.map(ld => ({
+        label: ld.label,
+        descriptors: ld.descriptors.map(d => Array.from(d)),
+      }));
+      sessionStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(serialized));
+      sessionStorage.setItem(ADMIN_CACHE_TS_KEY, Date.now().toString());
+    } catch (e) { console.warn('Cache write failed:', e); }
+
+    return descriptors;
+  }, [loadAllDescriptors]);
+
   // Initialize
   useEffect(() => {
     async function initialize() {
-      // Camera — lower resolution for speed
+      // Camera + models in parallel
       setCameraLoading(true);
+      setLoadingModels(true);
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }
-        });
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.setAttribute('autoplay', '');
-          videoRef.current.setAttribute('playsinline', '');
-          videoRef.current.muted = true;
-          await videoRef.current.play();
-        }
-        setCameraLoading(false);
+        const cameraPromise = (async () => {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640, max: 640 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }
+          });
+          streamRef.current = stream;
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.setAttribute('autoplay', '');
+            videoRef.current.setAttribute('playsinline', '');
+            videoRef.current.muted = true;
+            await videoRef.current.play();
+          }
+          setCameraLoading(false);
+        })();
+
+        const modelsPromise = (async () => {
+          const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+            faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+            faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
+          ]);
+          setLoadingModels(false);
+        })();
+
+        await Promise.all([cameraPromise, modelsPromise]);
       } catch {
         setCameraError(true);
         setCameraLoading(false);
+        setLoadingModels(false);
         return;
       }
 
-      // Models — tiny versions for speed
-      setLoadingModels(true);
-      const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-        faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
-      ]);
-      setLoadingModels(false);
-
-      // Warm up model
+      // Warm up
       console.time('Warmup');
       const dummyCanvas = document.createElement('canvas');
-      dummyCanvas.width = 224;
-      dummyCanvas.height = 224;
-      try {
-        await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 }));
-      } catch { /* expected */ }
+      dummyCanvas.width = 224; dummyCanvas.height = 224;
+      try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })); } catch { /* expected */ }
       console.timeEnd('Warmup');
-      console.log('✅ Model warmed up');
 
+      // Load descriptors (cached + chunked)
       setLoadingDescriptors(true);
-      setLoadProgress(30);
-      const { data } = await supabase.from('participants')
-        .select('id,name,email,college,team_name,team_member_number,is_team_leader,registration_id,photo_url,face_descriptor,is_present,checked_in_at')
-        .not('face_descriptor', 'is', null);
-      setLoadProgress(80);
+      const descriptors = await getDescriptorsWithCache();
+      setLoadingDescriptors(false);
 
+      // Stats
       const { data: allP } = await supabase.from('participants').select('is_present');
-      const presentCount = (allP || []).filter((p: any) => p.is_present).length;
-      setCheckedInCount(presentCount);
+      setCheckedInCount((allP || []).filter((p: any) => p.is_present).length);
       setTotalCount((allP || []).length);
-
       const { data: statsData } = await supabase.rpc('get_public_event_stats' as any);
       setTeamsFullyDone((statsData as any)?.teams_fully_done || 0);
 
-      setLoadingDescriptors(false);
-      setLoadProgress(100);
-
-      if (!data || data.length === 0) {
+      if (!descriptors || descriptors.length === 0) {
         setNoDescriptorsWarning(true);
         return;
       }
 
-      const { data: settings } = await supabase.from('event_settings').select('face_threshold, check_in_open').limit(1).single();
-      
-      // Enforce check_in_open
-      if (settings && settings.check_in_open === false) {
-        setCheckInClosed(true);
-        return;
-      }
+      const { data: settings } = await supabase.from('event_settings').select('check_in_open').limit(1).single();
+      if (settings && settings.check_in_open === false) { setCheckInClosed(true); return; }
 
-      // Resolve photo URLs (bucket is private)
-      const resolvedData = await resolvePhotoUrls(data as any[]);
-
-      // Validate descriptors in parallel
-      const results = await Promise.all(
-        (resolvedData as any[]).map(async (p: any) => {
-          try {
-            let descriptor = p.face_descriptor;
-            if (typeof descriptor === 'string') descriptor = JSON.parse(descriptor);
-            if (!Array.isArray(descriptor) || descriptor.length !== 128) return null;
-            if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
-            return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(descriptor)]);
-          } catch { return null; }
-        })
-      );
-      const labeledDescriptors = results.filter(Boolean) as faceapi.LabeledFaceDescriptors[];
-      console.log(`✅ Loaded ${labeledDescriptors.length}/${(resolvedData as any[]).length} descriptors`);
-
-      if (labeledDescriptors.length === 0) {
-        setKioskError('No valid face data found. Please re-upload participant photos.');
-        setNoDescriptorsWarning(true);
-        return;
-      }
-
+      // Build FaceMatcher ONCE
       console.time('FaceMatcher build');
-      setFaceMatcher(new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD));
+      faceMatcherRef.current = new faceapi.FaceMatcher(descriptors, MATCH_THRESHOLD);
       console.timeEnd('FaceMatcher build');
+
+      // Load participant map (separate query, no face_descriptor)
+      const { data: participantsData } = await supabase.from('participants')
+        .select('id, name, email, college, team_name, team_member_number, is_team_leader, registration_id, photo_url, is_present, checked_in_at')
+        .order('name');
+      const resolvedData = await resolvePhotoUrls(participantsData as any[] || []);
+      participantMapRef.current = new Map((resolvedData as ParticipantData[]).map(p => [p.id, p]));
       setParticipantsCache(resolvedData as ParticipantData[]);
+      console.log(`✅ Participant map ready: ${participantMapRef.current.size}`);
+
       setReadyToScan(true);
     }
     initialize();
     return () => { stopEverything(); };
-  }, [stopEverything]);
+  }, [stopEverything, getDescriptorsWithCache]);
 
   // Scan loop with multi-frame confirmation
   useEffect(() => {
-    if (!readyToScan || !faceMatcher || scanMode !== 'face') return;
+    if (!readyToScan || !faceMatcherRef.current || scanMode !== 'face') return;
 
     consecutiveMatchesRef.current = {};
     setMatchProgress(0);
@@ -522,15 +574,27 @@ const AdminCheckIn = () => {
           setFaceDetected(false);
           setMatchProgress(0);
           consecutiveMatchesRef.current = {};
-          const ctx = canvasRef.current?.getContext('2d');
-          if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+          const now = Date.now();
+          if (now - lastDrawTimeRef.current > DRAW_INTERVAL) {
+            const ctx = canvasRef.current?.getContext('2d');
+            if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+            lastDrawTimeRef.current = now;
+          }
           return;
         }
 
         setFaceDetected(true);
-        drawFaceMesh(det);
 
-        const match = faceMatcher.findBestMatch(det.descriptor);
+        // Throttled canvas drawing
+        const now = Date.now();
+        if (now - lastDrawTimeRef.current > DRAW_INTERVAL) {
+          drawFaceMesh(det);
+          lastDrawTimeRef.current = now;
+        }
+
+        if (!faceMatcherRef.current) return;
+
+        const match = faceMatcherRef.current.findBestMatch(det.descriptor);
         const distance = match.distance;
         const label = match.label;
 
@@ -549,21 +613,20 @@ const AdminCheckIn = () => {
         }
 
         // Multi-frame confirmation
-        if (!consecutiveMatchesRef.current[label]) {
-          consecutiveMatchesRef.current[label] = { count: 0, distances: [] };
-        }
-        consecutiveMatchesRef.current[label].count++;
-        consecutiveMatchesRef.current[label].distances.push(distance);
+        const cm = consecutiveMatchesRef.current;
+        if (!cm[label]) cm[label] = { count: 0, distances: [] };
+        cm[label].count++;
+        cm[label].distances.push(distance);
 
-        Object.keys(consecutiveMatchesRef.current).forEach(id => {
-          if (id !== label) consecutiveMatchesRef.current[id] = { count: 0, distances: [] };
+        Object.keys(cm).forEach(id => {
+          if (id !== label) cm[id] = { count: 0, distances: [] };
         });
 
-        setMatchProgress(consecutiveMatchesRef.current[label].count);
+        setMatchProgress(cm[label].count);
 
-        if (consecutiveMatchesRef.current[label].count < REQUIRED_CONSECUTIVE_MATCHES) return;
+        if (cm[label].count < REQUIRED_CONSECUTIVE_MATCHES) return;
 
-        const avgDistance = consecutiveMatchesRef.current[label].distances.reduce((a, b) => a + b, 0) / consecutiveMatchesRef.current[label].distances.length;
+        const avgDistance = cm[label].distances.reduce((a, b) => a + b, 0) / cm[label].distances.length;
         console.log(`✅ CONFIRMED: ${label} | Avg: ${avgDistance.toFixed(4)}`);
 
         if (avgDistance > MATCH_THRESHOLD) {
@@ -577,7 +640,8 @@ const AdminCheckIn = () => {
         consecutiveMatchesRef.current = {};
         setMatchProgress(0);
 
-        const participant = participantsCache.find(p => p.id === label);
+        // O(1) Map lookup
+        const participant = participantMapRef.current.get(label);
         if (!participant) return;
 
         if (participant.is_present) {
@@ -591,6 +655,8 @@ const AdminCheckIn = () => {
             .update({ is_present: true, checked_in_at: new Date().toISOString() })
             .eq('id', participant.id);
           const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
+          // Update local Map — no full refetch
+          participantMapRef.current.set(participant.id, updated);
           setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
           setCheckedInCount(c => c + 1);
 
@@ -633,7 +699,7 @@ const AdminCheckIn = () => {
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [readyToScan, faceMatcher, kioskState, participantsCache, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie]);
+  }, [readyToScan, kioskState, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie]);
 
   // Visibility change
   useEffect(() => {
