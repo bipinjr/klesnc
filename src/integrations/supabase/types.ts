@@ -248,6 +248,18 @@ export type Database = {
           team_name: string
         }[]
       }
+      get_public_team_info: {
+        Args: { p_team_id?: string; p_team_name?: string }
+        Returns: {
+          college: string
+          domain: string
+          fully_checked_in: boolean
+          id: string
+          payment_verified: boolean
+          registered_at: string
+          team_name: string
+        }[]
+      }
       get_team_checkin_stats: {
         Args: { p_team_names: string[] }
         Returns: {
