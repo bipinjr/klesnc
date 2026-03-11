@@ -674,7 +674,7 @@ const AdminCheckIn = () => {
         await fetchTeamStatus(participant.team_name);
         setKioskState('alreadyCheckedIn');
         speakAlreadyCheckedIn(participant as any);
-        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 3000);
+        setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 5000);
       } else {
         // NEW CHECK-IN
         await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', participant.id);
