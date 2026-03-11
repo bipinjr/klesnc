@@ -88,7 +88,7 @@ const CheckIn = () => {
       ]);
       setLoadingModels(false);
 
-      // STEP 3 — descriptors
+      // STEP 3 — descriptors with quality validation
       setLoadingDescriptors(true);
       setLoadProgress(30);
       const { data } = await supabase.from('participants')
@@ -108,7 +108,7 @@ const CheckIn = () => {
         return;
       }
 
-      // STEP 4 — FaceMatcher
+      // STEP 4 — FaceMatcher with strict threshold
       const { data: settings } = await supabase.from('event_settings').select('face_threshold, check_in_open').limit(1).single();
       
       // Enforce check_in_open
@@ -116,16 +116,47 @@ const CheckIn = () => {
         setCheckInClosed(true);
         return;
       }
-      
-      const threshold = settings?.face_threshold || 0.6;
 
       // Resolve photo URLs (bucket is private)
       const resolvedData = await resolvePhotoUrls(data as any[]);
 
-      const labeled = resolvedData.map((p: any) =>
-        new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(p.face_descriptor)])
-      );
-      setFaceMatcher(new faceapi.FaceMatcher(labeled, threshold));
+      // Validate and build labeled descriptors
+      const labeledDescriptors: faceapi.LabeledFaceDescriptors[] = [];
+      let skipped = 0;
+
+      for (const p of resolvedData as any[]) {
+        try {
+          let descriptor = p.face_descriptor;
+          if (typeof descriptor === 'string') {
+            descriptor = JSON.parse(descriptor);
+          }
+          if (!Array.isArray(descriptor) || descriptor.length !== 128) {
+            console.warn(`Invalid descriptor for ${p.name} — skipping`);
+            skipped++;
+            continue;
+          }
+          if (!descriptor.every((v: any) => typeof v === 'number' && isFinite(v))) {
+            console.warn(`Corrupt descriptor for ${p.name} — skipping`);
+            skipped++;
+            continue;
+          }
+          const float32 = new Float32Array(descriptor);
+          labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(p.id, [float32]));
+        } catch (e) {
+          console.warn(`Failed to load descriptor for ${p.name}:`, e);
+          skipped++;
+        }
+      }
+
+      console.log(`Loaded ${labeledDescriptors.length} descriptors, skipped ${skipped}`);
+
+      if (labeledDescriptors.length === 0) {
+        setKioskError('No valid face data found. Please re-upload participant photos.');
+        setNoDescriptorsWarning(true);
+        return;
+      }
+
+      setFaceMatcher(new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD));
       setParticipantsCache(resolvedData as ParticipantData[]);
 
       // STEP 5 — ready
