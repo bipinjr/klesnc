@@ -1006,8 +1006,26 @@ const AdminCheckIn = () => {
 
       {/* z30 — SUCCESS */}
       {kioskState === 'success' && matchedParticipant && (
-        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="glass-bright rounded-2xl p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto" style={{ animation: 'successPop 0.5s ease-out' }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 30, background: 'rgba(8,8,18,0.85)', backdropFilter: 'blur(8px)', animation: 'cardFadeIn 0.3s ease-out' }}>
+          <div className="glass-bright rounded-[28px] p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto relative" style={{ animation: 'cardSlideIn 0.5s ease-out' }}>
+            {/* Countdown ring */}
+            <div className="absolute top-4 right-4">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                <circle cx="22" cy="22" r="18" fill="none"
+                  stroke={cardCountdown > 3 ? '#22c55e' : '#f87171'}
+                  strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 18}`}
+                  strokeDashoffset={`${2 * Math.PI * 18 * (1 - cardCountdown / 8)}`}
+                  transform="rotate(-90 22 22)"
+                  style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s ease' }}
+                />
+                <text x="22" y="27" textAnchor="middle" fill={cardCountdown > 3 ? '#22c55e' : '#f87171'} fontSize="14" fontWeight="700" fontFamily="monospace">
+                  {cardCountdown}
+                </text>
+              </svg>
+            </div>
+
             {/* Photo tab toggle */}
             {arrivalSelfie && (
               <div className="flex justify-center gap-2 mb-4">
@@ -1037,8 +1055,10 @@ const AdminCheckIn = () => {
               </div>
             </div>
 
-            <div className="text-5xl text-center mb-3">✅</div>
-            <h2 className="text-2xl font-display font-bold text-foreground text-center mb-1">Welcome, {matchedParticipant.name}!</h2>
+            <div className="text-center mb-1">
+              <span className="text-xs font-bold tracking-widest px-3 py-1 rounded-full" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>✅ CHECKED IN</span>
+            </div>
+            <h2 className="text-2xl font-display font-bold text-foreground text-center mb-1 mt-3">Welcome, {matchedParticipant.name.split(' ')[0]}! 👋</h2>
 
             {/* Emotion badge */}
             {detectedEmotion && (
@@ -1089,25 +1109,22 @@ const AdminCheckIn = () => {
             {/* Download selfie button */}
             {arrivalSelfie && (
               <div className="text-center">
-                <button
-                  onClick={() => {
-                    const a = document.createElement('a');
-                    a.href = arrivalSelfie!;
-                    a.download = `HackMarch_${matchedParticipant.registration_id}_arrival.jpg`;
-                    a.click();
-                  }}
-                  style={{
-                    background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)',
-                    color: '#a855f7', borderRadius: '10px', padding: '8px 20px', fontSize: '0.8rem',
-                    fontWeight: '600', cursor: 'pointer', marginTop: '8px', transition: 'all 0.2s ease',
-                  }}
-                >
+                <button onClick={() => { const a = document.createElement('a'); a.href = arrivalSelfie!; a.download = `HackMarch_${matchedParticipant.registration_id}_arrival.jpg`; a.click(); }}
+                  style={{ background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)', color: '#a855f7', borderRadius: '10px', padding: '8px 20px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', marginTop: '8px', transition: 'all 0.2s ease' }}>
                   📥 Download Arrival Photo
                 </button>
               </div>
             )}
 
-            <p className="text-xs text-muted-foreground text-center mt-3">Auto-resetting in 4 seconds...</p>
+            {/* Progress bar at bottom */}
+            <div className="absolute bottom-0 left-0 right-0 h-1 overflow-hidden" style={{ borderRadius: '0 0 28px 28px' }}>
+              <div style={{
+                height: '100%',
+                background: cardCountdown > 3 ? 'linear-gradient(90deg, #22c55e, #10b981)' : 'linear-gradient(90deg, #f87171, #ef4444)',
+                width: `${(cardCountdown / 8) * 100}%`,
+                transition: 'width 1s linear, background 0.3s ease',
+              }} />
+            </div>
           </div>
         </div>
       )}
