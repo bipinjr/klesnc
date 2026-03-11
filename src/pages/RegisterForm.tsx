@@ -239,9 +239,8 @@ const RegisterForm = () => {
         }
       }
 
-      // 4. Get next registration number
-      const { count } = await supabase.from('participants').select('*', { count: 'exact', head: true });
-      const nextNum = (count || 0) + 1;
+      // 4. Generate registration ID base from team ID
+      const regBase = `HM_${teamId.substring(0, 8).toUpperCase()}`;
 
       // 5. Upload photos + insert participants
       setSubmitStep('Saving participant details...');
