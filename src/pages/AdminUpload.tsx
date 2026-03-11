@@ -57,16 +57,25 @@ const AdminUpload = () => {
   // Manual form state
   const [teamName, setTeamName] = useState('');
   const [teamCollege, setTeamCollege] = useState('');
-  const [members, setMembers] = useState([
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-    { name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' },
-  ]);
+  const [teamSize, setTeamSize] = useState(4);
+  const [domain, setDomain] = useState('');
+  const DOMAINS = ['BCA', 'B.Tech', 'BE'];
+  const emptyMember = () => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' });
+  const [members, setMembers] = useState(Array.from({ length: 4 }, emptyMember));
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [paymentPreview, setPaymentPreview] = useState('');
   const [paymentVerified, setPaymentVerified] = useState(false);
   const [registering, setRegistering] = useState(false);
+
+  const handleTeamSizeChange = (size: number) => {
+    setTeamSize(size);
+    setMembers(prev => {
+      if (size > prev.length) {
+        return [...prev, ...Array.from({ length: size - prev.length }, emptyMember)];
+      }
+      return prev.slice(0, size);
+    });
+  };
 
   const handleCSVFile = (file: File) => {
     Papa.parse(file, {
