@@ -411,6 +411,117 @@ const Landing = () => {
       {/* Event Info Section */}
       <EventInfoSection />
 
+      {/* Institutional Logos */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        padding: '60px 24px 20px',
+        textAlign: 'center',
+      }}>
+        <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(124,58,237,0.10)',
+            border: '1px solid rgba(124,58,237,0.25)',
+            borderRadius: '999px', padding: '6px 18px',
+            marginBottom: '20px',
+          }}>
+            <span>🏛️</span>
+            <span style={{ color: '#a855f7', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.12em' }}>
+              ORGANIZED BY
+            </span>
+          </div>
+          <h2 style={{
+            background: 'linear-gradient(135deg, #f1f0ff, #c4b5fd, #7c3aed)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            fontSize: 'clamp(1.4rem, 3vw, 2rem)',
+            fontWeight: '800', lineHeight: 1.2, margin: '0 0 10px',
+            fontFamily: "'Space Grotesk', sans-serif",
+          }}>
+            K.L.E. Society's S. Nijalingappa College
+          </h2>
+          <p style={{ color: 'rgba(241,240,255,0.4)', fontSize: '0.88rem', marginBottom: '36px' }}>
+            2nd Block, Rajajinagar, Bengaluru-10 · Department of Computer Applications
+          </p>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '28px',
+          }}>
+            {[
+              { src: kleSocietyLogo, alt: 'KLE Society', h: 72 },
+              { src: naacLogo, alt: 'NAAC A+', h: 56 },
+              { src: kleMcaLogo, alt: 'KLE MCA', h: 48 },
+              { src: kleBcaLogo, alt: 'KLE BCA', h: 48 },
+            ].map((logo) => (
+              <div key={logo.alt} style={{
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '14px', padding: '14px 20px',
+                backdropFilter: 'blur(8px)',
+              }}>
+                <img src={logo.src} alt={logo.alt} style={{ height: logo.h, width: 'auto', objectFit: 'contain' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Sponsors Section */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        padding: '50px 24px 60px',
+        textAlign: 'center',
+      }}>
+        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(234,179,8,0.10)',
+            border: '1px solid rgba(234,179,8,0.25)',
+            borderRadius: '999px', padding: '6px 18px',
+            marginBottom: '20px',
+          }}>
+            <span>🤝</span>
+            <span style={{ color: '#facc15', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.12em' }}>
+              SPONSORED BY
+            </span>
+          </div>
+          <h2 style={{
+            background: 'linear-gradient(135deg, #f1f0ff, #fde68a, #facc15)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            fontSize: 'clamp(1.4rem, 3vw, 2rem)',
+            fontWeight: '800', lineHeight: 1.2, margin: '0 0 36px',
+            fontFamily: "'Space Grotesk', sans-serif",
+          }}>
+            Our Sponsors
+          </h2>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '24px',
+          }}>
+            {[
+              { src: builderThinkingLogo, alt: 'Builder Thinking', h: 56 },
+              { src: certisuredLogo, alt: 'Certisured', h: 48 },
+              { src: goodAiLogo, alt: 'Good AI', h: 56 },
+            ].map((sponsor) => (
+              <div key={sponsor.alt} style={{
+                background: 'rgba(255,255,255,0.07)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '16px', padding: '18px 28px',
+                backdropFilter: 'blur(8px)',
+                transition: 'all 0.3s ease',
+              }}>
+                <img src={sponsor.src} alt={sponsor.alt} style={{ height: sponsor.h, width: 'auto', objectFit: 'contain' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Divider before Built By */}
+      <div style={{
+        height: '1px',
+        background: 'linear-gradient(90deg, transparent, rgba(124,58,237,0.3), transparent)',
+        maxWidth: '900px', margin: '0 auto',
+        position: 'relative', zIndex: 10,
+      }} />
+
       {/* Built By Section */}
       <div style={{
         position: 'relative', zIndex: 10,
