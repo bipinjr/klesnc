@@ -1,4 +1,4 @@
-Face recognition thresholds, speed optimizations, and card timing rules
+Face recognition thresholds, speed optimizations, scaling rules, and card timing
 
 ## Thresholds (hardcoded, ignore DB face_threshold)
 - MATCH_THRESHOLD: 0.38
@@ -14,7 +14,16 @@ Face recognition thresholds, speed optimizations, and card timing rules
 - Model warmup on blank canvas after loading
 - isProcessingRef lock prevents frame stacking
 - Parallel descriptor validation via Promise.all
-- FaceMatcher built ONCE after descriptors load
+- FaceMatcher built ONCE via faceMatcherRef — never rebuilt during scanning
+- Camera + models loaded in parallel via Promise.all
+- Canvas drawing throttled to 150ms via lastDrawTimeRef
+
+## Scaling (250 participants)
+- Descriptors loaded in chunks of 50 via range queries
+- SessionStorage cache with 10min TTL (keys: hm_face_descriptors_v2, hm_face_descriptors_ts)
+- participantMapRef (Map) for O(1) lookup — never use array.find()
+- After check-in: update Map locally, no full refetch
+- Separate participant data query (no face_descriptor column)
 
 ## Card Display Timing
 - Success card: 8 seconds with countdown ring (green → red at 3s)
@@ -28,3 +37,4 @@ Face recognition thresholds, speed optimizations, and card timing rules
 - inputSize: 224 for TinyFaceDetector
 - 3 consecutive matches still required
 - Average distance safety check on confirmation
+- Call clearDescriptorCache() after re-uploading participant photos
