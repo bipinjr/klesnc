@@ -195,14 +195,16 @@ const RegisterForm = () => {
         return;
       }
 
-      // 2. Insert team — first Supabase write
+      // 2. Insert team — first Supabase write (generate ID client-side)
       setSubmitStep('Creating team...');
-      const { data: team, error: teamError } = await supabase.from('teams').insert({
+      const teamId = crypto.randomUUID();
+      const { error: teamError } = await supabase.from('teams').insert({
+        id: teamId,
         team_name: teamName.trim(),
         college: college.trim(),
         domain,
         payment_verified: false,
-      } as any).select().single();
+      } as any);
 
       if (teamError) {
         if (teamError.code === '23505') {
