@@ -436,7 +436,7 @@ const RegisterForm = () => {
                   {[2, 3, 4].map(n => (
                     <button key={n} onClick={() => setTeamSize(n)}
                       className={`flex-1 py-3 rounded-xl text-sm font-medium transition-all ${teamSize === n ? 'gradient-purple-bg text-primary-foreground' : 'bg-muted/30 text-muted-foreground border border-border hover:border-primary/40'}`}>
-                      {n} Members
+                      {n}
                     </button>
                   ))}
                 </div>
