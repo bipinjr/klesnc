@@ -570,9 +570,10 @@ const Landing = () => {
         </p>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '20px',
-          marginBottom: '40px'
+          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+          gap: '16px',
+          marginBottom: '40px',
+          width: '100%'
         }}>
           {TEAM_MEMBERS.map((member, index) =>
           <MemberCard key={member.name} member={member} index={index} />
