@@ -99,7 +99,7 @@ const AdminCheckIn = () => {
   const consecutiveMatchesRef = useRef<Record<string, { count: number; distances: number[] }>>({});
 
   // Thresholds
-  const MATCH_THRESHOLD = 0.38;
+  const MATCH_THRESHOLD = 0.20;
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
   const MIN_DETECTION_CONFIDENCE = 0.5;

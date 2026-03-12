@@ -1,7 +1,7 @@
 Face recognition thresholds, speed optimizations, scaling rules, and card timing
 
 ## Thresholds (hardcoded, ignore DB face_threshold)
-- MATCH_THRESHOLD: 0.38
+- MATCH_THRESHOLD: 0.20 (80% match required)
 - UNKNOWN_THRESHOLD: 0.5
 - MIN_DETECTION_CONFIDENCE: 0.5 (TinyFaceDetector scoreThreshold)
 - REQUIRED_CONSECUTIVE_MATCHES: 3
