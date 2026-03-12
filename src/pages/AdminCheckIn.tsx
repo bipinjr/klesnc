@@ -916,8 +916,8 @@ const AdminCheckIn = () => {
         </div>
       )}
 
-      {/* z10 — Hexagonal scan frame */}
-      {kioskState === 'scanning' && readyToScan && (
+      {/* z10 — Hexagonal scan frame (Face mode) */}
+      {kioskState === 'scanning' && readyToScan && scanMode === 'face' && (
         <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 10, pointerEvents: 'none' }}>
           <svg width="320" height="320" viewBox="0 0 320 320" style={{ overflow: 'visible' }}>
             <defs>
@@ -940,6 +940,80 @@ const AdminCheckIn = () => {
             ))}
             <line x1="40" y1="160" x2="280" y2="160" stroke="#a855f7" strokeWidth="1.5" opacity="0.6" clipPath="url(#hexClip)" style={{ animation: 'hexScanLine 2.5s linear infinite' }} />
           </svg>
+        </div>
+      )}
+
+      {/* z10 — QR Scanner viewfinder (QR mode) */}
+      {kioskState === 'scanning' && readyToScan && scanMode === 'qr' && (
+        <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 10, pointerEvents: 'none' }}>
+          {/* Dark overlay with cutout */}
+          <div className="absolute inset-0" style={{
+            background: 'radial-gradient(circle 160px at center, transparent 140px, rgba(8,8,18,0.75) 160px)',
+          }} />
+
+          {/* QR Frame */}
+          <div className="relative" style={{ width: 280, height: 280 }}>
+            {/* Corner brackets */}
+            {/* Top-left */}
+            <div className="absolute" style={{ top: 0, left: 0, width: 50, height: 50, borderTop: '4px solid #a855f7', borderLeft: '4px solid #a855f7', borderRadius: '8px 0 0 0', filter: 'drop-shadow(0 0 8px rgba(168,85,247,0.6))' }} />
+            {/* Top-right */}
+            <div className="absolute" style={{ top: 0, right: 0, width: 50, height: 50, borderTop: '4px solid #a855f7', borderRight: '4px solid #a855f7', borderRadius: '0 8px 0 0', filter: 'drop-shadow(0 0 8px rgba(168,85,247,0.6))' }} />
+            {/* Bottom-left */}
+            <div className="absolute" style={{ bottom: 0, left: 0, width: 50, height: 50, borderBottom: '4px solid #a855f7', borderLeft: '4px solid #a855f7', borderRadius: '0 0 0 8px', filter: 'drop-shadow(0 0 8px rgba(168,85,247,0.6))' }} />
+            {/* Bottom-right */}
+            <div className="absolute" style={{ bottom: 0, right: 0, width: 50, height: 50, borderBottom: '4px solid #a855f7', borderRight: '4px solid #a855f7', borderRadius: '0 0 8px 0', filter: 'drop-shadow(0 0 8px rgba(168,85,247,0.6))' }} />
+
+            {/* Animated scan line */}
+            <div style={{
+              position: 'absolute',
+              left: 8,
+              right: 8,
+              height: 3,
+              background: 'linear-gradient(90deg, transparent, #a855f7 20%, #7c3aed 50%, #a855f7 80%, transparent)',
+              borderRadius: 999,
+              boxShadow: '0 0 20px 4px rgba(168,85,247,0.4)',
+              animation: 'qrScanLineMove 2s ease-in-out infinite',
+            }} />
+
+            {/* Inner grid pattern */}
+            <div className="absolute inset-6" style={{
+              opacity: 0.08,
+              backgroundImage: 'linear-gradient(rgba(168,85,247,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.5) 1px, transparent 1px)',
+              backgroundSize: '28px 28px',
+            }} />
+
+            {/* Center crosshair */}
+            <div className="absolute" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
+              <div style={{ width: 24, height: 2, background: 'rgba(168,85,247,0.4)', position: 'absolute', top: -1, left: -12 }} />
+              <div style={{ width: 2, height: 24, background: 'rgba(168,85,247,0.4)', position: 'absolute', left: -1, top: -12 }} />
+            </div>
+
+            {/* Pulsing corner dots */}
+            {[[4, 4], [4, 272], [272, 4], [272, 272]].map(([x, y], i) => (
+              <div key={i} className="absolute" style={{
+                left: x, top: y, width: 6, height: 6,
+                borderRadius: '50%',
+                background: '#a855f7',
+                boxShadow: '0 0 10px rgba(168,85,247,0.8)',
+                animation: `dotPulse 2s ease-in-out ${i * 0.4}s infinite`,
+                transform: 'translate(-50%, -50%)',
+              }} />
+            ))}
+          </div>
+
+          {/* Label below frame */}
+          <div className="absolute" style={{ top: 'calc(50% + 160px)', left: '50%', transform: 'translateX(-50%)' }}>
+            <div className="flex items-center gap-2 px-5 py-2.5 rounded-full" style={{
+              background: 'rgba(8,8,18,0.85)',
+              border: '1px solid rgba(168,85,247,0.3)',
+              backdropFilter: 'blur(8px)',
+            }}>
+              <div className="w-2 h-2 rounded-full" style={{ background: '#a855f7', animation: 'pulse-glow 2s ease-in-out infinite' }} />
+              <span className="text-xs font-mono font-semibold tracking-wider" style={{ color: '#a855f7' }}>
+                SCANNING FOR QR CODE
+              </span>
+            </div>
+          </div>
         </div>
       )}
 
