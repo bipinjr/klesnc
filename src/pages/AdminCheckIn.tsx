@@ -80,7 +80,6 @@ const AdminCheckIn = () => {
   const [faceDetected, setFaceDetected] = useState(false);
   const [kioskError, setKioskError] = useState<string | null>(null);
   const [cardCountdown, setCardCountdown] = useState(8);
-  const [cardCountdown, setCardCountdown] = useState(8);
 
   const faceMatcherRef = useRef<faceapi.FaceMatcher | null>(null);
   const participantMapRef = useRef<Map<string, ParticipantData>>(new Map());
