@@ -12,6 +12,7 @@ import AdminUpload from "./pages/AdminUpload";
 import AdminParticipants from "./pages/AdminParticipants";
 import AdminTeams from "./pages/AdminTeams";
 import AdminReport from "./pages/AdminReport";
+import AdminGroupReport from "./pages/AdminGroupReport";
 import AdminSettings from "./pages/AdminSettings";
 import AdminCheckIn from "./pages/AdminCheckIn";
 import RegisterLanding from "./pages/RegisterLanding";
@@ -56,6 +57,7 @@ const App = () => (
             <Route path="participants" element={<AdminParticipants />} />
             <Route path="teams" element={<AdminTeams />} />
             <Route path="report" element={<AdminReport />} />
+            <Route path="group-report" element={<AdminGroupReport />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="checkin" element={<AdminCheckIn />} />
           </Route>

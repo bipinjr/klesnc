@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home, Camera, Monitor } from 'lucide-react';
+import { LayoutDashboard, Upload, Users, Building2, FileBarChart, Settings, LogOut, Home, Camera, Monitor, ClipboardList } from 'lucide-react';
 import NotificationBell from '@/components/NotificationBell';
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { label: 'Upload Participants', path: '/admin/upload', icon: Upload },
   { label: 'Manage Participants', path: '/admin/participants', icon: Users },
   { label: 'Teams View', path: '/admin/teams', icon: Building2 },
+  { label: 'Group Report', path: '/admin/group-report', icon: ClipboardList },
   { label: 'Attendance Report', path: '/admin/report', icon: FileBarChart },
   { label: 'Check-In Kiosk', path: '/admin/checkin', icon: Camera, highlight: true },
   { label: 'Arrivals Screen', path: '/arrivals', icon: Monitor, external: true },
