@@ -490,6 +490,18 @@ const AdminCheckIn = () => {
       setCameraLoading(true);
       setLoadingModels(true);
 
+      // Force WebGL backend for GPU acceleration
+      try {
+        const tf = (window as any).tf;
+        if (tf) {
+          await tf.setBackend('webgl');
+          await tf.ready();
+          console.log('✅ TensorFlow backend:', tf.getBackend());
+        }
+      } catch (e: any) {
+        console.warn('WebGL not available, using CPU:', e.message);
+      }
+
       try {
         const cameraPromise = (async () => {
           const stream = await navigator.mediaDevices.getUserMedia({
