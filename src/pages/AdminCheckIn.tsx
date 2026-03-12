@@ -496,16 +496,17 @@ const AdminCheckIn = () => {
         return;
       }
 
-      // Warm up
-      console.time('Warmup');
-      const dummyCanvas = document.createElement('canvas');
-      dummyCanvas.width = 224; dummyCanvas.height = 224;
-      try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })); } catch { /* expected */ }
-      console.timeEnd('Warmup');
+      // Warmup + descriptors in parallel
+      const warmupPromise = (async () => {
+        console.time('Warmup');
+        const dummyCanvas = document.createElement('canvas');
+        dummyCanvas.width = 160; dummyCanvas.height = 160;
+        try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 160 })); } catch { /* expected */ }
+        console.timeEnd('Warmup');
+      })();
 
-      // Load descriptors (cached + chunked)
       setLoadingDescriptors(true);
-      const descriptors = await getDescriptorsWithCache();
+      const [_, descriptors] = await Promise.all([warmupPromise, getDescriptorsWithCache()]);
       setLoadingDescriptors(false);
 
       // Stats
@@ -537,6 +538,7 @@ const AdminCheckIn = () => {
       setParticipantsCache(resolvedData as ParticipantData[]);
       console.log(`✅ Participant map ready: ${participantMapRef.current.size}`);
 
+      setLoadProgress(100);
       setReadyToScan(true);
     }
     initialize();
