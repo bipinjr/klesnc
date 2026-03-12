@@ -252,10 +252,19 @@ const CheckIn = () => {
 
         const warmupPromise = (async () => {
           console.time('Warmup');
-          const dummyCanvas = document.createElement('canvas');
-          dummyCanvas.width = 160; dummyCanvas.height = 160;
-          try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 160 })); } catch { /* expected */ }
+          // Try warmup with real video frame for better GPU priming
+          try {
+            if (videoRef.current && videoRef.current.readyState >= 2) {
+              await faceapi.detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.1 }))
+                .withFaceLandmarks(true).withFaceDescriptor();
+            } else {
+              const dummyCanvas = document.createElement('canvas');
+              dummyCanvas.width = 160; dummyCanvas.height = 160;
+              await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 160 }));
+            }
+          } catch { /* expected */ }
           console.timeEnd('Warmup');
+          console.log('✅ GPU warmed up');
         })();
 
         const [_, descriptors] = await Promise.all([warmupPromise, getDescriptorsWithCache()]);
