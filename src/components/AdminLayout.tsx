@@ -9,6 +9,7 @@ const navItems = [
   { label: 'Upload Participants', path: '/admin/upload', icon: Upload },
   { label: 'Manage Participants', path: '/admin/participants', icon: Users },
   { label: 'Teams View', path: '/admin/teams', icon: Building2 },
+  { label: 'Group Report', path: '/admin/group-report', icon: ClipboardList },
   { label: 'Attendance Report', path: '/admin/report', icon: FileBarChart },
   { label: 'Check-In Kiosk', path: '/admin/checkin', icon: Camera, highlight: true },
   { label: 'Arrivals Screen', path: '/arrivals', icon: Monitor, external: true },
