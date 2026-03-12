@@ -59,10 +59,10 @@ const CheckIn = () => {
   // Thresholds
   const MATCH_THRESHOLD = 0.20;
   const UNKNOWN_THRESHOLD = 0.5;
-  const REQUIRED_CONSECUTIVE_MATCHES = 3;
-  const MIN_DETECTION_CONFIDENCE = 0.5;
-  const SCAN_INTERVAL_MS = 80;
-  const DRAW_INTERVAL = 150;
+  const REQUIRED_CONSECUTIVE_MATCHES = 1;
+  const MIN_DETECTION_CONFIDENCE = 0.3;
+  const SCAN_INTERVAL_MS = 50;
+  const DRAW_INTERVAL = 200;
 
   // Countdown timer for success/alreadyCheckedIn cards
   useEffect(() => {
