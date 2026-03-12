@@ -420,7 +420,7 @@ const CheckIn = () => {
       } finally {
         isProcessingRef.current = false;
       }
-    }, 100);
+    }, SCAN_INTERVAL_MS);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
