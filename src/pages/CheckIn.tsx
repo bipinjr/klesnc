@@ -161,7 +161,12 @@ const CheckIn = () => {
         const descriptors = parsed.map((item: any) =>
           new faceapi.LabeledFaceDescriptors(item.label, item.descriptors.map((d: number[]) => new Float32Array(d)))
         );
-        console.log(`✅ Loaded ${descriptors.length} descriptors from cache`);
+        // Populate prebuilt descriptors from cache too
+        prebuiltDescriptorsRef.current = parsed.map((item: any) => ({
+          id: item.label,
+          descriptor: new Float32Array(item.descriptors[0]),
+        }));
+        console.log(`✅ Loaded ${descriptors.length} descriptors from cache (prebuilt ready)`);
         return descriptors;
       }
     } catch (e) {
