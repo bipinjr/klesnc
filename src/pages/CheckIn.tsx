@@ -314,7 +314,7 @@ const CheckIn = () => {
       try {
         const det = await faceapi.detectSingleFace(
           videoRef.current,
-          new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: MIN_DETECTION_CONFIDENCE })
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: MIN_DETECTION_CONFIDENCE })
         ).withFaceLandmarks(true).withFaceDescriptor();
 
         if (!det) {
