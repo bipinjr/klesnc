@@ -552,7 +552,7 @@ const RegisterForm = () => {
               <div style={{ background: 'white', borderRadius: '16px', padding: '12px', boxShadow: '0 0 40px rgba(124,58,237,0.3)' }}>
                 <img
                 src={paymentQrImage}
-                alt="UPI QR Code - Pay ₹500"
+                alt="UPI QR Code - Pay ₹1200"
                 style={{ width: 220, height: 'auto', display: 'block', borderRadius: '8px' }} />
               
               </div>
