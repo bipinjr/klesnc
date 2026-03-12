@@ -384,15 +384,17 @@ const CheckIn = () => {
         setFaceDetected(true);
         drawBoundingBox(det);
 
-        if (!faceMatcherRef.current) return;
+        // Fast manual euclidean distance matching — bypasses FaceMatcher overhead
+        const t1 = performance.now();
+        const match = findBestMatchFast(det.descriptor);
+        const t2 = performance.now();
 
-        const match = faceMatcherRef.current.findBestMatch(det.descriptor);
-        const distance = match.distance;
-        const label = match.label;
+        if (!match) return;
+        const { id: label, distance } = match;
 
-        console.log(`Match: ${label} | Distance: ${distance.toFixed(4)} | Score: ${det.detection.score.toFixed(2)}`);
+        console.log(`Detection: ${(t1 - (performance.now() - (t2 - t1) - t1 + t1)).toFixed(0)}ms | Matching: ${(t2-t1).toFixed(0)}ms | Dist: ${distance.toFixed(4)}`);
 
-        if (label === 'unknown' || distance > UNKNOWN_THRESHOLD) {
+        if (distance > UNKNOWN_THRESHOLD) {
           consecutiveMatchesRef.current = {};
           setMatchProgress(0);
           return;
