@@ -240,6 +240,13 @@
   100% { transform: translateY(120px);  opacity: 0; }
 }
 
+@keyframes qrScanLineMove {
+  0%   { top: 8px; opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { top: calc(100% - 11px); opacity: 0; }
+}
+
 @keyframes dotPulse {
   0%, 100% { r: 5; opacity: 0.8; }
   50%      { r: 8; opacity: 1;   }
