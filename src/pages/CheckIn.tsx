@@ -415,44 +415,15 @@ const CheckIn = () => {
 
         console.log(`Detection: ${(t1 - (performance.now() - (t2 - t1) - t1 + t1)).toFixed(0)}ms | Matching: ${(t2-t1).toFixed(0)}ms | Dist: ${distance.toFixed(4)}`);
 
-        if (distance > UNKNOWN_THRESHOLD) {
-          consecutiveMatchesRef.current = {};
-          setMatchProgress(0);
-          return;
-        }
-
         if (distance > MATCH_THRESHOLD) {
-          consecutiveMatchesRef.current = {};
-          setMatchProgress(0);
           return;
         }
 
-        // Multi-frame confirmation
-        const cm = consecutiveMatchesRef.current;
-        if (!cm[label]) cm[label] = { count: 0, distances: [] };
-        cm[label].count++;
-        cm[label].distances.push(distance);
+        // INSTANT match — no multi-frame confirmation
+        console.log(`✅ INSTANT MATCH: ${label} | Dist: ${distance.toFixed(4)}`);
 
-        Object.keys(cm).forEach(id => {
-          if (id !== label) cm[id] = { count: 0, distances: [] };
-        });
-
-        setMatchProgress(cm[label].count);
-
-        if (cm[label].count < REQUIRED_CONSECUTIVE_MATCHES) return;
-
-        const avgDistance = cm[label].distances.reduce((a, b) => a + b, 0) / cm[label].distances.length;
-        console.log(`✅ CONFIRMED: ${label} | Avg: ${avgDistance.toFixed(4)}`);
-
-        if (avgDistance > MATCH_THRESHOLD) {
-          consecutiveMatchesRef.current = {};
-          setMatchProgress(0);
-          return;
-        }
-
-        // Stop scanning — process match
+        // Stop scanning immediately
         if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
-        consecutiveMatchesRef.current = {};
         setMatchProgress(0);
 
         // O(1) Map lookup
