@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
-import { Download, Eye, CheckCircle, XCircle, Search } from 'lucide-react';
+import { Download, Eye, CheckCircle, XCircle, Search, Check } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface TeamRow {
   team_name: string;
@@ -31,45 +32,48 @@ const AdminGroupReport = () => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'paid' | 'unpaid'>('all');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkUpdating, setBulkUpdating] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      const [{ data: teamsData }, { data: partsData }] = await Promise.all([
-        supabase.from('teams').select('*').order('registered_at', { ascending: false }),
-        supabase.from('participants').select('name, email, phone, registration_id, is_team_leader, is_present, checked_in_at, team_name').order('team_member_number'),
-      ]);
-
-      if (!teamsData || !partsData) { setLoading(false); return; }
-
-      const result: TeamRow[] = teamsData.map((t: any) => {
-        const members = partsData.filter((p: any) => p.team_name === t.team_name);
-        return {
-          team_name: t.team_name,
-          college: t.college || '—',
-          domain: t.domain || '—',
-          registered_at: t.registered_at,
-          payment_verified: t.payment_verified ?? false,
-          payment_screenshot_url: t.payment_screenshot_url,
-          fully_checked_in: t.fully_checked_in ?? false,
-          member_count: members.length,
-          checked_in_count: members.filter((m: any) => m.is_present).length,
-          members: members.map((m: any) => ({
-            name: m.name,
-            email: m.email || '—',
-            phone: m.phone || '—',
-            registration_id: m.registration_id,
-            is_team_leader: m.is_team_leader,
-            is_present: m.is_present ?? false,
-            checked_in_at: m.checked_in_at,
-          })),
-        };
-      });
-
-      setTeams(result);
-      setLoading(false);
-    };
     fetchData();
   }, []);
+
+  const fetchData = async () => {
+    const [{ data: teamsData }, { data: partsData }] = await Promise.all([
+      supabase.from('teams').select('*').order('registered_at', { ascending: false }),
+      supabase.from('participants').select('name, email, phone, registration_id, is_team_leader, is_present, checked_in_at, team_name').order('team_member_number'),
+    ]);
+
+    if (!teamsData || !partsData) { setLoading(false); return; }
+
+    const result: TeamRow[] = teamsData.map((t: any) => {
+      const members = partsData.filter((p: any) => p.team_name === t.team_name);
+      return {
+        team_name: t.team_name,
+        college: t.college || '—',
+        domain: t.domain || '—',
+        registered_at: t.registered_at,
+        payment_verified: t.payment_verified ?? false,
+        payment_screenshot_url: t.payment_screenshot_url,
+        fully_checked_in: t.fully_checked_in ?? false,
+        member_count: members.length,
+        checked_in_count: members.filter((m: any) => m.is_present).length,
+        members: members.map((m: any) => ({
+          name: m.name,
+          email: m.email || '—',
+          phone: m.phone || '—',
+          registration_id: m.registration_id,
+          is_team_leader: m.is_team_leader,
+          is_present: m.is_present ?? false,
+          checked_in_at: m.checked_in_at,
+        })),
+      };
+    });
+
+    setTeams(result);
+    setLoading(false);
+  };
 
   const viewScreenshot = async (path: string) => {
     const { data } = await supabase.storage.from('payment-screenshots').createSignedUrl(path, 120);
@@ -83,21 +87,53 @@ const AdminGroupReport = () => {
     return matchSearch && matchFilter;
   });
 
+  const toggleSelect = (teamName: string) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(teamName)) next.delete(teamName);
+      else next.add(teamName);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selected.size === filtered.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(filtered.map(t => t.team_name)));
+    }
+  };
+
+  const bulkVerifyPayment = async (verify: boolean) => {
+    if (selected.size === 0) { toast.error('No teams selected'); return; }
+    setBulkUpdating(true);
+    const names = Array.from(selected);
+    const { error } = await supabase
+      .from('teams')
+      .update({ payment_verified: verify })
+      .in('team_name', names);
+
+    if (error) {
+      toast.error('Failed to update payments');
+    } else {
+      toast.success(`${names.length} team(s) marked as ${verify ? 'verified' : 'unverified'}`);
+      setTeams(prev => prev.map(t => names.includes(t.team_name) ? { ...t, payment_verified: verify } : t));
+      setSelected(new Set());
+    }
+    setBulkUpdating(false);
+  };
+
   const exportCSV = () => {
     const rows: any[] = [];
     filtered.forEach(t => {
       t.members.forEach(m => {
         rows.push({
-          'Team Name': t.team_name,
-          'College': t.college,
-          'Domain': t.domain,
+          'Team Name': t.team_name, 'College': t.college, 'Domain': t.domain,
           'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleString() : '—',
           'Payment Verified': t.payment_verified ? 'Yes' : 'No',
           'Payment Screenshot': t.payment_screenshot_url || '—',
           'Team Fully Checked In': t.fully_checked_in ? 'Yes' : 'No',
-          'Member Name': m.name,
-          'Email': m.email,
-          'Phone': m.phone,
+          'Member Name': m.name, 'Email': m.email, 'Phone': m.phone,
           'Registration ID': m.registration_id,
           'Team Leader': m.is_team_leader ? 'Yes' : 'No',
           'Present': m.is_present ? 'Yes' : 'No',
@@ -105,7 +141,6 @@ const AdminGroupReport = () => {
         });
       });
     });
-
     const csv = Papa.unparse(rows);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -135,14 +170,36 @@ const AdminGroupReport = () => {
           <h2 className="text-2xl font-display font-bold text-foreground">📋 Group & Payment Report</h2>
           <p className="text-sm text-muted-foreground mt-1">{teams.length} teams · {totalPaid} paid · {totalUnpaid} unpaid</p>
         </div>
-        <button
-          onClick={exportCSV}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-primary-foreground transition-all"
-          style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(262 83% 58%))', boxShadow: '0 4px 15px hsl(var(--primary) / 0.3)' }}
-        >
-          <Download size={16} />
-          Export CSV
-        </button>
+        <div className="flex items-center gap-2">
+          {selected.size > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground font-medium">{selected.size} selected</span>
+              <button
+                onClick={() => bulkVerifyPayment(true)}
+                disabled={bulkUpdating}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
+                style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', color: 'hsl(var(--success, 160 84% 39%))' }}
+              >
+                <CheckCircle size={14} /> Mark Paid
+              </button>
+              <button
+                onClick={() => bulkVerifyPayment(false)}
+                disabled={bulkUpdating}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-50"
+                style={{ background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.3)', color: '#f59e0b' }}
+              >
+                <XCircle size={14} /> Mark Unpaid
+              </button>
+            </div>
+          )}
+          <button
+            onClick={exportCSV}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-primary-foreground transition-all"
+            style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(262 83% 58%))', boxShadow: '0 4px 15px hsl(var(--primary) / 0.3)' }}
+          >
+            <Download size={16} /> Export CSV
+          </button>
+        </div>
       </div>
 
       {/* Summary cards */}
@@ -165,9 +222,7 @@ const AdminGroupReport = () => {
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
-            type="text"
-            placeholder="Search team or college..."
-            value={search}
+            type="text" placeholder="Search team or college..." value={search}
             onChange={e => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-foreground placeholder:text-muted-foreground"
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', outline: 'none' }}
@@ -189,6 +244,12 @@ const AdminGroupReport = () => {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ background: 'rgba(124,58,237,0.08)' }}>
+                <th className="px-4 py-3 w-10">
+                  <Checkbox
+                    checked={filtered.length > 0 && selected.size === filtered.length}
+                    onCheckedChange={toggleSelectAll}
+                  />
+                </th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">#</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">TEAM</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">COLLEGE</th>
@@ -202,25 +263,27 @@ const AdminGroupReport = () => {
             </thead>
             <tbody>
               {filtered.map((t, i) => (
-                <tr key={t.team_name} className="transition-colors" style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                <tr key={t.team_name} className="transition-colors" style={{ background: selected.has(t.team_name) ? 'rgba(124,58,237,0.08)' : i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <td className="px-4 py-3">
+                    <Checkbox
+                      checked={selected.has(t.team_name)}
+                      onCheckedChange={() => toggleSelect(t.team_name)}
+                    />
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
                   <td className="px-4 py-3">
                     <div className="font-semibold text-foreground">{t.team_name}</div>
                     <div className="text-xs text-muted-foreground mt-0.5">
                       {t.members.map(m => (
                         <span key={m.registration_id} className="inline-flex items-center gap-1 mr-2">
-                          {m.is_team_leader && '👑'}
-                          {m.name}
-                          {m.is_present && <span className="text-success">✓</span>}
+                          {m.is_team_leader && '👑'}{m.name}{m.is_present && <span className="text-success">✓</span>}
                         </span>
                       ))}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{t.college}</td>
                   <td className="px-4 py-3 text-muted-foreground">{t.domain}</td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="text-foreground font-semibold">{t.member_count}</span>
-                  </td>
+                  <td className="px-4 py-3 text-center"><span className="text-foreground font-semibold">{t.member_count}</span></td>
                   <td className="px-4 py-3 text-center">
                     {t.payment_verified ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.25)' }}>
@@ -234,11 +297,9 @@ const AdminGroupReport = () => {
                   </td>
                   <td className="px-4 py-3 text-center">
                     {t.payment_screenshot_url ? (
-                      <button
-                        onClick={() => viewScreenshot(t.payment_screenshot_url!)}
+                      <button onClick={() => viewScreenshot(t.payment_screenshot_url!)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                        style={{ background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.25)', color: '#a855f7' }}
-                      >
+                        style={{ background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.25)', color: '#a855f7' }}>
                         <Eye size={12} /> View
                       </button>
                     ) : (
