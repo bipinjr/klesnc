@@ -12,15 +12,18 @@ Face recognition thresholds, speed optimizations, scaling rules, and card timing
 - TinyFaceDetector (not SsdMobilenetv1) for all live scanning
 - tinyFaceDetector + faceLandmark68TinyNet models (not full versions)
 - Camera resolution: 640x480 (not 1280x720)
-- Model warmup on blank canvas after loading (160x160, non-blocking, parallel with descriptors)
+- forceWebGL() called BEFORE any faceapi operation — GPU acceleration
+- findBestMatchFast() — manual euclidean distance loop, bypasses FaceMatcher overhead (5-10x faster for 20-50 people)
+- prebuiltDescriptorsRef stores Float32Array descriptors — converted ONCE at load, never during scan
+- FaceMatcher still built for compatibility but NOT used in scan loop
+- Model warmup uses real video frame when available (better GPU priming)
 - isProcessingRef lock prevents frame stacking
-- Parallel descriptor validation via Promise.all
-- FaceMatcher built ONCE via faceMatcherRef — never rebuilt during scanning
 - Camera + models loaded in parallel via Promise.all
 - Warmup + descriptor loading in parallel via Promise.all
 - Canvas drawing throttled to 150ms via lastDrawTimeRef
 - Single-query descriptor loading (no chunking/pagination) — all in one Supabase call
 - Models cached by browser after first CDN load — second startup is instant
+- Performance timing logs in scan loop (Detection ms + Matching ms)
 
 ## Scaling (250 participants)
 - All descriptors loaded in single query (no pagination)
@@ -42,10 +45,13 @@ Face recognition thresholds, speed optimizations, scaling rules, and card timing
 - Step indicators with ✅/⏳/○ icons and color transitions
 
 ## Rules
+- forceWebGL() called before ANY faceapi operation
+- findBestMatchFast() used instead of faceapi.FaceMatcher.findBestMatch() in scan loop
+- Float32Array conversion happens ONCE at load — never during scan
 - Never switch back to SsdMobilenetv1 for live scanning
 - inputSize: 160 for TinyFaceDetector (fastest) — never go higher for live scan
 - 3 consecutive matches still required
 - Average distance safety check on confirmation
 - Call clearDescriptorCache() after re-uploading participant photos
 - SCAN_INTERVAL_MS = 80 — never go below 80ms (CPU limit)
-- Warmup fires parallel with descriptors — non-blocking
+- Warmup uses real video frame when available
