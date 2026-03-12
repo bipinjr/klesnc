@@ -12,6 +12,7 @@ import AdminUpload from "./pages/AdminUpload";
 import AdminParticipants from "./pages/AdminParticipants";
 import AdminTeams from "./pages/AdminTeams";
 import AdminReport from "./pages/AdminReport";
+import AdminGroupReport from "./pages/AdminGroupReport";
 import AdminSettings from "./pages/AdminSettings";
 import AdminCheckIn from "./pages/AdminCheckIn";
 import RegisterLanding from "./pages/RegisterLanding";
