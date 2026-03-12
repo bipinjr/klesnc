@@ -545,7 +545,7 @@ const RegisterForm = () => {
         <div className="glass-bright rounded-2xl p-6 md:p-8" style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
             <h2 className="text-lg font-display font-bold text-foreground mb-6">💳 Registration Payment</h2>
 
-            <p className="text-sm mb-6 text-primary">₹1200 per team<span className="font-bold text-primary">₹500 per team</span></p>
+            <p className="text-sm mb-6 text-primary font-bold">₹1200 per team</p>
 
             {/* QR Code */}
             <div className="flex justify-center mb-6">
