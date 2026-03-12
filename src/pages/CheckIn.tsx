@@ -195,7 +195,19 @@ const CheckIn = () => {
 
       try {
         // Step 1 — Camera + models in parallel
-        setKioskStatus('Starting camera & loading models...');
+      // Force WebGL backend for GPU acceleration
+      try {
+        const tf = (window as any).tf;
+        if (tf) {
+          await tf.setBackend('webgl');
+          await tf.ready();
+          console.log('✅ TensorFlow backend:', tf.getBackend());
+        }
+      } catch (e: any) {
+        console.warn('WebGL not available, using CPU:', e.message);
+      }
+
+      setKioskStatus('Starting camera & loading models...');
 
         const cameraPromise = (async () => {
           const stream = await navigator.mediaDevices.getUserMedia({
