@@ -561,7 +561,7 @@ const RegisterForm = () => {
             <div className="text-center text-sm text-muted-foreground mb-6 space-y-1">
               
               
-              <p className="text-info">​1200 <span className="text-foreground font-bold">₹500.00</span></p>
+              <p className="text-info">Amount: <span className="text-foreground font-bold">₹1200</span></p>
             </div>
 
             <div className="bg-muted/20 rounded-xl p-4 mb-6 text-sm text-muted-foreground space-y-1">
