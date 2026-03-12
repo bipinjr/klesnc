@@ -35,6 +35,7 @@ const CheckIn = () => {
   const [matchProgress, setMatchProgress] = useState(0);
   const [cardCountdown, setCardCountdown] = useState(8);
   const [loadProgress, setLoadProgress] = useState(0);
+  const [loadStep, setLoadStep] = useState(0); // 0=starting, 1=camera+models, 2=faces, 3=ready
 
   const faceMatcherRef = useRef<faceapi.FaceMatcher | null>(null);
   const participantMapRef = useRef<Map<string, ParticipantData>>(new Map());
