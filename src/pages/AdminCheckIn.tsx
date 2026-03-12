@@ -1071,44 +1071,20 @@ const AdminCheckIn = () => {
         </button>
       </div>
 
-      {/* Match progress indicator */}
-      {faceDetected && matchProgress > 0 && kioskState === 'scanning' && scanMode === 'face' && (
-        <div className="absolute pointer-events-none" style={{
-          bottom: '100px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 20,
-        }}>
-          <div style={{
-            background: 'rgba(8,8,18,0.9)',
-            border: '1px solid hsl(var(--primary) / 0.4)',
-            borderRadius: '999px',
-            padding: '8px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
+      {/* z15 — Scanning indicator (replaces old match progress) */}
+      {kioskState === 'scanning' && readyToScan && scanMode === 'face' && faceDetected && (
+        <div className="absolute pointer-events-none" style={{ bottom: '100px', left: '50%', transform: 'translateX(-50%)', zIndex: 20 }}>
+          <div className="flex items-center gap-2 px-5 py-2.5 rounded-full" style={{
+            background: 'rgba(8,8,18,0.85)',
+            border: '1px solid rgba(168,85,247,0.4)',
             backdropFilter: 'blur(8px)',
           }}>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {[1, 2, 3].map(i => (
-                <div key={i} style={{
-                  width: '10px', height: '10px',
-                  borderRadius: '50%',
-                  background: i <= matchProgress
-                    ? 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))'
-                    : 'rgba(255,255,255,0.1)',
-                  transition: 'all 0.2s ease',
-                  boxShadow: i <= matchProgress
-                    ? '0 0 8px hsl(var(--primary) / 0.8)'
-                    : 'none',
-                }} />
-              ))}
+            <div className="relative w-3 h-3">
+              <div className="absolute inset-0 rounded-full" style={{ background: '#a855f7' }} />
+              <div className="absolute inset-0 rounded-full" style={{ background: '#a855f7', animation: 'ping 1s cubic-bezier(0,0,0.2,1) infinite' }} />
             </div>
-            <span style={{
-              color: 'hsl(var(--muted-foreground))',
-              fontSize: '0.78rem', fontWeight: '600',
-            }}>
-              {matchProgress < 3 ? 'Verifying identity...' : 'Confirmed!'}
+            <span className="text-xs font-mono font-semibold tracking-wider" style={{ color: '#a855f7' }}>
+              SCANNING...
             </span>
           </div>
         </div>
