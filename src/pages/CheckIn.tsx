@@ -478,7 +478,7 @@ const CheckIn = () => {
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [kioskState, drawBoundingBox, fetchTeamStatus]);
+  }, [kioskState, drawBoundingBox, fetchTeamStatus, findBestMatchFast]);
 
   if (checkInClosed) {
     return (

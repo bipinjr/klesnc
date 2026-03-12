@@ -745,7 +745,7 @@ const AdminCheckIn = () => {
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [readyToScan, kioskState, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie]);
+  }, [readyToScan, kioskState, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie, findBestMatchFast]);
 
   // Visibility change
   useEffect(() => {
