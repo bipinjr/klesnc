@@ -387,43 +387,36 @@ const AdminCheckIn = () => {
     return { checkedIn, total, verified };
   }, []);
 
-  // --- Chunked descriptor loading ---
+  // --- Single-query descriptor loading ---
   const loadAllDescriptors = useCallback(async () => {
-    const PAGE_SIZE = 50;
-    const allDescriptors: faceapi.LabeledFaceDescriptors[] = [];
-    let page = 0;
-    let hasMore = true;
+    console.time('Descriptor load');
+    const { data, error } = await supabase
+      .from('participants')
+      .select('id, name, face_descriptor')
+      .not('face_descriptor', 'is', null);
 
-    while (hasMore) {
-      const from = page * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-      const { data, error } = await supabase
-        .from('participants')
-        .select('id, name, face_descriptor')
-        .not('face_descriptor', 'is', null)
-        .range(from, to);
+    if (error || !data || data.length === 0) {
+      console.timeEnd('Descriptor load');
+      return [];
+    }
 
-      if (error || !data || data.length === 0) { hasMore = false; break; }
+    setLoadProgress(30);
 
-      const chunk = data.map((p: any) => {
+    const allDescriptors = (await Promise.all(
+      data.map(async (p: any) => {
         try {
           let desc = p.face_descriptor;
           if (typeof desc === 'string') desc = JSON.parse(desc);
           if (!Array.isArray(desc) || desc.length !== 128) return null;
-          if (!desc.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
+          if (desc.some((v: any) => !isFinite(v))) return null;
           return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(desc)]);
         } catch { return null; }
-      }).filter(Boolean) as faceapi.LabeledFaceDescriptors[];
+      })
+    )).filter(Boolean) as faceapi.LabeledFaceDescriptors[];
 
-      allDescriptors.push(...chunk);
-      setLoadProgress(Math.min(Math.round((allDescriptors.length / 250) * 100), 99));
-      console.log(`Loaded chunk ${page + 1}: ${allDescriptors.length} descriptors`);
-
-      if (data.length < PAGE_SIZE) { hasMore = false; } else { page++; await new Promise(r => setTimeout(r, 50)); }
-    }
-
+    console.timeEnd('Descriptor load');
     console.log(`✅ Total descriptors loaded: ${allDescriptors.length}`);
-    setLoadProgress(100);
+    setLoadProgress(80);
     return allDescriptors;
   }, []);
 
