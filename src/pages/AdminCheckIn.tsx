@@ -96,14 +96,10 @@ const AdminCheckIn = () => {
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
   const [checkInClosed, setCheckInClosed] = useState(false);
 
-  // Multi-frame confirmation tracking
-  const consecutiveMatchesRef = useRef<Record<string, { count: number; distances: number[] }>>({});
-
   // Thresholds
-  const MATCH_THRESHOLD = 0.20;
-  const UNKNOWN_THRESHOLD = 0.5;
-  const REQUIRED_CONSECUTIVE_MATCHES = 1;
-  const MIN_DETECTION_CONFIDENCE = 0.3;
+  const MATCH_THRESHOLD = 0.42;
+  const UNKNOWN_THRESHOLD = 0.55;
+  const SCAN_INTERVAL_MS = 50;
   const DRAW_INTERVAL = 200;
 
   // Effect 1 — Voice
