@@ -311,10 +311,26 @@ const CheckIn = () => {
     initKiosk();
 
     return () => {
+      // Stop all camera tracks
       const stream = videoRef.current?.srcObject as MediaStream | null;
-      stream?.getTracks().forEach(t => t.stop());
+      if (stream) {
+        stream.getTracks().forEach(t => { t.stop(); t.enabled = false; });
+      }
+      // Clear video element completely
+      if (videoRef.current) {
+        videoRef.current.pause();
+        videoRef.current.srcObject = null;
+        videoRef.current.load();
+      }
+      // Clear canvas
+      if (canvasRef.current) {
+        const ctx = canvasRef.current.getContext('2d');
+        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      }
+      // Stop scan loop
       isProcessingRef.current = false;
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
+      console.log('✅ Camera and scan loop fully stopped');
     };
   }, [getDescriptorsWithCache]);
 
