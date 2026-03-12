@@ -60,6 +60,7 @@ const CheckIn = () => {
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
   const MIN_DETECTION_CONFIDENCE = 0.5;
+  const SCAN_INTERVAL_MS = 80;
   const DRAW_INTERVAL = 150;
 
   // Countdown timer for success/alreadyCheckedIn cards
