@@ -561,7 +561,7 @@ const RegisterForm = () => {
             <div className="text-center text-sm text-muted-foreground mb-6 space-y-1">
               <p>UPI ID: <span className="text-foreground font-mono">abipin10373-1@oksbi</span></p>
               <p>Name: <span className="text-foreground">Bipin A</span></p>
-              <p>Amount: <span className="text-foreground font-bold">₹500.00</span></p>
+              <p>Amount: <span className="text-foreground font-bold">₹1,200.00</span></p>
             </div>
 
             <div className="bg-muted/20 rounded-xl p-4 mb-6 text-sm text-muted-foreground space-y-1">
