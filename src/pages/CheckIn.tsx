@@ -39,6 +39,7 @@ const CheckIn = () => {
 
   const faceMatcherRef = useRef<faceapi.FaceMatcher | null>(null);
   const participantMapRef = useRef<Map<string, ParticipantData>>(new Map());
+  const prebuiltDescriptorsRef = useRef<{ id: string; descriptor: Float32Array }[]>([]);
   const [matchedParticipant, setMatchedParticipant] = useState<ParticipantData | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [teamCheckedIn, setTeamCheckedIn] = useState(0);
