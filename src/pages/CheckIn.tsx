@@ -161,10 +161,11 @@ const CheckIn = () => {
   useEffect(() => {
     async function initKiosk() {
       setKioskState('loading');
+      setLoadStep(0);
 
       try {
         // Step 1 — Camera + models in parallel
-        setKioskStatus('Starting camera & loading AI models...');
+        setKioskStatus('Starting camera & loading models...');
 
         const cameraPromise = (async () => {
           const stream = await navigator.mediaDevices.getUserMedia({
@@ -195,26 +196,28 @@ const CheckIn = () => {
           }
           throw err;
         });
+        setLoadStep(1);
 
-        // Step 2 — Warm up
-        setKioskStatus('Warming up AI...');
-        console.time('Warmup');
-        const dummyCanvas = document.createElement('canvas');
-        dummyCanvas.width = 224;
-        dummyCanvas.height = 224;
-        try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })); } catch { /* expected */ }
-        console.timeEnd('Warmup');
-
-        // Step 3 — Check event settings
+        // Check event settings
         const { data: settings } = await supabase.from('event_settings').select('check_in_open').limit(1).single();
         if (settings && settings.check_in_open === false) {
           setCheckInClosed(true);
           return;
         }
 
-        // Step 4 — Load descriptors (cached)
-        setKioskStatus('Loading face data...');
-        const descriptors = await getDescriptorsWithCache();
+        // Step 2 — Warmup + descriptors in parallel
+        setKioskStatus('Loading face profiles...');
+
+        const warmupPromise = (async () => {
+          console.time('Warmup');
+          const dummyCanvas = document.createElement('canvas');
+          dummyCanvas.width = 160; dummyCanvas.height = 160;
+          try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 160 })); } catch { /* expected */ }
+          console.timeEnd('Warmup');
+        })();
+
+        const [_, descriptors] = await Promise.all([warmupPromise, getDescriptorsWithCache()]);
+        setLoadStep(2);
 
         if (!descriptors || descriptors.length === 0) {
           setKioskError('No face data found. Upload participant photos first.');
@@ -222,29 +225,28 @@ const CheckIn = () => {
           return;
         }
 
-        // Step 5 — Build FaceMatcher ONCE
-        setKioskStatus('Building face matcher...');
+        // Step 3 — Build FaceMatcher + load participant map in parallel
+        setKioskStatus('Preparing matcher...');
         console.time('FaceMatcher build');
         faceMatcherRef.current = new faceapi.FaceMatcher(descriptors, MATCH_THRESHOLD);
         console.timeEnd('FaceMatcher build');
         console.log(`✅ FaceMatcher ready: ${descriptors.length} faces`);
 
-        // Step 6 — Load participant map (separate query, no face_descriptor)
-        setKioskStatus('Loading participant data...');
         const { data: participantsData } = await supabase.from('participants')
           .select('id, name, email, college, team_name, team_member_number, is_team_leader, registration_id, photo_url, is_present, checked_in_at')
           .order('name');
 
         const resolvedParticipants = await resolvePhotoUrls(participantsData as any[] || []);
-
         participantMapRef.current = new Map(
           (resolvedParticipants as ParticipantData[]).map(p => [p.id, p])
         );
         setCheckedInCount((resolvedParticipants as any[]).filter((p: any) => p.is_present).length);
         console.log(`✅ Participant map ready: ${participantMapRef.current.size} participants`);
 
-        // Step 7 — Start scanning
+        setLoadStep(3);
         setLoadProgress(100);
+        setKioskStatus('Ready — face your camera');
+        await new Promise(r => setTimeout(r, 400));
         setKioskState('scanning');
 
       } catch (err: any) {
