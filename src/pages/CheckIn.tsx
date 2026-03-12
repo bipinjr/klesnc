@@ -350,7 +350,7 @@ const CheckIn = () => {
 
   // Scan loop
   useEffect(() => {
-    if (kioskState !== 'scanning' || !faceMatcherRef.current) return;
+    if (kioskState !== 'scanning' || prebuiltDescriptorsRef.current.length === 0) return;
 
     consecutiveMatchesRef.current = {};
     setMatchProgress(0);
