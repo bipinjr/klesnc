@@ -704,51 +704,60 @@ const AdminCheckIn = () => {
           setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 5000);
         } else {
           const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
-          // Update local Map immediately
+          // Update local Map immediately — prevents duplicate check-in
           participantMapRef.current.set(participant.id, updated);
           setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
           setCheckedInCount(c => c + 1);
 
-          // ── SHOW CARD IMMEDIATELY ──
+          // ── SHOW CARD INSTANTLY — before ANY async work ──
           setMatchedParticipant(updated);
           setKioskState('success');
 
-          // ── Do everything else in parallel/background ──
-          const [selfieResult, emotion, teamStatus] = await Promise.all([
-            captureAndUploadSelfie(participant),
-            detectEmotion(),
-            fetchTeamStatus(participant.team_name),
-          ]);
+          // ── Everything else is fire-and-forget background work ──
+          (async () => {
+            try {
+              // All background tasks in parallel
+              const [selfieResult, emotion, teamStatus] = await Promise.all([
+                captureAndUploadSelfie(participant),
+                detectEmotion(),
+                fetchTeamStatus(participant.team_name),
+              ]);
 
-          setArrivalSelfie(selfieResult.dataUrl);
-          setSelfieStoragePath(selfieResult.storagePath);
-          selfieStoragePathRef.current = selfieResult.storagePath;
-          setDetectedEmotion(emotion);
-          speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
+              setArrivalSelfie(selfieResult.dataUrl);
+              setSelfieStoragePath(selfieResult.storagePath);
+              selfieStoragePathRef.current = selfieResult.storagePath;
+              setDetectedEmotion(emotion);
+              speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
 
-          // DB update + confetti check in background (non-blocking)
-          supabase.from('participants')
-            .update({ is_present: true, checked_in_at: updated.checked_in_at })
-            .eq('id', participant.id)
-            .then(() => {
+              // DB update (non-blocking)
               supabase.from('participants')
-                .select('is_present').eq('team_name', participant.team_name)
-                .then(({ data: teamData }) => {
-                  if (teamData && teamData.every((m: any) => m.is_present)) {
-                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-                    setTeamsFullyDone(c => c + 1);
-                  }
+                .update({ is_present: true, checked_in_at: updated.checked_in_at })
+                .eq('id', participant.id)
+                .then(() => {
+                  supabase.from('participants')
+                    .select('is_present').eq('team_name', participant.team_name)
+                    .then(({ data: teamData }) => {
+                      if (teamData && teamData.every((m: any) => m.is_present)) {
+                        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                        setTeamsFullyDone(c => c + 1);
+                      }
+                    });
                 });
-            });
+            } catch (err) {
+              console.error('Background check-in error:', err);
+            }
+          })(); // fire and forget — never awaited
 
           setTimeout(async () => {
-            await hardDeleteSelfie(selfieResult.storagePath);
+            if (selfieStoragePathRef.current) {
+              await hardDeleteSelfie(selfieStoragePathRef.current);
+              selfieStoragePathRef.current = null;
+            }
             setKioskState('scanning');
             setMatchedParticipant(null);
             setDetectedEmotion(null);
             setArrivalSelfie(null);
             setSelfieStoragePath(null);
-            selfieStoragePathRef.current = null;
             setPhotoTab('Profile');
           }, 8000);
         }
