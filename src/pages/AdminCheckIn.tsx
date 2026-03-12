@@ -1116,7 +1116,7 @@ const AdminCheckIn = () => {
               <span className="text-foreground text-sm">
                 {scanMode === 'qr' && '📱 Hold your QR code up to the camera'}
                 {scanMode === 'face' && !faceDetected && '👁️ Look at the camera to check in'}
-                {scanMode === 'face' && faceDetected && '✨ Face detected — hold still...'}
+                {scanMode === 'face' && faceDetected && '⚡ Scanning...'}
               </span>
             </div>
           </div>
