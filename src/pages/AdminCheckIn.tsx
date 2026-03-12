@@ -78,7 +78,7 @@ const AdminCheckIn = () => {
   const [readyToScan, setReadyToScan] = useState(false);
   const [kioskState, setKioskState] = useState<KioskState>('scanning');
   const [faceDetected, setFaceDetected] = useState(false);
-  const [matchProgress, setMatchProgress] = useState(0);
+  const [kioskState, setKioskState] = useState<KioskState>('scanning');
   const [kioskError, setKioskError] = useState<string | null>(null);
   const [cardCountdown, setCardCountdown] = useState(8);
 
