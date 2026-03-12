@@ -559,7 +559,7 @@ const RegisterForm = () => {
             </div>
 
             <div className="text-center text-sm text-muted-foreground mb-6 space-y-1">
-              <p>9098196083061@cnrb<span className="text-foreground font-mono">abipin10373-1@oksbi</span></p>
+              
               <p>​PRESIDENT KLE SOCIETY      <span className="text-foreground">Bipin A</span></p>
               <p>Amount: <span className="text-foreground font-bold">₹500.00</span></p>
             </div>
