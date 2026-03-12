@@ -596,7 +596,7 @@ const AdminCheckIn = () => {
 
   // Scan loop with multi-frame confirmation
   useEffect(() => {
-    if (!readyToScan || !faceMatcherRef.current || scanMode !== 'face') return;
+    if (!readyToScan || prebuiltDescriptorsRef.current.length === 0 || scanMode !== 'face') return;
 
     consecutiveMatchesRef.current = {};
     setMatchProgress(0);
