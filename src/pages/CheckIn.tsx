@@ -534,7 +534,30 @@ const CheckIn = () => {
             }} />
           </div>
 
-          <span className="text-xs text-muted-foreground mt-3 font-mono">{loadProgress}%</span>
+          {/* Step indicators */}
+          <div className="flex items-center gap-0 mt-6">
+            {['Camera', 'Models', 'Faces', 'Ready'].map((step, i) => (
+              <div key={step} className="flex items-center">
+                <div className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg" style={{
+                  background: loadStep > i ? 'rgba(34,197,94,0.12)' : loadStep === i ? 'rgba(124,58,237,0.15)' : 'rgba(255,255,255,0.04)',
+                  border: loadStep > i ? '1px solid rgba(34,197,94,0.3)' : loadStep === i ? '1px solid rgba(124,58,237,0.4)' : '1px solid rgba(255,255,255,0.06)',
+                  transition: 'all 0.3s ease',
+                }}>
+                  <span className="text-sm">{loadStep > i ? '✅' : loadStep === i ? '⏳' : '○'}</span>
+                  <span className="text-[10px] font-medium" style={{
+                    color: loadStep > i ? '#22c55e' : loadStep === i ? '#a855f7' : 'rgba(241,240,255,0.2)',
+                  }}>{step}</span>
+                </div>
+                {i < 3 && (
+                  <div style={{
+                    width: '16px', height: '2px',
+                    background: loadStep > i ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.08)',
+                    transition: 'background 0.3s ease',
+                  }} />
+                )}
+              </div>
+            ))}
+          </div>
 
           {kioskError && (
             <div className="mt-6 px-6 py-3 rounded-xl text-center" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)' }}>
