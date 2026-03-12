@@ -66,6 +66,7 @@ const AdminCheckIn = () => {
   const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isProcessingRef = useRef(false);
   const lastDrawTimeRef = useRef(0);
+  const lastMatchTimeRef = useRef(0);
 
   const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
