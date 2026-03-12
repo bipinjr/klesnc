@@ -35,6 +35,7 @@ const CheckIn = () => {
   const [matchProgress, setMatchProgress] = useState(0);
   const [cardCountdown, setCardCountdown] = useState(8);
   const [loadProgress, setLoadProgress] = useState(0);
+  const [loadStep, setLoadStep] = useState(0); // 0=starting, 1=camera+models, 2=faces, 3=ready
 
   const faceMatcherRef = useRef<faceapi.FaceMatcher | null>(null);
   const participantMapRef = useRef<Map<string, ParticipantData>>(new Map());
@@ -59,6 +60,7 @@ const CheckIn = () => {
   const UNKNOWN_THRESHOLD = 0.5;
   const REQUIRED_CONSECUTIVE_MATCHES = 3;
   const MIN_DETECTION_CONFIDENCE = 0.5;
+  const SCAN_INTERVAL_MS = 80;
   const DRAW_INTERVAL = 150;
 
   // Countdown timer for success/alreadyCheckedIn cards
@@ -84,54 +86,36 @@ const CheckIn = () => {
     }
   }, [kioskState]);
 
-  // --- Descriptor loading with chunking ---
+  // --- Single-query descriptor loading (no chunking) ---
   const loadAllDescriptors = useCallback(async () => {
-    const PAGE_SIZE = 50;
-    const allDescriptors: faceapi.LabeledFaceDescriptors[] = [];
-    let page = 0;
-    let hasMore = true;
+    console.time('Descriptor load');
+    const { data, error } = await supabase
+      .from('participants')
+      .select('id, name, face_descriptor')
+      .not('face_descriptor', 'is', null);
 
-    while (hasMore) {
-      const from = page * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-
-      const { data, error } = await supabase
-        .from('participants')
-        .select('id, name, face_descriptor')
-        .not('face_descriptor', 'is', null)
-        .range(from, to);
-
-      if (error || !data || data.length === 0) {
-        hasMore = false;
-        break;
-      }
-
-      const chunk = data
-        .map((p: any) => {
-          try {
-            let desc = p.face_descriptor;
-            if (typeof desc === 'string') desc = JSON.parse(desc);
-            if (!Array.isArray(desc) || desc.length !== 128) return null;
-            if (!desc.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
-            return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(desc)]);
-          } catch { return null; }
-        })
-        .filter(Boolean) as faceapi.LabeledFaceDescriptors[];
-
-      allDescriptors.push(...chunk);
-      setLoadProgress(Math.min(Math.round((allDescriptors.length / 250) * 100), 99));
-      console.log(`Loaded chunk ${page + 1}: ${allDescriptors.length} descriptors`);
-
-      if (data.length < PAGE_SIZE) {
-        hasMore = false;
-      } else {
-        page++;
-        await new Promise(r => setTimeout(r, 50));
-      }
+    if (error || !data || data.length === 0) {
+      console.timeEnd('Descriptor load');
+      return [];
     }
 
+    setLoadProgress(30);
+
+    const allDescriptors = (await Promise.all(
+      data.map(async (p: any) => {
+        try {
+          let desc = p.face_descriptor;
+          if (typeof desc === 'string') desc = JSON.parse(desc);
+          if (!Array.isArray(desc) || desc.length !== 128) return null;
+          if (desc.some((v: any) => !isFinite(v))) return null;
+          return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(desc)]);
+        } catch { return null; }
+      })
+    )).filter(Boolean) as faceapi.LabeledFaceDescriptors[];
+
+    console.timeEnd('Descriptor load');
     console.log(`✅ Total descriptors loaded: ${allDescriptors.length}`);
-    setLoadProgress(100);
+    setLoadProgress(80);
     return allDescriptors;
   }, []);
 
@@ -177,10 +161,11 @@ const CheckIn = () => {
   useEffect(() => {
     async function initKiosk() {
       setKioskState('loading');
+      setLoadStep(0);
 
       try {
         // Step 1 — Camera + models in parallel
-        setKioskStatus('Starting camera & loading AI models...');
+        setKioskStatus('Starting camera & loading models...');
 
         const cameraPromise = (async () => {
           const stream = await navigator.mediaDevices.getUserMedia({
@@ -211,26 +196,28 @@ const CheckIn = () => {
           }
           throw err;
         });
+        setLoadStep(1);
 
-        // Step 2 — Warm up
-        setKioskStatus('Warming up AI...');
-        console.time('Warmup');
-        const dummyCanvas = document.createElement('canvas');
-        dummyCanvas.width = 224;
-        dummyCanvas.height = 224;
-        try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })); } catch { /* expected */ }
-        console.timeEnd('Warmup');
-
-        // Step 3 — Check event settings
+        // Check event settings
         const { data: settings } = await supabase.from('event_settings').select('check_in_open').limit(1).single();
         if (settings && settings.check_in_open === false) {
           setCheckInClosed(true);
           return;
         }
 
-        // Step 4 — Load descriptors (cached)
-        setKioskStatus('Loading face data...');
-        const descriptors = await getDescriptorsWithCache();
+        // Step 2 — Warmup + descriptors in parallel
+        setKioskStatus('Loading face profiles...');
+
+        const warmupPromise = (async () => {
+          console.time('Warmup');
+          const dummyCanvas = document.createElement('canvas');
+          dummyCanvas.width = 160; dummyCanvas.height = 160;
+          try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 160 })); } catch { /* expected */ }
+          console.timeEnd('Warmup');
+        })();
+
+        const [_, descriptors] = await Promise.all([warmupPromise, getDescriptorsWithCache()]);
+        setLoadStep(2);
 
         if (!descriptors || descriptors.length === 0) {
           setKioskError('No face data found. Upload participant photos first.');
@@ -238,29 +225,28 @@ const CheckIn = () => {
           return;
         }
 
-        // Step 5 — Build FaceMatcher ONCE
-        setKioskStatus('Building face matcher...');
+        // Step 3 — Build FaceMatcher + load participant map in parallel
+        setKioskStatus('Preparing matcher...');
         console.time('FaceMatcher build');
         faceMatcherRef.current = new faceapi.FaceMatcher(descriptors, MATCH_THRESHOLD);
         console.timeEnd('FaceMatcher build');
         console.log(`✅ FaceMatcher ready: ${descriptors.length} faces`);
 
-        // Step 6 — Load participant map (separate query, no face_descriptor)
-        setKioskStatus('Loading participant data...');
         const { data: participantsData } = await supabase.from('participants')
           .select('id, name, email, college, team_name, team_member_number, is_team_leader, registration_id, photo_url, is_present, checked_in_at')
           .order('name');
 
         const resolvedParticipants = await resolvePhotoUrls(participantsData as any[] || []);
-
         participantMapRef.current = new Map(
           (resolvedParticipants as ParticipantData[]).map(p => [p.id, p])
         );
         setCheckedInCount((resolvedParticipants as any[]).filter((p: any) => p.is_present).length);
         console.log(`✅ Participant map ready: ${participantMapRef.current.size} participants`);
 
-        // Step 7 — Start scanning
+        setLoadStep(3);
         setLoadProgress(100);
+        setKioskStatus('Ready — face your camera');
+        await new Promise(r => setTimeout(r, 400));
         setKioskState('scanning');
 
       } catch (err: any) {
@@ -328,7 +314,7 @@ const CheckIn = () => {
       try {
         const det = await faceapi.detectSingleFace(
           videoRef.current,
-          new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: MIN_DETECTION_CONFIDENCE })
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: MIN_DETECTION_CONFIDENCE })
         ).withFaceLandmarks(true).withFaceDescriptor();
 
         if (!det) {
@@ -434,7 +420,7 @@ const CheckIn = () => {
       } finally {
         isProcessingRef.current = false;
       }
-    }, 100);
+    }, SCAN_INTERVAL_MS);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
@@ -548,7 +534,30 @@ const CheckIn = () => {
             }} />
           </div>
 
-          <span className="text-xs text-muted-foreground mt-3 font-mono">{loadProgress}%</span>
+          {/* Step indicators */}
+          <div className="flex items-center gap-0 mt-6">
+            {['Camera', 'Models', 'Faces', 'Ready'].map((step, i) => (
+              <div key={step} className="flex items-center">
+                <div className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg" style={{
+                  background: loadStep > i ? 'rgba(34,197,94,0.12)' : loadStep === i ? 'rgba(124,58,237,0.15)' : 'rgba(255,255,255,0.04)',
+                  border: loadStep > i ? '1px solid rgba(34,197,94,0.3)' : loadStep === i ? '1px solid rgba(124,58,237,0.4)' : '1px solid rgba(255,255,255,0.06)',
+                  transition: 'all 0.3s ease',
+                }}>
+                  <span className="text-sm">{loadStep > i ? '✅' : loadStep === i ? '⏳' : '○'}</span>
+                  <span className="text-[10px] font-medium" style={{
+                    color: loadStep > i ? '#22c55e' : loadStep === i ? '#a855f7' : 'rgba(241,240,255,0.2)',
+                  }}>{step}</span>
+                </div>
+                {i < 3 && (
+                  <div style={{
+                    width: '16px', height: '2px',
+                    background: loadStep > i ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.08)',
+                    transition: 'background 0.3s ease',
+                  }} />
+                )}
+              </div>
+            ))}
+          </div>
 
           {kioskError && (
             <div className="mt-6 px-6 py-3 rounded-xl text-center" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)' }}>

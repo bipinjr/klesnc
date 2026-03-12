@@ -387,43 +387,36 @@ const AdminCheckIn = () => {
     return { checkedIn, total, verified };
   }, []);
 
-  // --- Chunked descriptor loading ---
+  // --- Single-query descriptor loading ---
   const loadAllDescriptors = useCallback(async () => {
-    const PAGE_SIZE = 50;
-    const allDescriptors: faceapi.LabeledFaceDescriptors[] = [];
-    let page = 0;
-    let hasMore = true;
+    console.time('Descriptor load');
+    const { data, error } = await supabase
+      .from('participants')
+      .select('id, name, face_descriptor')
+      .not('face_descriptor', 'is', null);
 
-    while (hasMore) {
-      const from = page * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-      const { data, error } = await supabase
-        .from('participants')
-        .select('id, name, face_descriptor')
-        .not('face_descriptor', 'is', null)
-        .range(from, to);
+    if (error || !data || data.length === 0) {
+      console.timeEnd('Descriptor load');
+      return [];
+    }
 
-      if (error || !data || data.length === 0) { hasMore = false; break; }
+    setLoadProgress(30);
 
-      const chunk = data.map((p: any) => {
+    const allDescriptors = (await Promise.all(
+      data.map(async (p: any) => {
         try {
           let desc = p.face_descriptor;
           if (typeof desc === 'string') desc = JSON.parse(desc);
           if (!Array.isArray(desc) || desc.length !== 128) return null;
-          if (!desc.every((v: any) => typeof v === 'number' && isFinite(v))) return null;
+          if (desc.some((v: any) => !isFinite(v))) return null;
           return new faceapi.LabeledFaceDescriptors(p.id, [new Float32Array(desc)]);
         } catch { return null; }
-      }).filter(Boolean) as faceapi.LabeledFaceDescriptors[];
+      })
+    )).filter(Boolean) as faceapi.LabeledFaceDescriptors[];
 
-      allDescriptors.push(...chunk);
-      setLoadProgress(Math.min(Math.round((allDescriptors.length / 250) * 100), 99));
-      console.log(`Loaded chunk ${page + 1}: ${allDescriptors.length} descriptors`);
-
-      if (data.length < PAGE_SIZE) { hasMore = false; } else { page++; await new Promise(r => setTimeout(r, 50)); }
-    }
-
+    console.timeEnd('Descriptor load');
     console.log(`✅ Total descriptors loaded: ${allDescriptors.length}`);
-    setLoadProgress(100);
+    setLoadProgress(80);
     return allDescriptors;
   }, []);
 
@@ -503,16 +496,17 @@ const AdminCheckIn = () => {
         return;
       }
 
-      // Warm up
-      console.time('Warmup');
-      const dummyCanvas = document.createElement('canvas');
-      dummyCanvas.width = 224; dummyCanvas.height = 224;
-      try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })); } catch { /* expected */ }
-      console.timeEnd('Warmup');
+      // Warmup + descriptors in parallel
+      const warmupPromise = (async () => {
+        console.time('Warmup');
+        const dummyCanvas = document.createElement('canvas');
+        dummyCanvas.width = 160; dummyCanvas.height = 160;
+        try { await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 160 })); } catch { /* expected */ }
+        console.timeEnd('Warmup');
+      })();
 
-      // Load descriptors (cached + chunked)
       setLoadingDescriptors(true);
-      const descriptors = await getDescriptorsWithCache();
+      const [_, descriptors] = await Promise.all([warmupPromise, getDescriptorsWithCache()]);
       setLoadingDescriptors(false);
 
       // Stats
@@ -544,6 +538,7 @@ const AdminCheckIn = () => {
       setParticipantsCache(resolvedData as ParticipantData[]);
       console.log(`✅ Participant map ready: ${participantMapRef.current.size}`);
 
+      setLoadProgress(100);
       setReadyToScan(true);
     }
     initialize();
@@ -567,7 +562,7 @@ const AdminCheckIn = () => {
       try {
         const det = await faceapi.detectSingleFace(
           videoRef.current,
-          new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: MIN_DETECTION_CONFIDENCE })
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: MIN_DETECTION_CONFIDENCE })
         ).withFaceLandmarks(true).withFaceDescriptor();
 
         if (!det) {
@@ -694,7 +689,7 @@ const AdminCheckIn = () => {
       } finally {
         isProcessingRef.current = false;
       }
-    }, 100);
+    }, 80);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
