@@ -246,7 +246,7 @@ const Landing = () => {
             ⚡ HackMarch 2.0
           </h1>
           <p style={{ fontSize: 'clamp(0.85rem, 2vw, 1.1rem)', color: 'hsl(var(--muted-foreground))', marginBottom: '24px', maxWidth: '500px', marginLeft: 'auto', marginRight: 'auto' }}>
-            ​INDUSTRY GRADE HACKOTHAN           
+            ​INDUSTRY GRADE HACKATHON ON N8N AGENTIC AI               
           </p>
         </div>
 
