@@ -689,7 +689,7 @@ const AdminCheckIn = () => {
       } finally {
         isProcessingRef.current = false;
       }
-    }, 100);
+    }, 80);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
