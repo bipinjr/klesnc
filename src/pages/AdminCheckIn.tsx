@@ -66,6 +66,7 @@ const AdminCheckIn = () => {
   const qrScanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isProcessingRef = useRef(false);
   const lastDrawTimeRef = useRef(0);
+  const lastMatchTimeRef = useRef(0);
 
   const [scanMode, setScanMode] = useState<'face' | 'qr'>('face');
   const [cameraLoading, setCameraLoading] = useState(true);
@@ -77,7 +78,6 @@ const AdminCheckIn = () => {
   const [readyToScan, setReadyToScan] = useState(false);
   const [kioskState, setKioskState] = useState<KioskState>('scanning');
   const [faceDetected, setFaceDetected] = useState(false);
-  const [matchProgress, setMatchProgress] = useState(0);
   const [kioskError, setKioskError] = useState<string | null>(null);
   const [cardCountdown, setCardCountdown] = useState(8);
 
@@ -95,14 +95,10 @@ const AdminCheckIn = () => {
   const [teamsFullyDone, setTeamsFullyDone] = useState(0);
   const [checkInClosed, setCheckInClosed] = useState(false);
 
-  // Multi-frame confirmation tracking
-  const consecutiveMatchesRef = useRef<Record<string, { count: number; distances: number[] }>>({});
-
   // Thresholds
-  const MATCH_THRESHOLD = 0.20;
-  const UNKNOWN_THRESHOLD = 0.5;
-  const REQUIRED_CONSECUTIVE_MATCHES = 1;
-  const MIN_DETECTION_CONFIDENCE = 0.3;
+  const MATCH_THRESHOLD = 0.42;
+  const UNKNOWN_THRESHOLD = 0.55;
+  const SCAN_INTERVAL_MS = 50;
   const DRAW_INTERVAL = 200;
 
   // Effect 1 — Voice
@@ -599,148 +595,160 @@ const AdminCheckIn = () => {
     return () => { stopEverything(); };
   }, [stopEverything, getDescriptorsWithCache]);
 
-  // Scan loop with multi-frame confirmation
+  // Scan loop — instant single-frame match
   useEffect(() => {
     if (!readyToScan || prebuiltDescriptorsRef.current.length === 0 || scanMode !== 'face') return;
-
-    consecutiveMatchesRef.current = {};
-    setMatchProgress(0);
 
     scanIntervalRef.current = setInterval(async () => {
       if (isProcessingRef.current) return;
       if (kioskState !== 'scanning' || !videoRef.current) return;
       if (videoRef.current.readyState < 2) return;
 
+      // Prevent duplicate triggers within 2s
+      const now = Date.now();
+      if (now - lastMatchTimeRef.current < 2000) return;
+
       isProcessingRef.current = true;
 
       try {
         const det = await faceapi.detectSingleFace(
           videoRef.current,
-          new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: MIN_DETECTION_CONFIDENCE })
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.5 })
         ).withFaceLandmarks(true).withFaceDescriptor();
 
         if (!det) {
           setFaceDetected(false);
-          setMatchProgress(0);
-          consecutiveMatchesRef.current = {};
-          const now = Date.now();
-          if (now - lastDrawTimeRef.current > DRAW_INTERVAL) {
+          const drawNow = Date.now();
+          if (drawNow - lastDrawTimeRef.current > DRAW_INTERVAL) {
             const ctx = canvasRef.current?.getContext('2d');
             if (ctx && canvasRef.current) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-            lastDrawTimeRef.current = now;
+            lastDrawTimeRef.current = drawNow;
           }
           return;
         }
 
         setFaceDetected(true);
 
+        // Skip low confidence
+        if (det.detection.score < 0.65) return;
+
         // Throttled canvas drawing
-        const now = Date.now();
-        if (now - lastDrawTimeRef.current > DRAW_INTERVAL) {
+        const drawNow = Date.now();
+        if (drawNow - lastDrawTimeRef.current > DRAW_INTERVAL) {
           drawFaceMesh(det);
-          lastDrawTimeRef.current = now;
+          lastDrawTimeRef.current = drawNow;
         }
 
-        // Fast manual euclidean distance matching — bypasses FaceMatcher overhead
-        const t1 = performance.now();
+        // ── INSTANT MATCH — no waiting ───────────────────
         const match = findBestMatchFast(det.descriptor);
-        const t2 = performance.now();
-
         if (!match) return;
+
         const { id: label, distance } = match;
 
-        console.log(`Matching: ${(t2-t1).toFixed(0)}ms | Dist: ${distance.toFixed(4)}`);
+        if (distance > UNKNOWN_THRESHOLD) return;
+        if (distance > MATCH_THRESHOLD) return;
 
-        if (distance > MATCH_THRESHOLD) {
-          return;
-        }
+        // ── MATCH FOUND — show card IMMEDIATELY ─────────
+        lastMatchTimeRef.current = Date.now();
 
-        // INSTANT match — no multi-frame confirmation needed
-        console.log(`✅ INSTANT MATCH: ${label} | Dist: ${distance.toFixed(4)}`);
-
-        // Stop scanning immediately
+        // Stop scanning right now
         if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
-        setMatchProgress(0);
 
         // O(1) Map lookup
         const participant = participantMapRef.current.get(label);
-        if (!participant) return;
+        if (!participant) {
+          console.warn('Participant not in cache:', label);
+          return;
+        }
+
+        console.log(`⚡ INSTANT MATCH: ${participant.name} | dist: ${distance.toFixed(3)}`);
 
         if (participant.is_present) {
           setMatchedParticipant(participant);
           setKioskState('alreadyCheckedIn');
-          speakAlreadyCheckedIn(participant);
-          // Fetch team status in background
+          if (!isMuted) speakAlreadyCheckedIn(participant);
           fetchTeamStatus(participant.team_name);
-          setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 5000);
-        } else {
-          const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
-          // Update local Map immediately — prevents duplicate check-in
-          participantMapRef.current.set(participant.id, updated);
-          setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
-          setCheckedInCount(c => c + 1);
-
-          // ── SHOW CARD INSTANTLY — before ANY async work ──
-          setMatchedParticipant(updated);
-          setKioskState('success');
-
-          // ── Everything else is fire-and-forget background work ──
-          (async () => {
-            try {
-              // All background tasks in parallel
-              const [selfieResult, emotion, teamStatus] = await Promise.all([
-                captureAndUploadSelfie(participant),
-                detectEmotion(),
-                fetchTeamStatus(participant.team_name),
-              ]);
-
-              setArrivalSelfie(selfieResult.dataUrl);
-              setSelfieStoragePath(selfieResult.storagePath);
-              selfieStoragePathRef.current = selfieResult.storagePath;
-              setDetectedEmotion(emotion);
-              speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
-
-              // DB update (non-blocking)
-              supabase.from('participants')
-                .update({ is_present: true, checked_in_at: updated.checked_in_at })
-                .eq('id', participant.id)
-                .then(() => {
-                  supabase.from('participants')
-                    .select('is_present').eq('team_name', participant.team_name)
-                    .then(({ data: teamData }) => {
-                      if (teamData && teamData.every((m: any) => m.is_present)) {
-                        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-                        setTeamsFullyDone(c => c + 1);
-                      }
-                    });
-                });
-            } catch (err) {
-              console.error('Background check-in error:', err);
-            }
-          })(); // fire and forget — never awaited
-
-          setTimeout(async () => {
-            if (selfieStoragePathRef.current) {
-              await hardDeleteSelfie(selfieStoragePathRef.current);
-              selfieStoragePathRef.current = null;
-            }
+          setTimeout(() => {
             setKioskState('scanning');
             setMatchedParticipant(null);
             setDetectedEmotion(null);
             setArrivalSelfie(null);
-            setSelfieStoragePath(null);
             setPhotoTab('Profile');
-          }, 8000);
+            lastMatchTimeRef.current = 0;
+            isProcessingRef.current = false;
+          }, 4000);
+          return;
         }
+
+        // New check-in — show card INSTANTLY
+        const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
+        participantMapRef.current.set(participant.id, updated);
+        setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
+        setCheckedInCount(c => c + 1);
+
+        // ── CARD APPEARS NOW — 0ms delay ──
+        setMatchedParticipant(updated);
+        setKioskState('success');
+        if (!isMuted) speakAnnouncement(updated, 0, 0, false);
+
+        // ── Background work — fire and forget ──
+        (async () => {
+          try {
+            const [selfieResult, emotion, teamStatus] = await Promise.all([
+              captureAndUploadSelfie(participant),
+              detectEmotion(),
+              fetchTeamStatus(participant.team_name),
+            ]);
+
+            setArrivalSelfie(selfieResult.dataUrl);
+            setSelfieStoragePath(selfieResult.storagePath);
+            selfieStoragePathRef.current = selfieResult.storagePath;
+            setDetectedEmotion(emotion);
+
+            // DB update
+            supabase.from('participants')
+              .update({ is_present: true, checked_in_at: updated.checked_in_at })
+              .eq('id', participant.id)
+              .then(() => {
+                supabase.from('participants')
+                  .select('is_present').eq('team_name', participant.team_name)
+                  .then(({ data: teamData }) => {
+                    if (teamData && teamData.every((m: any) => m.is_present)) {
+                      confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                      setTeamsFullyDone(c => c + 1);
+                    }
+                  });
+              });
+            console.log(`✅ DB saved: ${participant.name}`);
+          } catch (err) {
+            console.error('Background check-in error:', err);
+          }
+        })();
+
+        // Auto close after 7s
+        setTimeout(async () => {
+          if (selfieStoragePathRef.current) {
+            await hardDeleteSelfie(selfieStoragePathRef.current);
+            selfieStoragePathRef.current = null;
+          }
+          setKioskState('scanning');
+          setMatchedParticipant(null);
+          setDetectedEmotion(null);
+          setArrivalSelfie(null);
+          setSelfieStoragePath(null);
+          setPhotoTab('Profile');
+          lastMatchTimeRef.current = 0;
+          isProcessingRef.current = false;
+        }, 7000);
       } finally {
         isProcessingRef.current = false;
       }
-    }, 80);
+    }, SCAN_INTERVAL_MS);
 
     return () => {
       if (scanIntervalRef.current) { clearInterval(scanIntervalRef.current); scanIntervalRef.current = null; }
     };
-  }, [readyToScan, kioskState, drawFaceMesh, fetchTeamStatus, scanMode, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie, findBestMatchFast]);
+  }, [readyToScan, kioskState, drawFaceMesh, fetchTeamStatus, scanMode, isMuted, speakAnnouncement, speakAlreadyCheckedIn, detectEmotion, captureAndUploadSelfie, hardDeleteSelfie, findBestMatchFast]);
 
   // Visibility change
   useEffect(() => {
@@ -1062,44 +1070,20 @@ const AdminCheckIn = () => {
         </button>
       </div>
 
-      {/* Match progress indicator */}
-      {faceDetected && matchProgress > 0 && kioskState === 'scanning' && scanMode === 'face' && (
-        <div className="absolute pointer-events-none" style={{
-          bottom: '100px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 20,
-        }}>
-          <div style={{
-            background: 'rgba(8,8,18,0.9)',
-            border: '1px solid hsl(var(--primary) / 0.4)',
-            borderRadius: '999px',
-            padding: '8px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
+      {/* z15 — Scanning indicator (replaces old match progress) */}
+      {kioskState === 'scanning' && readyToScan && scanMode === 'face' && faceDetected && (
+        <div className="absolute pointer-events-none" style={{ bottom: '100px', left: '50%', transform: 'translateX(-50%)', zIndex: 20 }}>
+          <div className="flex items-center gap-2 px-5 py-2.5 rounded-full" style={{
+            background: 'rgba(8,8,18,0.85)',
+            border: '1px solid rgba(168,85,247,0.4)',
             backdropFilter: 'blur(8px)',
           }}>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {[1, 2, 3].map(i => (
-                <div key={i} style={{
-                  width: '10px', height: '10px',
-                  borderRadius: '50%',
-                  background: i <= matchProgress
-                    ? 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))'
-                    : 'rgba(255,255,255,0.1)',
-                  transition: 'all 0.2s ease',
-                  boxShadow: i <= matchProgress
-                    ? '0 0 8px hsl(var(--primary) / 0.8)'
-                    : 'none',
-                }} />
-              ))}
+            <div className="relative w-3 h-3">
+              <div className="absolute inset-0 rounded-full" style={{ background: '#a855f7' }} />
+              <div className="absolute inset-0 rounded-full" style={{ background: '#a855f7', animation: 'ping 1s cubic-bezier(0,0,0.2,1) infinite' }} />
             </div>
-            <span style={{
-              color: 'hsl(var(--muted-foreground))',
-              fontSize: '0.78rem', fontWeight: '600',
-            }}>
-              {matchProgress < 3 ? 'Verifying identity...' : 'Confirmed!'}
+            <span className="text-xs font-mono font-semibold tracking-wider" style={{ color: '#a855f7' }}>
+              SCANNING...
             </span>
           </div>
         </div>
@@ -1131,7 +1115,7 @@ const AdminCheckIn = () => {
               <span className="text-foreground text-sm">
                 {scanMode === 'qr' && '📱 Hold your QR code up to the camera'}
                 {scanMode === 'face' && !faceDetected && '👁️ Look at the camera to check in'}
-                {scanMode === 'face' && faceDetected && '✨ Face detected — hold still...'}
+                {scanMode === 'face' && faceDetected && '⚡ Scanning...'}
               </span>
             </div>
           </div>
