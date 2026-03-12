@@ -101,9 +101,9 @@ const AdminCheckIn = () => {
   // Thresholds
   const MATCH_THRESHOLD = 0.20;
   const UNKNOWN_THRESHOLD = 0.5;
-  const REQUIRED_CONSECUTIVE_MATCHES = 3;
-  const MIN_DETECTION_CONFIDENCE = 0.5;
-  const DRAW_INTERVAL = 150;
+  const REQUIRED_CONSECUTIVE_MATCHES = 1;
+  const MIN_DETECTION_CONFIDENCE = 0.3;
+  const DRAW_INTERVAL = 200;
 
   // Effect 1 — Voice
   const [isMuted, setIsMuted] = useState(false);
