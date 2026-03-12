@@ -460,7 +460,12 @@ const AdminCheckIn = () => {
         const descriptors = parsed.map((item: any) =>
           new faceapi.LabeledFaceDescriptors(item.label, item.descriptors.map((d: number[]) => new Float32Array(d)))
         );
-        console.log(`✅ Loaded ${descriptors.length} descriptors from cache`);
+        // Populate prebuilt descriptors from cache too
+        prebuiltDescriptorsRef.current = parsed.map((item: any) => ({
+          id: item.label,
+          descriptor: new Float32Array(item.descriptors[0]),
+        }));
+        console.log(`✅ Loaded ${descriptors.length} descriptors from cache (prebuilt ready)`);
         return descriptors;
       }
     } catch (e) {
@@ -692,42 +697,52 @@ const AdminCheckIn = () => {
 
         if (participant.is_present) {
           setMatchedParticipant(participant);
-          await fetchTeamStatus(participant.team_name);
           setKioskState('alreadyCheckedIn');
           speakAlreadyCheckedIn(participant);
+          // Fetch team status in background
+          fetchTeamStatus(participant.team_name);
           setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); setDetectedEmotion(null); setArrivalSelfie(null); setPhotoTab('Profile'); }, 5000);
         } else {
-          await supabase.from('participants')
-            .update({ is_present: true, checked_in_at: new Date().toISOString() })
-            .eq('id', participant.id);
           const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
-          // Update local Map — no full refetch
+          // Update local Map immediately
           participantMapRef.current.set(participant.id, updated);
           setParticipantsCache(prev => prev.map(p => p.id === participant.id ? updated : p));
           setCheckedInCount(c => c + 1);
 
-          const { dataUrl: selfieDataUrl, storagePath: selfiePath } = await captureAndUploadSelfie(participant);
-          setArrivalSelfie(selfieDataUrl);
-          setSelfieStoragePath(selfiePath);
-          selfieStoragePathRef.current = selfiePath;
-
-          const emotion = await detectEmotion();
-          setDetectedEmotion(emotion);
-
+          // ── SHOW CARD IMMEDIATELY ──
           setMatchedParticipant(updated);
-          const teamStatus = await fetchTeamStatus(participant.team_name);
           setKioskState('success');
+
+          // ── Do everything else in parallel/background ──
+          const [selfieResult, emotion, teamStatus] = await Promise.all([
+            captureAndUploadSelfie(participant),
+            detectEmotion(),
+            fetchTeamStatus(participant.team_name),
+          ]);
+
+          setArrivalSelfie(selfieResult.dataUrl);
+          setSelfieStoragePath(selfieResult.storagePath);
+          selfieStoragePathRef.current = selfieResult.storagePath;
+          setDetectedEmotion(emotion);
           speakAnnouncement(updated, teamStatus.checkedIn, teamStatus.total, teamStatus.verified);
 
-          const { data: teamData } = await supabase.from('participants')
-            .select('is_present').eq('team_name', participant.team_name);
-          if (teamData && teamData.every((m: any) => m.is_present)) {
-            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-            setTeamsFullyDone(c => c + 1);
-          }
+          // DB update + confetti check in background (non-blocking)
+          supabase.from('participants')
+            .update({ is_present: true, checked_in_at: updated.checked_in_at })
+            .eq('id', participant.id)
+            .then(() => {
+              supabase.from('participants')
+                .select('is_present').eq('team_name', participant.team_name)
+                .then(({ data: teamData }) => {
+                  if (teamData && teamData.every((m: any) => m.is_present)) {
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                    setTeamsFullyDone(c => c + 1);
+                  }
+                });
+            });
 
           setTimeout(async () => {
-            await hardDeleteSelfie(selfiePath);
+            await hardDeleteSelfie(selfieResult.storagePath);
             setKioskState('scanning');
             setMatchedParticipant(null);
             setDetectedEmotion(null);

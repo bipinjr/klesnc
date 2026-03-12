@@ -161,7 +161,12 @@ const CheckIn = () => {
         const descriptors = parsed.map((item: any) =>
           new faceapi.LabeledFaceDescriptors(item.label, item.descriptors.map((d: number[]) => new Float32Array(d)))
         );
-        console.log(`✅ Loaded ${descriptors.length} descriptors from cache`);
+        // Populate prebuilt descriptors from cache too
+        prebuiltDescriptorsRef.current = parsed.map((item: any) => ({
+          id: item.label,
+          descriptor: new Float32Array(item.descriptors[0]),
+        }));
+        console.log(`✅ Loaded ${descriptors.length} descriptors from cache (prebuilt ready)`);
         return descriptors;
       }
     } catch (e) {
@@ -460,29 +465,32 @@ const CheckIn = () => {
 
         if (participant.is_present) {
           setMatchedParticipant(participant);
-          await fetchTeamStatus(participant.team_name);
           setKioskState('alreadyCheckedIn');
+          fetchTeamStatus(participant.team_name); // background
           setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 5000);
         } else {
-          // Update DB
-          await supabase.from('participants')
-            .update({ is_present: true, checked_in_at: new Date().toISOString() })
-            .eq('id', participant.id);
-
-          // Update local Map only — no full refetch
           const updated = { ...participant, is_present: true, checked_in_at: new Date().toISOString() };
           participantMapRef.current.set(participant.id, updated);
 
+          // ── SHOW CARD IMMEDIATELY ──
           setMatchedParticipant(updated);
           setCheckedInCount(c => c + 1);
-          await fetchTeamStatus(participant.team_name);
           setKioskState('success');
 
-          const { data: teamData } = await supabase.from('participants')
-            .select('is_present').eq('team_name', participant.team_name);
-          if (teamData && teamData.every((m: any) => m.is_present)) {
-            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-          }
+          // ── DB + team status in background ──
+          fetchTeamStatus(participant.team_name);
+          supabase.from('participants')
+            .update({ is_present: true, checked_in_at: updated.checked_in_at })
+            .eq('id', participant.id)
+            .then(() => {
+              supabase.from('participants')
+                .select('is_present').eq('team_name', participant.team_name)
+                .then(({ data: teamData }) => {
+                  if (teamData && teamData.every((m: any) => m.is_present)) {
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                  }
+                });
+            });
 
           setTimeout(() => { setKioskState('scanning'); setMatchedParticipant(null); }, 8000);
         }
