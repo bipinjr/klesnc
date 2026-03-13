@@ -278,6 +278,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      next_registration_id: { Args: never; Returns: string }
       update_participant_after_registration: {
         Args: {
           p_face_descriptor?: Json

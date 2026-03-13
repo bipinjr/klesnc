@@ -241,10 +241,7 @@ const RegisterForm = () => {
         }
       }
 
-      // 4. Generate registration ID base from team ID
-      const regBase = `HM_${teamId.substring(0, 8).toUpperCase()}`;
-
-      // 5. Upload photos + insert participants
+      // 4. Generate sequential registration IDs
       setSubmitStep('Saving participant details...');
       const insertedParticipants: any[] = [];
 
@@ -267,8 +264,9 @@ const RegisterForm = () => {
           }
         }
 
-        // Insert participant (generate ID client-side, no .select() needed)
-        const participantRegId = `${regBase}_${i + 1}`;
+        // Get sequential registration ID from database
+        const { data: regIdData } = await supabase.rpc('next_registration_id' as any);
+        const participantRegId = (regIdData as string) || `KLEHACK_${Date.now()}_${i + 1}`;
         const { error: pErr } = await supabase.from('participants').insert({
           team_id: teamId,
           team_name: teamName.trim(),
