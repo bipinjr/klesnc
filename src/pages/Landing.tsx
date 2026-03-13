@@ -555,7 +555,7 @@ const Landing = () => {
           }}>
             Our Faculty Guides
           </h2>
-          <div style={{
+          <div className="faculty-grid" style={{
             display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', justifyItems: 'center', alignItems: 'stretch', gap: '20px', maxWidth: '900px', margin: '0 auto'
           }}>
           <style>{`
