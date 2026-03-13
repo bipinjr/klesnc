@@ -24,6 +24,10 @@ import tejasPhoto from '@/assets/team/tejas.png';
 import surajPhoto from '@/assets/team/suraj.png';
 import saiPhoto from '@/assets/team/sai.png';
 import manojPhoto from '@/assets/team/manoj.png';
+import manojSmPhoto from '@/assets/team/manoj-sm.png';
+import raghavaPhoto from '@/assets/team/raghava.png';
+import senthilPhoto from '@/assets/team/senthil.png';
+import hruthikPhoto from '@/assets/team/hruthik.png';
 
 const TEAM_MEMBERS = [
 {
@@ -784,6 +788,107 @@ const Landing = () => {
                   margin: 0
                 }}>
                   Event Organiser
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Student Co-ordinators Section */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        padding: '50px 24px 60px',
+        textAlign: 'center'
+      }}>
+        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(34,211,238,0.10)',
+            border: '1px solid rgba(34,211,238,0.25)',
+            borderRadius: '999px', padding: '6px 18px',
+            marginBottom: '20px'
+          }}>
+            <span>🎓</span>
+            <span style={{ color: '#22d3ee', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.12em' }}>
+              STUDENT CO-ORDINATORS
+            </span>
+          </div>
+          <h2 style={{
+            background: 'linear-gradient(135deg, #f1f0ff, #a5f3fc, #06b6d4)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            fontSize: 'clamp(1.4rem, 3vw, 2rem)',
+            fontWeight: '800', lineHeight: 1.2, margin: '0 0 36px',
+            fontFamily: "'Space Grotesk', sans-serif"
+          }}>
+            Student Co-ordinators
+          </h2>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
+          }}>
+            {[
+              { name: 'Manoj S M', photo: manojSmPhoto },
+              { name: 'Raghava G V', photo: raghavaPhoto },
+              { name: 'Senthilvelan Murugan', photo: senthilPhoto },
+              { name: 'Hruthik', photo: hruthikPhoto },
+            ].map((coord, i) => (
+              <div key={coord.name} style={{
+                background: 'rgba(18,18,32,0.85)',
+                border: '1px solid rgba(34,211,238,0.15)',
+                borderRadius: '20px',
+                padding: '32px 28px 28px',
+                backdropFilter: 'blur(14px)',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+                textAlign: 'center',
+                width: '190px',
+                animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <div style={{
+                  position: 'absolute', top: 0, left: 0, right: 0,
+                  height: '2.5px',
+                  background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                  opacity: 0.5
+                }} />
+                <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 16px' }}>
+                  <div style={{
+                    position: 'absolute', inset: '-4px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                    opacity: 0.4
+                  }} />
+                  <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
+                  <img
+                    src={coord.photo}
+                    alt={coord.name}
+                    style={{
+                      position: 'relative', zIndex: 2,
+                      width: '100px', height: '100px',
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      objectPosition: 'top center',
+                      display: 'block',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                    }}
+                  />
+                </div>
+                <h3 style={{
+                  color: '#f1f0ff',
+                  fontSize: '1.05rem',
+                  fontWeight: '700',
+                  margin: '0 0 6px',
+                  fontFamily: "'Space Grotesk', sans-serif"
+                }}>
+                  {coord.name}
+                </h3>
+                <p style={{
+                  color: 'rgba(34,211,238,0.7)',
+                  fontSize: '0.75rem',
+                  fontWeight: '600',
+                  margin: 0
+                }}>
+                  Student Co-ordinator
                 </p>
               </div>
             ))}
