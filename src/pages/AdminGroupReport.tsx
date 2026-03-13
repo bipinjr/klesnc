@@ -57,6 +57,7 @@ const AdminGroupReport = () => {
         registered_at: t.registered_at,
         payment_verified: t.payment_verified ?? false,
         payment_screenshot_url: t.payment_screenshot_url,
+        transaction_id: t.transaction_id || null,
         fully_checked_in: t.fully_checked_in ?? false,
         member_count: members.length,
         checked_in_count: members.filter((m: any) => m.is_present).length,
