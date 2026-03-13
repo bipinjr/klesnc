@@ -555,9 +555,17 @@ const Landing = () => {
           }}>
             Our Faculty Guides
           </h2>
-          <div style={{
-            display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
+          <div className="faculty-grid" style={{
+            display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', justifyItems: 'center', alignItems: 'stretch', gap: '20px', maxWidth: '900px', margin: '0 auto'
           }}>
+          <style>{`
+            @media (max-width: 768px) {
+              .faculty-grid { grid-template-columns: repeat(2, 1fr) !important; }
+            }
+            @media (max-width: 480px) {
+              .faculty-grid { grid-template-columns: 1fr !important; }
+            }
+          `}</style>
             {[
               { name: 'Sharada C', photo: sharadaPhoto, role: "Co-ordinator ( Department of Computer Application's)" },
               { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
@@ -572,7 +580,7 @@ const Landing = () => {
                 backdropFilter: 'blur(14px)',
                 boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
                 textAlign: 'center',
-                width: '200px',
+                width: '100%', maxWidth: '200px',
                 animation: `fadeSlideIn 0.5s ease ${i * 0.15}s both`,
                 position: 'relative',
                 overflow: 'hidden'
