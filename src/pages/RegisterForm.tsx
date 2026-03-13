@@ -121,7 +121,7 @@ const RegisterForm = () => {
 
   const canProceedStep1 = teamName.trim().length >= 3 && teamNameStatus === 'available' && college.trim().length > 0 && domain !== '';
   const canProceedStep2 = members.slice(0, teamSize).every((m) => m.name && m.email && m.phone && m.photo);
-  const canProceedStep3 = !!paymentFile;
+  const canProceedStep3 = !!paymentFile && !!transactionId.trim();
 
   const validateStep = (): boolean => {
     setError('');
