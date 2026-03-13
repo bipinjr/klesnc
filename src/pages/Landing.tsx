@@ -16,6 +16,9 @@ import kleSocietyLogo from '@/assets/sponsors/kle-society.png';
 import naacLogo from '@/assets/sponsors/naac.png';
 import kleMcaLogo from '@/assets/sponsors/kle-mca.png';
 import kleBcaLogo from '@/assets/sponsors/kle-bca.webp';
+import preethaPhoto from '@/assets/team/preetha.png';
+import suhasPhoto from '@/assets/team/suhas.png';
+import swethaPhoto from '@/assets/team/swetha.png';
 
 const TEAM_MEMBERS = [
 {
@@ -510,6 +513,106 @@ const Landing = () => {
                 <img src={sponsor.src} alt={sponsor.alt} style={{ height: sponsor.h, width: 'auto', objectFit: 'contain' }} />
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Faculty Co-ordinators Section */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        padding: '50px 24px 60px',
+        textAlign: 'center'
+      }}>
+        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(6,182,212,0.10)',
+            border: '1px solid rgba(6,182,212,0.25)',
+            borderRadius: '999px', padding: '6px 18px',
+            marginBottom: '20px'
+          }}>
+            <span>👩‍🏫</span>
+            <span style={{ color: '#22d3ee', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.12em' }}>
+              FACULTY CO-ORDINATORS
+            </span>
+          </div>
+          <h2 style={{
+            background: 'linear-gradient(135deg, #f1f0ff, #a5f3fc, #06b6d4)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            fontSize: 'clamp(1.4rem, 3vw, 2rem)',
+            fontWeight: '800', lineHeight: 1.2, margin: '0 0 36px',
+            fontFamily: "'Space Grotesk', sans-serif"
+          }}>
+            Our Faculty Guides
+          </h2>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
+          }}>
+            {[
+              { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
+              { name: 'Suhas Shreevathsa S', photo: suhasPhoto, role: 'Faculty Co-Ordinator' },
+              { name: 'Swetha Bai', photo: swethaPhoto, role: 'Faculty Co-Ordinator' },
+            ].map((faculty, i) => (
+              <div key={faculty.name} style={{
+                background: 'rgba(18,18,32,0.85)',
+                border: '1px solid rgba(6,182,212,0.15)',
+                borderRadius: '20px',
+                padding: '32px 28px 28px',
+                backdropFilter: 'blur(14px)',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+                textAlign: 'center',
+                width: '200px',
+                animation: `fadeSlideIn 0.5s ease ${i * 0.15}s both`,
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <div style={{
+                  position: 'absolute', top: 0, left: 0, right: 0,
+                  height: '2.5px',
+                  background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                  opacity: 0.5
+                }} />
+                <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 16px' }}>
+                  <div style={{
+                    position: 'absolute', inset: '-4px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                    opacity: 0.4
+                  }} />
+                  <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
+                  <img
+                    src={faculty.photo}
+                    alt={faculty.name}
+                    style={{
+                      position: 'relative', zIndex: 2,
+                      width: '100px', height: '100px',
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      objectPosition: 'top center',
+                      display: 'block',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                    }}
+                  />
+                </div>
+                <h3 style={{
+                  color: '#f1f0ff',
+                  fontSize: '1.05rem',
+                  fontWeight: '700',
+                  margin: '0 0 6px',
+                  fontFamily: "'Space Grotesk', sans-serif"
+                }}>
+                  {faculty.name}
+                </h3>
+                <p style={{
+                  color: 'rgba(34,211,238,0.7)',
+                  fontSize: '0.75rem',
+                  fontWeight: '600',
+                  margin: 0
+                }}>
+                  {faculty.role}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </div>
