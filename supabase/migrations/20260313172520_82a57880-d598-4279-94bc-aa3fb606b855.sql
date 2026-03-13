@@ -1,0 +1,1 @@
+SELECT setval('public.registration_seq', GREATEST((SELECT COUNT(*) FROM participants), 1), true);
