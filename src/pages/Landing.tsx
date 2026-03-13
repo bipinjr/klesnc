@@ -19,6 +19,7 @@ import kleBcaLogo from '@/assets/sponsors/kle-bca.webp';
 import preethaPhoto from '@/assets/team/preetha.png';
 import suhasPhoto from '@/assets/team/suhas.png';
 import swethaPhoto from '@/assets/team/swetha.png';
+import sharadaPhoto from '@/assets/team/sharada.png';
 import shreedharPhoto from '@/assets/team/shreedhar.png';
 import tejasPhoto from '@/assets/team/tejas.png';
 import surajPhoto from '@/assets/team/suraj.png';
