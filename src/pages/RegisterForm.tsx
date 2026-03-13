@@ -151,6 +151,7 @@ const RegisterForm = () => {
     }
     if (step === 3) {
       if (!paymentFile) {setError('Please upload payment screenshot');return false;}
+      if (!transactionId.trim()) {setError('Transaction ID is required');return false;}
       return true;
     }
     return true;
