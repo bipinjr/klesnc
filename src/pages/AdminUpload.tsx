@@ -115,7 +115,7 @@ const AdminUpload = () => {
   const [teamCollege, setTeamCollege] = useState('');
   const [teamSize, setTeamSize] = useState(4);
   const [domain, setDomain] = useState('');
-  const DOMAINS = ['BCA', 'B.Tech', 'BE'];
+  const DOMAINS = ['BCA', 'B.Tech', 'BE', 'Other'];
   const emptyMember = () => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' });
   const [members, setMembers] = useState(Array.from({ length: 4 }, emptyMember));
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
