@@ -232,10 +232,13 @@ const RegisterForm = () => {
         from('payment-screenshots').
         upload(paymentPath, paymentFile, { upsert: true });
         if (!payErr) {
-          await supabase.rpc('update_team_payment_url' as any, {
+          const { data: rpcResult, error: rpcErr } = await supabase.rpc('update_team_payment_url' as any, {
             p_team_id: teamId,
             p_payment_url: paymentPath
           });
+          if (rpcErr || rpcResult === false) {
+            console.warn('RPC payment update failed, path stored:', paymentPath, rpcErr?.message);
+          }
         } else {
           console.warn('Payment upload warning:', payErr.message);
         }
