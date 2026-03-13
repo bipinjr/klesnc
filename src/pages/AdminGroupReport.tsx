@@ -258,6 +258,7 @@ const AdminGroupReport = () => {
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">DOMAIN</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">MEMBERS</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">PAYMENT</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">TXN ID</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">SCREENSHOT</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">CHECK-IN</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">REGISTERED</th>
