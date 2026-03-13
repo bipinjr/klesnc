@@ -1,0 +1,1 @@
+ALTER SEQUENCE public.registration_seq RESTART WITH 1;
