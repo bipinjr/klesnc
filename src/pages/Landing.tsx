@@ -440,6 +440,7 @@ const Landing = () => {
             href="https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => { e.preventDefault(); window.open('https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao', '_blank', 'noopener,noreferrer'); }}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '8px',
               background: 'rgba(37,211,102,0.15)', border: '1px solid rgba(37,211,102,0.4)',
