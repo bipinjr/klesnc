@@ -253,7 +253,7 @@ const Landing = () => {
       <ParticleCanvas />
 
       {/* Hero section — fits exactly one viewport */}
-      <div className="relative z-10" style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px 20px', textAlign: 'center' as const }}>
+      <div className="relative z-10" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px 20px', textAlign: 'center' as const }}>
         <div style={{ animation: 'fadeSlideIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: 'clamp(2.2rem, 6vw, 4rem)', fontWeight: 800, marginBottom: '8px', fontFamily: "'Space Grotesk', sans-serif" }} className="gradient-text">
             ⚡ HackMarch 2.0
