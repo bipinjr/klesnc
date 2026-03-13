@@ -559,10 +559,10 @@ const Landing = () => {
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
           }}>
             {[
-              { name: 'Sharada C', photo: sharadaPhoto, role: 'Co-ordinator (Computer Application)' },
+              { name: 'Sharada C', photo: sharadaPhoto, role: "Co-ordinator ( Department of Computer Application's)" },
               { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
               { name: 'Suhas Shreevathsa S', photo: suhasPhoto, role: 'Faculty Co-Ordinator' },
-              { name: 'Swetha Bai', photo: swethaPhoto, role: 'Faculty Co-Ordinator' },
+              { name: 'Swetha Bai M', photo: swethaPhoto, role: 'Faculty Co-Ordinator' },
             ].map((faculty, i) => (
               <div key={faculty.name} style={{
                 background: 'rgba(18,18,32,0.85)',
