@@ -660,7 +660,7 @@ const RegisterForm = () => {
                   {paymentPreview && <img src={paymentPreview} className="w-10 h-10 rounded-lg object-cover" />}
                   <div className="text-sm">
                     <p className="text-foreground font-medium">💳 Payment</p>
-                    <p className="text-xs text-muted-foreground">₹500 · Pending Verification</p>
+                    <p className="text-xs text-muted-foreground"><p className="text-xs text-muted-foreground">₹1200 · Pending Verification</p></p>
                   </div>
                 </div>
               </div>
