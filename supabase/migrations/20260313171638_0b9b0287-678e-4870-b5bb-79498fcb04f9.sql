@@ -1,0 +1,1 @@
+ALTER TABLE public.teams ADD COLUMN transaction_id text DEFAULT NULL;
