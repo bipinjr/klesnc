@@ -580,7 +580,7 @@ const Landing = () => {
                 backdropFilter: 'blur(14px)',
                 boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
                 textAlign: 'center',
-                width: '200px',
+                width: '100%', maxWidth: '200px',
                 animation: `fadeSlideIn 0.5s ease ${i * 0.15}s both`,
                 position: 'relative',
                 overflow: 'hidden'
