@@ -31,7 +31,7 @@ const RegisterLanding = () => {
             '📅 28th March 2026',
             '📍 KLE BCA , RAJAJINAGAR',
             '⏰ 8 Hours',
-            '🏆 ₹50,000 Prize Pool',
+            '🏆 ₹60,000 Prize Pool',
           ].map(chip => (
             <div key={chip} className="glass px-4 py-2 rounded-full text-sm text-foreground border border-primary/20">
               {chip}
