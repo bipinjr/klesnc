@@ -12,6 +12,7 @@ interface TeamRow {
   registered_at: string;
   payment_verified: boolean;
   payment_screenshot_url: string | null;
+  transaction_id: string | null;
   fully_checked_in: boolean;
   member_count: number;
   checked_in_count: number;
