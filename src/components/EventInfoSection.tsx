@@ -188,7 +188,7 @@ const EventInfoSection = () =>
           </div>
         </div>
 
-        {/* Problem Statement */}
+        {/* Hackathon Info */}
         <div style={{
         ...cardStyle,
         border: '1px solid rgba(168,85,247,0.25)',
@@ -202,10 +202,10 @@ const EventInfoSection = () =>
         }} />
           <div style={cardHeading}>
             <span style={{ fontSize: '1.4rem' }}>🧠</span>
-            <h3 style={cardTitle}>Problem Statement Clue</h3>
+            <h3 style={cardTitle}>Here We Go — What to Expect</h3>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '12px' }}>
-            {PROBLEM_CLUES.map((item, i) =>
+            {HACKATHON_INFO.map((item, i) =>
           <div key={i} style={{
             display: 'flex', alignItems: 'flex-start', gap: '12px',
             padding: '14px 16px',
@@ -214,6 +214,24 @@ const EventInfoSection = () =>
           }}>
                 <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{item.icon}</span>
                 <span style={{ color: 'rgba(241,240,255,0.7)', fontSize: '0.88rem', lineHeight: '1.6' }}>{item.text}</span>
+              </div>
+          )}
+          </div>
+
+          {/* FAQ */}
+          <div style={{ marginTop: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+              <span style={{ fontSize: '1.1rem' }}>❓</span>
+              <span style={{ color: '#f1f0ff', fontSize: '0.95rem', fontWeight: '700' }}>FAQ</span>
+            </div>
+            {FAQ_ITEMS.map((faq, i) =>
+          <div key={i} style={{
+            padding: '14px 16px', marginBottom: '10px',
+            background: 'rgba(124,58,237,0.06)', border: '1px solid rgba(124,58,237,0.12)',
+            borderRadius: '12px'
+          }}>
+                <p style={{ color: '#a855f7', fontSize: '0.88rem', fontWeight: '600', margin: '0 0 6px' }}>{faq.q}</p>
+                <p style={{ color: 'rgba(241,240,255,0.65)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>{faq.a}</p>
               </div>
           )}
           </div>
