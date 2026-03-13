@@ -122,7 +122,7 @@ const EventInfoSection = () =>
                 <span style={{ color: '#a855f7', fontWeight: '600' }}>📆 Date: </span>28th March 2026
               </div>
               <div style={{ marginBottom: '8px' }}>
-                <span style={{ color: '#a855f7', fontWeight: '600' }}>⏰ Time: </span>9:00 AM – 8:00 PM
+                <span style={{ color: '#a855f7', fontWeight: '600' }}>⏰ Time: </span>8:00 AM – 8:00 PM
               </div>
               <div>
                 <span style={{ color: '#a855f7', fontWeight: '600' }}>⏱ Duration: </span>8 Hours Hackathon
