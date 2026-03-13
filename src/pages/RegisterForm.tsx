@@ -121,7 +121,7 @@ const RegisterForm = () => {
 
   const canProceedStep1 = teamName.trim().length >= 3 && teamNameStatus === 'available' && college.trim().length > 0 && domain !== '';
   const canProceedStep2 = members.slice(0, teamSize).every((m) => m.name && m.email && m.phone && m.photo);
-  const canProceedStep3 = !!paymentFile;
+  const canProceedStep3 = !!paymentFile && !!transactionId.trim();
 
   const validateStep = (): boolean => {
     setError('');
@@ -151,6 +151,7 @@ const RegisterForm = () => {
     }
     if (step === 3) {
       if (!paymentFile) {setError('Please upload payment screenshot');return false;}
+      if (!transactionId.trim()) {setError('Transaction ID is required');return false;}
       return true;
     }
     return true;
@@ -586,7 +587,7 @@ const RegisterForm = () => {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm text-foreground mb-1.5">Transaction ID (optional)</label>
+              <label className="block text-sm text-foreground mb-1.5">Transaction ID <span className="text-destructive">*</span></label>
               <input value={transactionId} onChange={(e) => setTransactionId(e.target.value)}
             className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm"
             placeholder="Enter UPI transaction ID" />
