@@ -29,6 +29,7 @@ import manojSmPhoto from '@/assets/team/manoj-sm.png';
 import raghavaPhoto from '@/assets/team/raghava.png';
 import senthilPhoto from '@/assets/team/senthil.png';
 import hruthikPhoto from '@/assets/team/hruthik.png';
+import principalPhoto from '@/assets/team/principal.jpg';
 
 const TEAM_MEMBERS = [
 {
