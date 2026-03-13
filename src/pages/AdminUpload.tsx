@@ -115,7 +115,7 @@ const AdminUpload = () => {
   const [teamCollege, setTeamCollege] = useState('');
   const [teamSize, setTeamSize] = useState(4);
   const [domain, setDomain] = useState('');
-  const DOMAINS = ['BCA', 'B.Tech', 'BE'];
+  const DOMAINS = ['BCA', 'B.Tech', 'BE', 'Other'];
   const emptyMember = () => ({ name: '', regId: '', email: '', phone: '', college: '', photo: null as File | null, photoPreview: '' });
   const [members, setMembers] = useState(Array.from({ length: 4 }, emptyMember));
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
@@ -491,14 +491,22 @@ const AdminUpload = () => {
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Domain *</label>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   {DOMAINS.map(d => (
                     <button key={d} onClick={() => setDomain(d)}
-                      className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${domain === d ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
+                      className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${(d === 'Other' ? !DOMAINS.slice(0, -1).includes(domain) && domain !== '' : domain === d) ? 'gradient-purple-bg text-primary-foreground' : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:border-primary/50'}`}>
                       {d}
                     </button>
                   ))}
                 </div>
+                {(!DOMAINS.slice(0, -1).includes(domain) && domain !== '') && (
+                  <input
+                    value={domain === 'Other' ? '' : domain}
+                    onChange={(e) => setDomain(e.target.value || 'Other')}
+                    placeholder="Enter custom domain"
+                    className="w-full mt-2 px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm"
+                  />
+                )}
               </div>
             </div>
           </div>

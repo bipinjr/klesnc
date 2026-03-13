@@ -31,7 +31,7 @@ interface MemberData {
   photoPreview: string;
 }
 
-const DOMAINS = ['BCA', 'B.Tech', 'BE'];
+const DOMAINS = ['BCA', 'B.Tech', 'BE', 'Other'];
 const sectionColors = ['border-[#a855f7]', 'border-[#7c3aed]', 'border-[#6366f1]', 'border-[#4f46e5]'];
 const sectionLabels = ['👑 Team Leader', '👤 Member 2', '👤 Member 3', '👤 Member 4'];
 
@@ -136,7 +136,7 @@ const RegisterForm = () => {
       }
       if (teamNameStatus !== 'available') {setError('Please wait for team name check');return false;}
       if (!college.trim()) {setError('College name is required');return false;}
-      if (!domain) {setError('Please select your domain / course');return false;}
+      if (!domain || domain === 'Other') {setError('Please select or enter your domain / course');return false;}
       return true;
     }
     if (step === 2) {
@@ -445,11 +445,23 @@ const RegisterForm = () => {
 
               <div>
                 <label className="block text-sm text-foreground mb-1.5">Domain / Course <span className="text-destructive">*</span></label>
-                <select value={domain} onChange={(e) => {setDomain(e.target.value);setError('');}}
+                <select value={DOMAINS.includes(domain) ? domain : domain ? 'Other' : ''} onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'Other') { setDomain('Other'); } else { setDomain(val); }
+                  setError('');
+                }}
               className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm">
                   <option value="">Select your course</option>
                   {DOMAINS.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
+                {(domain === 'Other' || (!DOMAINS.slice(0, -1).includes(domain) && domain !== '')) && (
+                  <input
+                    value={domain === 'Other' ? '' : domain}
+                    onChange={(e) => setDomain(e.target.value || 'Other')}
+                    placeholder="Enter your domain / course"
+                    className="w-full mt-2 px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm"
+                  />
+                )}
               </div>
             </div>
 
