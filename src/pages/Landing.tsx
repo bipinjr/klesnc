@@ -437,10 +437,10 @@ const Landing = () => {
             Get a head start and prepare for HackMarch 2.0. Join our WhatsApp community for updates & details.
           </p>
           <a
-            href="https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao"
+            href="https://wa.me/join/CFdfzuYujBe3nkG1jxUvao"
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => { e.preventDefault(); window.open('https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao', '_blank', 'noopener,noreferrer'); }}
+            onClick={(e) => { e.preventDefault(); window.open('https://wa.me/join/CFdfzuYujBe3nkG1jxUvao', '_blank', 'noopener,noreferrer'); }}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '8px',
               background: 'rgba(37,211,102,0.15)', border: '1px solid rgba(37,211,102,0.4)',
