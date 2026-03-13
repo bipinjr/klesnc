@@ -13,13 +13,18 @@ const RULES = [
 'Organizers have the right to disqualify any team for misconduct'];
 
 
-const PROBLEM_CLUES = [
-{ icon: '🤖', text: 'Build a machine learning model using any ML algorithm of your choice' },
-{ icon: '🎯', text: 'The problem will be a classification problem with a target vector and multiple features' },
-{ icon: '⚙️', text: 'Teams may choose all or select features, or create new features using the given ones' },
-{ icon: '☁️', text: 'Develop the most accurate model and deploy it on any cloud platform' },
-{ icon: '📊', text: 'Organizers will use their own testing data to evaluate model accuracy — same data for all teams' },
-{ icon: '🏆', text: 'Highest accuracy wins. If tied, earliest code submission wins' }];
+const HACKATHON_INFO = [
+  { icon: '🚀', text: 'As part of the 8-hour hackathon, you are elected to build an Agentic AI solution for a proposed business problem. Problems come from real-world issues across different industries. 3 different problems will be chosen — all simple and equal in difficulty. Your true test is in understanding the problem and researching a solution using AI tools like ChatGPT.' },
+  { icon: '🛠️', text: 'Almost all problems share a common tech stack. Be well versed with: Frontend creation, Backend connection, Database integration (MongoDB or Supabase), VSCode & GitHub for submitting final solutions, and a fair understanding of popular LLM models and how to integrate them into your workflows.' },
+  { icon: '🤖', text: 'You are also expected to know how to build AI agents — most business processes will require intelligent execution via agents. The LLM models you choose may come from your own experience.' },
+  { icon: '🌐', text: 'You will be given access to high-speed internet and may use any AI assistant models of your choice to build the solution.' },
+  { icon: '⚖️', text: 'We value simple solutions that actually work over complex, beautiful solutions that don\'t. Judgement will be made by external examiners from the companies who proposed the problems.' },
+];
+
+const FAQ_ITEMS = [
+  { q: 'Can you choose the problem?', a: 'No. Once you arrive, you will pick a chit containing the problem statement. Once chosen, you cannot change it.' },
+  { q: 'How should I prepare?', a: 'Attend the free masterclass on Agentic AI & app development provided to all registered applicants online — learn the tech stack one week before and come prepared!' },
+];
 
 
 const AGENDA = [
@@ -183,7 +188,7 @@ const EventInfoSection = () =>
           </div>
         </div>
 
-        {/* Problem Statement */}
+        {/* Hackathon Info */}
         <div style={{
         ...cardStyle,
         border: '1px solid rgba(168,85,247,0.25)',
@@ -197,10 +202,10 @@ const EventInfoSection = () =>
         }} />
           <div style={cardHeading}>
             <span style={{ fontSize: '1.4rem' }}>🧠</span>
-            <h3 style={cardTitle}>Problem Statement Clue</h3>
+            <h3 style={cardTitle}>Here We Go — What to Expect</h3>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '12px' }}>
-            {PROBLEM_CLUES.map((item, i) =>
+            {HACKATHON_INFO.map((item, i) =>
           <div key={i} style={{
             display: 'flex', alignItems: 'flex-start', gap: '12px',
             padding: '14px 16px',
@@ -209,6 +214,24 @@ const EventInfoSection = () =>
           }}>
                 <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{item.icon}</span>
                 <span style={{ color: 'rgba(241,240,255,0.7)', fontSize: '0.88rem', lineHeight: '1.6' }}>{item.text}</span>
+              </div>
+          )}
+          </div>
+
+          {/* FAQ */}
+          <div style={{ marginTop: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+              <span style={{ fontSize: '1.1rem' }}>❓</span>
+              <span style={{ color: '#f1f0ff', fontSize: '0.95rem', fontWeight: '700' }}>FAQ</span>
+            </div>
+            {FAQ_ITEMS.map((faq, i) =>
+          <div key={i} style={{
+            padding: '14px 16px', marginBottom: '10px',
+            background: 'rgba(124,58,237,0.06)', border: '1px solid rgba(124,58,237,0.12)',
+            borderRadius: '12px'
+          }}>
+                <p style={{ color: '#a855f7', fontSize: '0.88rem', fontWeight: '600', margin: '0 0 6px' }}>{faq.q}</p>
+                <p style={{ color: 'rgba(241,240,255,0.65)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>{faq.a}</p>
               </div>
           )}
           </div>
