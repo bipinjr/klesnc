@@ -16,6 +16,9 @@ import kleSocietyLogo from '@/assets/sponsors/kle-society.png';
 import naacLogo from '@/assets/sponsors/naac.png';
 import kleMcaLogo from '@/assets/sponsors/kle-mca.png';
 import kleBcaLogo from '@/assets/sponsors/kle-bca.webp';
+import preethaPhoto from '@/assets/team/preetha.png';
+import suhasPhoto from '@/assets/team/suhas.png';
+import swethaPhoto from '@/assets/team/swetha.png';
 
 const TEAM_MEMBERS = [
 {
