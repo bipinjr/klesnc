@@ -559,6 +559,7 @@ const Landing = () => {
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
           }}>
             {[
+              { name: 'Sharada C', photo: sharadaPhoto, role: 'Co-ordinator (Computer Application)' },
               { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
               { name: 'Suhas Shreevathsa S', photo: suhasPhoto, role: 'Faculty Co-Ordinator' },
               { name: 'Swetha Bai', photo: swethaPhoto, role: 'Faculty Co-Ordinator' },
