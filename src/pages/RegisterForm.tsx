@@ -587,7 +587,7 @@ const RegisterForm = () => {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm text-foreground mb-1.5">Transaction ID (optional)</label>
+              <label className="block text-sm text-foreground mb-1.5">Transaction ID <span className="text-destructive">*</span></label>
               <input value={transactionId} onChange={(e) => setTransactionId(e.target.value)}
             className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground focus-purple transition-all text-sm"
             placeholder="Enter UPI transaction ID" />
