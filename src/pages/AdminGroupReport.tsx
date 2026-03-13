@@ -297,6 +297,9 @@ const AdminGroupReport = () => {
                         <XCircle size={12} /> Pending
                       </span>
                     )}
+                   </td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground font-mono">
+                    {t.transaction_id || '—'}
                   </td>
                   <td className="px-4 py-3 text-center">
                     {t.payment_screenshot_url ? (
