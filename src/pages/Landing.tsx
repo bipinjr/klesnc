@@ -567,7 +567,7 @@ const Landing = () => {
             }
           `}</style>
             {[
-              { name: 'Sharada C', photo: sharadaPhoto, role: "Co-ordinator ( Department of Computer Application's)" },
+              { name: 'Sharada C', photo: sharadaPhoto, role: "Co-ordinator  Department of Computer Applications" },
               { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
               { name: 'Suhas Shreevathsa S', photo: suhasPhoto, role: 'Faculty Co-Ordinator' },
               { name: 'Swetha Bai M', photo: swethaPhoto, role: 'Faculty Co-Ordinator' },
