@@ -24,6 +24,10 @@ import tejasPhoto from '@/assets/team/tejas.png';
 import surajPhoto from '@/assets/team/suraj.png';
 import saiPhoto from '@/assets/team/sai.png';
 import manojPhoto from '@/assets/team/manoj.png';
+import manojSmPhoto from '@/assets/team/manoj-sm.png';
+import raghavaPhoto from '@/assets/team/raghava.png';
+import senthilPhoto from '@/assets/team/senthil.png';
+import hruthikPhoto from '@/assets/team/hruthik.png';
 
 const TEAM_MEMBERS = [
 {
