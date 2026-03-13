@@ -57,7 +57,7 @@ const RegisterLanding = () => {
           {[
             { icon: '👥', title: 'Team Size', line1: '2 - 4 Members', line2: 'Min 2, Max 4' },
             { icon: '💰', title: 'Entry Fee', line1: '₹1200 / team', line2: 'Pay via QR' },
-            { icon: '🎯', title: 'Domains', line1: 'Open to All', line2: 'BCA STUDENTS' },
+            { icon: '🎯', title: 'Domains', line1: 'Open to All', line2: 'TECH STUDENTS' },
           ].map(card => (
             <div key={card.title} className="glass-bright rounded-2xl p-6 text-center hover-lift transition-all">
               <div className="text-3xl mb-2">{card.icon}</div>
