@@ -569,6 +569,99 @@ const Landing = () => {
         </div>
       </div>
 
+      {/* Patronage Section */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        padding: '50px 24px 40px',
+        textAlign: 'center'
+      }}>
+        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(168,85,247,0.10)',
+            border: '1px solid rgba(168,85,247,0.25)',
+            borderRadius: '999px', padding: '6px 18px',
+            marginBottom: '20px'
+          }}>
+            <span>🎓</span>
+            <span style={{ color: '#a855f7', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.12em' }}>
+              PATRONAGE
+            </span>
+          </div>
+          <h2 style={{
+            background: 'linear-gradient(135deg, #f1f0ff, #c4b5fd, #a855f7)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            fontSize: 'clamp(1.4rem, 3vw, 2rem)',
+            fontWeight: '800', lineHeight: 1.2, margin: '0 0 36px',
+            fontFamily: "'Space Grotesk', sans-serif"
+          }}>
+            Under the Patronage of
+          </h2>
+          <div style={{
+            display: 'flex', justifyContent: 'center'
+          }}>
+            <div style={{
+              background: 'rgba(18,18,32,0.85)',
+              border: '1px solid rgba(168,85,247,0.15)',
+              borderRadius: '20px',
+              padding: '32px 36px 28px',
+              backdropFilter: 'blur(14px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+              textAlign: 'center',
+              maxWidth: '260px',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0,
+                height: '2.5px',
+                background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+                opacity: 0.5
+              }} />
+              <div style={{ position: 'relative', width: '110px', height: '110px', margin: '0 auto 16px' }}>
+                <div style={{
+                  position: 'absolute', inset: '-4px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+                  opacity: 0.4
+                }} />
+                <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
+                <img
+                  src={principalPhoto}
+                  alt="Dr. Arunkumar B. Sonappanavar"
+                  style={{
+                    position: 'relative', zIndex: 2,
+                    width: '110px', height: '110px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    display: 'block',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                  }}
+                />
+              </div>
+              <h3 style={{
+                color: '#f1f0ff',
+                fontSize: '1.1rem',
+                fontWeight: '700',
+                margin: '0 0 6px',
+                fontFamily: "'Space Grotesk', sans-serif"
+              }}>
+                Dr. Arunkumar B. Sonappanavar
+              </h3>
+              <p style={{
+                color: 'rgba(196,181,253,0.7)',
+                fontSize: '0.78rem',
+                margin: 0,
+                lineHeight: 1.4
+              }}>
+                Principal
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Faculty Co-ordinators Section */}
       <div style={{
         position: 'relative', zIndex: 10,
