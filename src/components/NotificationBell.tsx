@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Bell } from 'lucide-react';
+import { Bell, Trash2 } from 'lucide-react';
 
 interface Notification {
   id: string;
@@ -53,6 +53,19 @@ const NotificationBell = () => {
     setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
   };
 
+  const deleteNotification = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await supabase.from('notifications').delete().eq('id', id);
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  const deleteAllNotifications = async () => {
+    const ids = notifications.map(n => n.id);
+    if (ids.length === 0) return;
+    await supabase.from('notifications').delete().in('id', ids);
+    setNotifications([]);
+  };
+
   const timeAgo = (date: string) => {
     const diff = Date.now() - new Date(date).getTime();
     const mins = Math.floor(diff / 60000);
@@ -85,31 +98,45 @@ const NotificationBell = () => {
             style={{ background: 'hsl(var(--card))', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <span className="text-sm font-semibold text-foreground">Notifications</span>
-              {unreadCount > 0 && (
-                <button onClick={markAllRead} className="text-xs text-primary hover:underline">
-                  Mark all read
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {unreadCount > 0 && (
+                  <button onClick={markAllRead} className="text-xs text-primary hover:underline">
+                    Mark all read
+                  </button>
+                )}
+                {notifications.length > 0 && (
+                  <button onClick={deleteAllNotifications} className="text-xs text-destructive hover:underline flex items-center gap-0.5">
+                    <Trash2 size={11} /> Clear all
+                  </button>
+                )}
+              </div>
             </div>
             <div className="max-h-80 overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="px-4 py-8 text-center text-sm text-muted-foreground">No notifications yet</div>
               ) : (
                 notifications.map(n => (
-                  <button
+                  <div
                     key={n.id}
                     onClick={() => markAsRead(n.id)}
-                    className={`w-full text-left px-4 py-3 border-b border-border/50 hover:bg-muted/20 transition-all ${!n.is_read ? 'bg-primary/5' : ''}`}
+                    className={`w-full text-left px-4 py-3 border-b border-border/50 hover:bg-muted/20 transition-all cursor-pointer ${!n.is_read ? 'bg-primary/5' : ''}`}
                   >
                     <div className="flex items-start gap-2">
                       {!n.is_read && <span className="mt-1.5 w-2 h-2 rounded-full bg-primary flex-shrink-0" />}
-                      <div className={!n.is_read ? '' : 'ml-4'}>
+                      <div className={`flex-1 ${!n.is_read ? '' : 'ml-4'}`}>
                         <div className="text-sm font-medium text-foreground">{n.title}</div>
                         <div className="text-xs text-muted-foreground mt-0.5">{n.message}</div>
                         <div className="text-[0.65rem] text-muted-foreground/60 mt-1">{timeAgo(n.created_at)}</div>
                       </div>
+                      <button
+                        onClick={(e) => deleteNotification(n.id, e)}
+                        className="mt-1 p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0"
+                        title="Delete notification"
+                      >
+                        <Trash2 size={13} />
+                      </button>
                     </div>
-                  </button>
+                  </div>
                 ))
               )}
             </div>

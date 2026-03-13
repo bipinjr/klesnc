@@ -173,6 +173,7 @@ export type Database = {
           payment_verified: boolean | null
           registered_at: string | null
           team_name: string
+          transaction_id: string | null
         }
         Insert: {
           college?: string | null
@@ -183,6 +184,7 @@ export type Database = {
           payment_verified?: boolean | null
           registered_at?: string | null
           team_name: string
+          transaction_id?: string | null
         }
         Update: {
           college?: string | null
@@ -193,6 +195,7 @@ export type Database = {
           payment_verified?: boolean | null
           registered_at?: string | null
           team_name?: string
+          transaction_id?: string | null
         }
         Relationships: []
       }

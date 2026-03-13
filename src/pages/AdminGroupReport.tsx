@@ -12,6 +12,7 @@ interface TeamRow {
   registered_at: string;
   payment_verified: boolean;
   payment_screenshot_url: string | null;
+  transaction_id: string | null;
   fully_checked_in: boolean;
   member_count: number;
   checked_in_count: number;
@@ -56,6 +57,7 @@ const AdminGroupReport = () => {
         registered_at: t.registered_at,
         payment_verified: t.payment_verified ?? false,
         payment_screenshot_url: t.payment_screenshot_url,
+        transaction_id: t.transaction_id || null,
         fully_checked_in: t.fully_checked_in ?? false,
         member_count: members.length,
         checked_in_count: members.filter((m: any) => m.is_present).length,
@@ -130,8 +132,9 @@ const AdminGroupReport = () => {
         rows.push({
           'Team Name': t.team_name, 'College': t.college, 'Domain': t.domain,
           'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleString() : '—',
-          'Payment Verified': t.payment_verified ? 'Yes' : 'No',
-          'Payment Screenshot': t.payment_screenshot_url || '—',
+           'Payment Verified': t.payment_verified ? 'Yes' : 'No',
+           'Transaction ID': t.transaction_id || '—',
+           'Payment Screenshot': t.payment_screenshot_url || '—',
           'Team Fully Checked In': t.fully_checked_in ? 'Yes' : 'No',
           'Member Name': m.name, 'Email': m.email, 'Phone': m.phone,
           'Registration ID': m.registration_id,
@@ -256,6 +259,7 @@ const AdminGroupReport = () => {
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">DOMAIN</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">MEMBERS</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">PAYMENT</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">TXN ID</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">SCREENSHOT</th>
                 <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">CHECK-IN</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">REGISTERED</th>
@@ -294,6 +298,9 @@ const AdminGroupReport = () => {
                         <XCircle size={12} /> Pending
                       </span>
                     )}
+                   </td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground font-mono">
+                    {t.transaction_id || '—'}
                   </td>
                   <td className="px-4 py-3 text-center">
                     {t.payment_screenshot_url ? (

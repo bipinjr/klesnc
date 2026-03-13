@@ -204,7 +204,8 @@ const RegisterForm = () => {
         team_name: teamName.trim(),
         college: college.trim(),
         domain,
-        payment_verified: false
+        payment_verified: false,
+        transaction_id: transactionId.trim() || null
       } as any);
 
       if (teamError) {
