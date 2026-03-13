@@ -132,8 +132,9 @@ const AdminGroupReport = () => {
         rows.push({
           'Team Name': t.team_name, 'College': t.college, 'Domain': t.domain,
           'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleString() : '—',
-          'Payment Verified': t.payment_verified ? 'Yes' : 'No',
-          'Payment Screenshot': t.payment_screenshot_url || '—',
+           'Payment Verified': t.payment_verified ? 'Yes' : 'No',
+           'Transaction ID': t.transaction_id || '—',
+           'Payment Screenshot': t.payment_screenshot_url || '—',
           'Team Fully Checked In': t.fully_checked_in ? 'Yes' : 'No',
           'Member Name': m.name, 'Email': m.email, 'Phone': m.phone,
           'Registration ID': m.registration_id,
