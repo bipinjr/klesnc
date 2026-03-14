@@ -273,9 +273,10 @@ const Landing = () => {
           </button>
         </div>
 
-        <div className="flex justify-center gap-4 mb-5" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
+        <div className="flex flex-wrap justify-center gap-4 mb-5" style={{ animation: 'fadeSlideIn 0.9s ease-out' }}>
           <button onClick={() => navigate('/admin/login')} className="text-xs text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">Admin Login →</button>
           <button onClick={() => navigate('/register/track')} className="text-xs text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">Track Registration →</button>
+          <a href="https://drive.google.com/drive/folders/1mYyebAlKacSCrde3d-T8-lSWK6-k-4O3?usp=sharing" target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline">📄 Brochure & Poster →</a>
         </div>
 
         {/* Countdown Timer */}
