@@ -165,6 +165,15 @@
   .section-member3 { border-left: 3px solid #6366f1; }
   .section-member4 { border-left: 3px solid #4f46e5; }
   .section-payment { border-left: 3px solid #10b981; }
+
+  .built-by-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 768px) {
+    .built-by-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
 }
 
 @keyframes bounce {

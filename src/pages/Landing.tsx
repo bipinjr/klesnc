@@ -839,9 +839,8 @@ const Landing = () => {
           }}>
             Designed and built from scratch by 4 developers from BCA - KLE S.Nijalingappa College 
           </p>
-          <div style={{
+          <div className="built-by-grid" style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
             gap: '16px',
             marginBottom: '8px',
             width: '100%'
