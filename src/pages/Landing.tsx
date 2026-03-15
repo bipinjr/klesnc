@@ -77,16 +77,16 @@ function MemberCard({ member, index }: {member: TeamMember;index: number;}) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: hovered ? 'rgba(28,24,52,0.98)' : 'rgba(18,18,32,0.80)',
+        background: hovered ? 'rgba(28,24,52,0.98)' : 'rgba(22,20,42,0.95)',
         border: hovered ?
-        '1px solid rgba(168,85,247,0.50)' :
-        '1px solid rgba(124,58,237,0.12)',
+        '1px solid rgba(168,85,247,0.60)' :
+        '1px solid rgba(124,58,237,0.30)',
         borderRadius: '20px',
         padding: '32px 22px 26px',
         backdropFilter: 'blur(14px)',
         boxShadow: hovered ?
         `0 0 40px ${member.glow}, 0 16px 48px rgba(0,0,0,0.5)` :
-        '0 4px 20px rgba(0,0,0,0.3)',
+        `0 0 20px ${member.glow.replace('0.4', '0.12')}, 0 4px 20px rgba(0,0,0,0.3)`,
         transform: hovered ? 'translateY(-6px)' : 'translateY(0)',
         transition: 'all 0.35s cubic-bezier(0.34,1.56,0.64,1)',
         animation: `fadeSlideIn 0.5s ease ${index * 0.15}s both`,
