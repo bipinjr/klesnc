@@ -77,16 +77,16 @@ function MemberCard({ member, index }: {member: TeamMember;index: number;}) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: hovered ? 'rgba(28,24,52,0.98)' : 'rgba(18,18,32,0.80)',
+        background: hovered ? 'rgba(28,24,52,0.98)' : 'rgba(22,20,42,0.95)',
         border: hovered ?
-        '1px solid rgba(168,85,247,0.50)' :
-        '1px solid rgba(124,58,237,0.12)',
+        '1px solid rgba(168,85,247,0.60)' :
+        '1px solid rgba(124,58,237,0.30)',
         borderRadius: '20px',
         padding: '32px 22px 26px',
         backdropFilter: 'blur(14px)',
         boxShadow: hovered ?
         `0 0 40px ${member.glow}, 0 16px 48px rgba(0,0,0,0.5)` :
-        '0 4px 20px rgba(0,0,0,0.3)',
+        `0 0 20px ${member.glow.replace('0.4', '0.12')}, 0 4px 20px rgba(0,0,0,0.3)`,
         transform: hovered ? 'translateY(-6px)' : 'translateY(0)',
         transition: 'all 0.35s cubic-bezier(0.34,1.56,0.64,1)',
         animation: `fadeSlideIn 0.5s ease ${index * 0.15}s both`,
@@ -783,59 +783,73 @@ const Landing = () => {
       {/* Built By Section */}
       <div style={{
         position: 'relative', zIndex: 10,
-        maxWidth: '900px', margin: '0 auto',
+        maxWidth: '960px', margin: '0 auto',
         padding: '80px 24px 60px',
         textAlign: 'center',
         width: '100%'
       }}>
         <div style={{
-          height: '1px',
-          background: 'linear-gradient(90deg, transparent, rgba(124,58,237,0.4), transparent)',
-          marginBottom: '60px'
-        }} />
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: '8px',
-          background: 'rgba(124,58,237,0.10)',
+          background: 'rgba(124,58,237,0.06)',
           border: '1px solid rgba(124,58,237,0.25)',
-          borderRadius: '999px', padding: '6px 18px',
-          marginBottom: '20px'
+          borderRadius: '28px',
+          padding: '48px 28px 44px',
+          position: 'relative',
+          overflow: 'hidden',
+          boxShadow: '0 0 60px rgba(124,58,237,0.15), 0 0 120px rgba(124,58,237,0.05)',
         }}>
-          <span style={{ fontSize: '0.75rem' }}>⚡</span>
-          <span style={{
-            color: '#a855f7', fontSize: '0.75rem',
-            fontWeight: '700', letterSpacing: '0.12em'
+          {/* Background glow effect */}
+          <div style={{
+            position: 'absolute', top: '-100px', left: '50%', transform: 'translateX(-50%)',
+            width: '500px', height: '300px', borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%)',
+            pointerEvents: 'none'
+          }} />
+          
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(124,58,237,0.15)',
+            border: '1px solid rgba(124,58,237,0.4)',
+            borderRadius: '999px', padding: '8px 20px',
+            marginBottom: '20px',
+            animation: 'newBadgePulse 2s ease-in-out infinite'
           }}>
-            BUILT BY
-          </span>
-        </div>
-        <h2 style={{
-          background: 'linear-gradient(135deg, #f1f0ff, #c4b5fd, #7c3aed)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          fontSize: 'clamp(1.6rem, 4vw, 2.4rem)',
-          fontWeight: '800', lineHeight: 1.2,
-          margin: '0 0 14px',
-          fontFamily: "'Space Grotesk', sans-serif"
-        }}>
-          The Team Behind HackMarch 2.0
-        </h2>
-        <p style={{
-          color: 'rgba(241,240,255,0.35)',
-          fontSize: '0.95rem', lineHeight: '1.7',
-          maxWidth: '460px', margin: '0 auto 48px'
-        }}>
-          Designed and built from scratch by 4 developers from BCA - KLE S.Nijalingappa College 
-        </p>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-          gap: '16px',
-          marginBottom: '40px',
-          width: '100%'
-        }}>
-          {TEAM_MEMBERS.map((member, index) =>
-          <MemberCard key={member.name} member={member} index={index} />
-          )}
+            <span style={{ fontSize: '0.8rem' }}>⚡</span>
+            <span style={{
+              color: '#c4b5fd', fontSize: '0.78rem',
+              fontWeight: '700', letterSpacing: '0.12em'
+            }}>
+              BUILT BY
+            </span>
+          </div>
+          <h2 style={{
+            background: 'linear-gradient(135deg, #f1f0ff, #c4b5fd, #a855f7)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            fontSize: 'clamp(1.6rem, 4vw, 2.4rem)',
+            fontWeight: '800', lineHeight: 1.2,
+            margin: '0 0 14px',
+            fontFamily: "'Space Grotesk', sans-serif"
+          }}>
+            The Team Behind HackMarch 2.0
+          </h2>
+          <p style={{
+            color: 'rgba(241,240,255,0.45)',
+            fontSize: '0.95rem', lineHeight: '1.7',
+            maxWidth: '460px', margin: '0 auto 48px'
+          }}>
+            Designed and built from scratch by 4 developers from BCA - KLE S.Nijalingappa College 
+          </p>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: '16px',
+            marginBottom: '8px',
+            width: '100%'
+          }}>
+            {TEAM_MEMBERS.map((member, index) =>
+            <MemberCard key={member.name} member={member} index={index} />
+            )}
+          </div>
         </div>
       </div>
 
