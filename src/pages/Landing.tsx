@@ -841,7 +841,7 @@ const Landing = () => {
           </p>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
+            gridTemplateColumns: 'repeat(2, 1fr)',
             gap: '16px',
             marginBottom: '8px',
             width: '100%'
