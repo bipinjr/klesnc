@@ -342,10 +342,20 @@ const AdminUpload = () => {
     <div style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-display font-bold text-foreground">Upload Participants</h1>
-        <button onClick={processAllFaces} disabled={processingFaces}
-          className="px-5 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-50">
-          🧠 Process All Faces
-        </button>
+        <div className="flex gap-2">
+          <button onClick={async () => {
+            if (!confirm('Reset registration ID sequence back to KLEHACK_001?')) return;
+            const { error } = await supabase.rpc('reset_registration_sequence' as any);
+            if (error) toast.error('Failed: ' + error.message);
+            else toast.success('Registration ID sequence reset to 001');
+          }} className="px-5 py-2.5 rounded-xl border border-destructive text-destructive hover:bg-destructive/10 transition-all text-sm font-medium">
+            🔄 Reset Reg ID
+          </button>
+          <button onClick={processAllFaces} disabled={processingFaces}
+            className="px-5 py-2.5 rounded-xl font-semibold text-primary-foreground gradient-purple-bg btn-glow transition-all text-sm disabled:opacity-50">
+            🧠 Process All Faces
+          </button>
+        </div>
       </div>
 
       {/* Face processing modal */}
