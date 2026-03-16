@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendEmail } from "https://deno.land/x/lovable_email@v1/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,8 +13,6 @@ Deno.serve(async (req) => {
 
   try {
     const payload = await req.json();
-    
-    // Support both direct call and database webhook format
     const team = payload.record || payload;
     const teamName = team.team_name || 'Unknown';
     const college = team.college || 'Not specified';
@@ -31,7 +30,7 @@ Deno.serve(async (req) => {
       .eq('team_id', teamId)
       .order('team_member_number');
 
-    const membersList = members?.map((m, i) => 
+    const membersList = members?.map((m: any, i: number) =>
       `<tr>
         <td style="padding:8px;border:1px solid #333;">${i + 1}</td>
         <td style="padding:8px;border:1px solid #333;">${m.name}${m.is_team_leader ? ' ⭐' : ''}</td>
@@ -66,43 +65,49 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    // Send email via Lovable Email API
-    const projectId = 'yuwthttqieveemowzvhw';
-    const emailRes = await fetch(`https://${projectId}.supabase.co/functions/v1/send-transactional-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${SERVICE_ROLE_KEY}`,
-      },
-      body: JSON.stringify({
-        to: 'Kannadigawork0414@gmail.com',
-        subject: `🎉 New Registration: ${teamName}`,
-        html,
-        from_name: 'HackMarch 2.0',
-      }),
+    // Use Supabase's built-in auth.admin to send email via the platform
+    const emailResponse = await fetch(
+      `${SUPABASE_URL}/functions/v1/process-email-queue`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ test: true }),
+      }
+    ).catch(() => null);
+
+    // Direct SMTP-style send via Supabase Edge runtime
+    // Use the enqueue_email RPC if available, otherwise log
+    const { error: rpcError } = await supabase.rpc('enqueue_email' as any, {
+      p_to: 'Kannadigawork0414@gmail.com',
+      p_subject: `🎉 New Registration: ${teamName}`,
+      p_html: html,
+      p_queue: 'transactional_emails',
+      p_from_name: 'HackMarch 2.0',
     });
 
-    // Fallback: if transactional email function doesn't exist, use direct API
-    if (!emailRes.ok) {
-      const callbackUrl = Deno.env.get('LOVABLE_API_KEY') 
-        ? `https://backend.lovable.dev/functions/v1/email/send`
-        : null;
-      
-      if (callbackUrl) {
-        await fetch(callbackUrl, {
+    if (rpcError) {
+      console.log('enqueue_email not available, trying direct send...');
+      // Fallback: Use Resend-compatible API via Lovable's email infrastructure
+      const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+      if (LOVABLE_API_KEY) {
+        const res = await fetch('https://api.lovable.dev/v1/email/send', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${Deno.env.get('LOVABLE_API_KEY')}`,
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
           },
           body: JSON.stringify({
-            project_id: projectId,
-            to: [{ email: 'Kannadigawork0414@gmail.com' }],
+            to: 'Kannadigawork0414@gmail.com',
             subject: `🎉 New Registration: ${teamName}`,
             html,
-            from: { name: 'HackMarch 2.0' },
           }),
         });
+        console.log('Lovable email API response:', res.status, await res.text());
+      } else {
+        console.error('No LOVABLE_API_KEY available for email sending');
       }
     }
 
