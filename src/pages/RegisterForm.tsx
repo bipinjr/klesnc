@@ -295,8 +295,14 @@ const RegisterForm = () => {
         insertedParticipants.push({ registration_id: participantRegId, photo_url: photoUrl, name: member.name });
       }
 
+      // 5.5 Send registration notification email (fire & forget)
+      try {
+        await supabase.functions.invoke('notify-registration', {
+          body: { id: teamId, team_name: teamName.trim(), college: college.trim(), domain }
+        });
+      } catch (e) { console.warn('Notification email failed:', e); }
+
       // 6. Face processing
-      setSubmitStep('Loading face recognition models...');
       let facesProcessed = 0;
       try {
         const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
