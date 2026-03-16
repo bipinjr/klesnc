@@ -226,21 +226,31 @@ const RegisterForm = () => {
       setSubmitStep('Uploading payment...');
       let paymentPath = '';
       if (paymentFile) {
-        const ext = paymentFile.name.split('.').pop()?.toLowerCase();
-        paymentPath = `${teamName.trim().replace(/\s+/g, '_')}/payment_${Date.now()}.${ext}`;
-        const { error: payErr } = await supabase.storage.
-        from('payment-screenshots').
-        upload(paymentPath, paymentFile, { upsert: true });
-        if (!payErr) {
+        const ext = paymentFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const safeName = teamName.trim().replace(/[^a-zA-Z0-9]/g, '_');
+        paymentPath = `${safeName}/payment_${Date.now()}.${ext}`;
+        console.log('Uploading payment screenshot to:', paymentPath);
+        const { error: payErr, data: uploadData } = await supabase.storage
+          .from('payment-screenshots')
+          .upload(paymentPath, paymentFile, { 
+            upsert: true,
+            contentType: paymentFile.type || 'image/jpeg'
+          });
+        if (payErr) {
+          console.error('Payment upload failed:', payErr.message, payErr);
+          toast.error('Payment screenshot upload failed: ' + payErr.message);
+        } else {
+          console.log('Payment uploaded successfully:', uploadData);
           const { data: rpcResult, error: rpcErr } = await supabase.rpc('update_team_payment_url' as any, {
             p_team_id: teamId,
             p_payment_url: paymentPath
           });
           if (rpcErr || rpcResult === false) {
-            console.warn('RPC payment update failed, path stored:', paymentPath, rpcErr?.message);
+            console.error('RPC payment update failed:', rpcErr?.message, 'result:', rpcResult);
+            toast.error('Failed to save payment reference');
+          } else {
+            console.log('Payment URL saved to team record');
           }
-        } else {
-          console.warn('Payment upload warning:', payErr.message);
         }
       }
 
