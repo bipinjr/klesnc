@@ -97,6 +97,14 @@ const AdminSettings = () => {
           <button onClick={resetAttendance} className="px-5 py-2.5 rounded-xl border border-destructive text-destructive hover:bg-destructive/10 transition-all text-sm font-medium">
             ⚠️ Reset All Attendance
           </button>
+          <button onClick={async () => {
+            if (!confirm('Reset registration ID sequence back to KLEHACK_001?')) return;
+            const { error } = await supabase.rpc('reset_registration_sequence' as any);
+            if (error) toast.error('Failed: ' + error.message);
+            else toast.success('Registration ID sequence reset to 001');
+          }} className="px-5 py-2.5 rounded-xl border border-destructive text-destructive hover:bg-destructive/10 transition-all text-sm font-medium">
+            🔄 Reset Reg ID Sequence
+          </button>
         </div>
       </div>
     </div>
