@@ -176,6 +176,7 @@ const AdminGroupReport = () => {
     filtered.forEach(t => {
       t.members.forEach(m => {
         rows.push({
+          'Group ID': t.group_id,
           'Team Name': t.team_name, 'College': t.college, 'Domain': t.domain,
           'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleString() : '—',
            'Payment Verified': t.payment_verified ? 'Yes' : 'No',
