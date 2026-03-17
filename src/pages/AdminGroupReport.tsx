@@ -372,6 +372,15 @@ const AdminGroupReport = () => {
         )}
       </div>
 
+      {/* Hidden file input for manual upload */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept="image/*"
+        onChange={onFileSelected}
+      />
+
       {/* Screenshot preview modal */}
       {previewUrl && (
         <div className="fixed inset-0 flex items-center justify-center" style={{ zIndex: 200, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }} onClick={() => setPreviewUrl(null)}>
