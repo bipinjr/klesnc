@@ -401,20 +401,6 @@ const Landing = () => {
           </a>
         </div>
 
-        <div className="flex flex-wrap gap-3 justify-center" style={{ animation: 'fadeSlideIn 1s ease-out' }}>
-          <div className="glass rounded-lg px-4 py-2 text-xs">
-            <span className="text-primary font-bold">{stats.checkedIn}/{stats.total}</span>
-            <span className="text-muted-foreground ml-1.5">Participants Checked In</span>
-          </div>
-          <div className="glass rounded-lg px-4 py-2 text-xs">
-            <span className="text-primary font-bold">{stats.teamsChecked}/{stats.totalTeams}</span>
-            <span className="text-muted-foreground ml-1.5">Teams Fully Checked In</span>
-          </div>
-          <div className="glass rounded-lg px-4 py-2 text-xs">
-            <span className="text-primary font-bold">{stats.paymentVerified}</span>
-            <span className="text-muted-foreground ml-1.5">Teams Payment Verified</span>
-          </div>
-        </div>
 
         {/* Free Masterclass Banner */}
         <div style={{
