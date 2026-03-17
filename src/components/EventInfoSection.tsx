@@ -22,7 +22,6 @@ const HACKATHON_INFO = [
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Can you choose the problem?', a: 'No. Once you arrive, you will pick a chit containing the problem statement. Once chosen, you cannot change it.' },
   { q: 'How should I prepare?', a: 'Attend the free masterclass on Agentic AI & app development on 21st March, 9:00 AM – 12:00 PM, provided to all registered applicants online — learn the tech stack one week before and come prepared!' },
 ];
 
