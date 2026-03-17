@@ -35,6 +35,43 @@ const AdminGroupReport = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingTeam, setUploadingTeam] = useState<string | null>(null);
+
+  const handleManualUpload = (teamName: string) => {
+    setUploadingTeam(teamName);
+    fileInputRef.current?.click();
+  };
+
+  const onFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !uploadingTeam) return;
+    const safeName = uploadingTeam.replace(/[^a-zA-Z0-9]/g, '_');
+    const ext = file.name.split('.').pop() || 'jpg';
+    const path = `${safeName}/payment_${Date.now()}.${ext}`;
+
+    const { error: upErr } = await supabase.storage
+      .from('payment-screenshots')
+      .upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+
+    if (upErr) {
+      toast.error('Upload failed: ' + upErr.message);
+    } else {
+      const { error: dbErr } = await supabase
+        .from('teams')
+        .update({ payment_screenshot_url: path })
+        .eq('team_name', uploadingTeam);
+
+      if (dbErr) {
+        toast.error('Failed to save path: ' + dbErr.message);
+      } else {
+        toast.success(`Screenshot uploaded for ${uploadingTeam}`);
+        setTeams(prev => prev.map(t => t.team_name === uploadingTeam ? { ...t, payment_screenshot_url: path } : t));
+      }
+    }
+    setUploadingTeam(null);
+    e.target.value = '';
+  };
 
   useEffect(() => {
     fetchData();
