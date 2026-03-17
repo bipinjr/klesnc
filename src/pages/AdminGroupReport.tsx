@@ -323,12 +323,22 @@ const AdminGroupReport = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
                   <td className="px-4 py-3">
+                    <span className="font-mono text-xs font-bold text-primary px-2 py-1 rounded-md" style={{ background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.25)' }}>
+                      {t.group_id}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
                     <div className="font-semibold text-foreground">{t.team_name}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
                       {t.members.map(m => (
-                        <span key={m.registration_id} className="inline-flex items-center gap-1 mr-2">
-                          {m.is_team_leader && '👑'}{m.name}{m.is_present && <span className="text-success">✓</span>}
-                        </span>
+                        <div key={m.registration_id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
+                            {m.is_team_leader && '👑'}{m.name}{m.is_present && <span className="text-success">✓</span>}
+                          </span>
+                          <span className="text-muted-foreground/70">📞 {m.phone}</span>
+                          <span className="text-muted-foreground/70">✉ {m.email}</span>
+                          <span className="font-mono text-muted-foreground/50 text-[0.65rem]">{m.registration_id}</span>
+                        </div>
                       ))}
                     </div>
                   </td>
