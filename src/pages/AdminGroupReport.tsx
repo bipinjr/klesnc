@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 
 interface TeamRow {
   team_name: string;
+  group_id: string;
   college: string;
   domain: string;
   registered_at: string;
