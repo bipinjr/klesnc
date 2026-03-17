@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 
 interface TeamRow {
   team_name: string;
+  group_id: string;
   college: string;
   domain: string;
   registered_at: string;
@@ -85,10 +86,18 @@ const AdminGroupReport = () => {
 
     if (!teamsData || !partsData) { setLoading(false); return; }
 
+    // Sort by registered_at ascending to assign DEV IDs in order
+    const sortedTeams = [...teamsData].sort((a: any, b: any) => new Date(a.registered_at || 0).getTime() - new Date(b.registered_at || 0).getTime());
+    const devIdMap = new Map<string, string>();
+    sortedTeams.forEach((t: any, idx: number) => {
+      devIdMap.set(t.team_name, `DEV${String(idx + 1).padStart(3, '0')}`);
+    });
+
     const result: TeamRow[] = teamsData.map((t: any) => {
       const members = partsData.filter((p: any) => p.team_name === t.team_name);
       return {
         team_name: t.team_name,
+        group_id: devIdMap.get(t.team_name) || '—',
         college: t.college || '—',
         domain: t.domain || '—',
         registered_at: t.registered_at,
@@ -167,6 +176,7 @@ const AdminGroupReport = () => {
     filtered.forEach(t => {
       t.members.forEach(m => {
         rows.push({
+          'Group ID': t.group_id,
           'Team Name': t.team_name, 'College': t.college, 'Domain': t.domain,
           'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleString() : '—',
            'Payment Verified': t.payment_verified ? 'Yes' : 'No',
@@ -291,6 +301,7 @@ const AdminGroupReport = () => {
                   />
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">#</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">GROUP ID</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">TEAM</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">COLLEGE</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">DOMAIN</th>
@@ -313,12 +324,22 @@ const AdminGroupReport = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
                   <td className="px-4 py-3">
+                    <span className="font-mono text-xs font-bold text-primary px-2 py-1 rounded-md" style={{ background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.25)' }}>
+                      {t.group_id}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
                     <div className="font-semibold text-foreground">{t.team_name}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
                       {t.members.map(m => (
-                        <span key={m.registration_id} className="inline-flex items-center gap-1 mr-2">
-                          {m.is_team_leader && '👑'}{m.name}{m.is_present && <span className="text-success">✓</span>}
-                        </span>
+                        <div key={m.registration_id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
+                            {m.is_team_leader && '👑'}{m.name}{m.is_present && <span className="text-success">✓</span>}
+                          </span>
+                          <span className="text-muted-foreground/70">📞 {m.phone}</span>
+                          <span className="text-muted-foreground/70">✉ {m.email}</span>
+                          <span className="font-mono text-muted-foreground/50 text-[0.65rem]">{m.registration_id}</span>
+                        </div>
                       ))}
                     </div>
                   </td>
