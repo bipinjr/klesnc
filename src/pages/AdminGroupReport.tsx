@@ -300,6 +300,7 @@ const AdminGroupReport = () => {
                   />
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">#</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">GROUP ID</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">TEAM</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">COLLEGE</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground tracking-wider">DOMAIN</th>
