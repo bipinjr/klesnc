@@ -21,6 +21,10 @@ const HACKATHON_INFO = [
   { icon: '⚖️', text: 'We value simple solutions that actually work over complex, beautiful solutions that don\'t. Judgement will be made by external examiners from the companies who proposed the problems.' },
 ];
 
+const FAQ_ITEMS = [
+  { q: 'Can you choose the problem?', a: 'No. Once you arrive, you will pick a chit containing the problem statement. Once chosen, you cannot change it.' },
+  { q: 'How should I prepare?', a: 'Attend the free masterclass on Agentic AI & app development on 21st March, 9:00 AM – 12:00 PM, provided to all registered applicants online — learn the tech stack one week before and come prepared!' },
+];
 
 
 const AGENDA = [
@@ -214,6 +218,23 @@ const EventInfoSection = () =>
           )}
           </div>
 
+          {/* FAQ */}
+          <div style={{ marginTop: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+              <span style={{ fontSize: '1.1rem' }}>❓</span>
+              <span style={{ color: '#f1f0ff', fontSize: '0.95rem', fontWeight: '700' }}>FAQ</span>
+            </div>
+            {FAQ_ITEMS.map((faq, i) =>
+          <div key={i} style={{
+            padding: '14px 16px', marginBottom: '10px',
+            background: 'rgba(124,58,237,0.06)', border: '1px solid rgba(124,58,237,0.12)',
+            borderRadius: '12px'
+          }}>
+                <p style={{ color: '#a855f7', fontSize: '0.88rem', fontWeight: '600', margin: '0 0 6px' }}>{faq.q}</p>
+                <p style={{ color: 'rgba(241,240,255,0.65)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>{faq.a}</p>
+              </div>
+          )}
+          </div>
         </div>
 
         {/* Agenda */}
