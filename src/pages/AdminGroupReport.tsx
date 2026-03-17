@@ -347,7 +347,11 @@ const AdminGroupReport = () => {
                         <Eye size={12} /> View
                       </button>
                     ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
+                      <button onClick={() => handleManualUpload(t.team_name)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+                        style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b' }}>
+                        <Upload size={12} /> Upload
+                      </button>
                     )}
                   </td>
                   <td className="px-4 py-3 text-center">
