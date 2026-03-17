@@ -426,14 +426,14 @@ const Landing = () => {
           padding: '18px 24px',
           textAlign: 'center',
           backdropFilter: 'blur(10px)',
-          animation: 'fadeSlideIn 1.2s ease-out',
+          animation: 'fadeSlideIn 1.2s ease-out'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
             <span style={{ fontSize: '1.2rem' }}>🎓</span>
             <span style={{ color: '#86efac', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em' }}>FREE MASTERCLASS</span>
           </div>
           <p style={{ color: '#f1f0ff', fontSize: '0.92rem', fontWeight: '700', margin: '0 0 6px', fontFamily: "'Space Grotesk', sans-serif" }}>
-            Free Masterclass — One Week Before the Hackathon!
+            Free Masterclass — On 21 March from 9 AM to 12 PM           
           </p>
           <p style={{ color: 'rgba(241,240,255,0.5)', fontSize: '0.78rem', margin: '0 0 14px', lineHeight: 1.5 }}>
             Get a head start and prepare for HackMarch 2.0. Join our WhatsApp community for updates & details.
@@ -442,18 +442,18 @@ const Landing = () => {
             href="https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao"
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => { e.preventDefault(); window.open('https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao', '_blank', 'noopener,noreferrer'); }}
+            onClick={(e) => {e.preventDefault();window.open('https://chat.whatsapp.com/CFdfzuYujBe3nkG1jxUvao', '_blank', 'noopener,noreferrer');}}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '8px',
               background: 'rgba(37,211,102,0.15)', border: '1px solid rgba(37,211,102,0.4)',
               borderRadius: '999px', padding: '9px 22px',
               color: '#25d366', fontSize: '0.82rem', fontWeight: '700',
-              textDecoration: 'none', transition: 'all 0.2s ease',
+              textDecoration: 'none', transition: 'all 0.2s ease'
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(37,211,102,0.25)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(37,211,102,0.15)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            onMouseEnter={(e) => {e.currentTarget.style.background = 'rgba(37,211,102,0.25)';e.currentTarget.style.transform = 'translateY(-1px)';}}
+            onMouseLeave={(e) => {e.currentTarget.style.background = 'rgba(37,211,102,0.15)';e.currentTarget.style.transform = 'translateY(0)';}}>
+            
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
             Join WhatsApp Community
           </a>
         </div>
@@ -638,8 +638,8 @@ const Landing = () => {
                     objectPosition: 'top center',
                     display: 'block',
                     boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
-                  }}
-                />
+                  }} />
+                
               </div>
               <h3 style={{
                 color: '#f1f0ff',
@@ -703,71 +703,71 @@ const Landing = () => {
             }
           `}</style>
             {[
-              { name: 'Sharada C', photo: sharadaPhoto, role: "Co-ordinator  Department of Computer Applications" },
-              { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
-              { name: 'Suhas Shreevathsa S', photo: suhasPhoto, role: 'Faculty Co-Ordinator' },
-              { name: 'Swetha Bai M', photo: swethaPhoto, role: 'Faculty Co-Ordinator' },
-            ].map((faculty, i) => (
-              <div key={faculty.name} style={{
-                background: 'rgba(18,18,32,0.85)',
-                border: '1px solid rgba(6,182,212,0.15)',
-                borderRadius: '20px',
-                padding: '32px 28px 28px',
-                backdropFilter: 'blur(14px)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-                textAlign: 'center',
-                width: '100%', maxWidth: '200px',
-                animation: `fadeSlideIn 0.5s ease ${i * 0.15}s both`,
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
+            { name: 'Sharada C', photo: sharadaPhoto, role: "Co-ordinator  Department of Computer Applications" },
+            { name: 'Preetha Sarathy P', photo: preethaPhoto, role: 'Faculty Co-Ordinator' },
+            { name: 'Suhas Shreevathsa S', photo: suhasPhoto, role: 'Faculty Co-Ordinator' },
+            { name: 'Swetha Bai M', photo: swethaPhoto, role: 'Faculty Co-Ordinator' }].
+            map((faculty, i) =>
+            <div key={faculty.name} style={{
+              background: 'rgba(18,18,32,0.85)',
+              border: '1px solid rgba(6,182,212,0.15)',
+              borderRadius: '20px',
+              padding: '32px 28px 28px',
+              backdropFilter: 'blur(14px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+              textAlign: 'center',
+              width: '100%', maxWidth: '200px',
+              animation: `fadeSlideIn 0.5s ease ${i * 0.15}s both`,
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
                 <div style={{
-                  position: 'absolute', top: 0, left: 0, right: 0,
-                  height: '2.5px',
-                  background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
-                  opacity: 0.5
-                }} />
+                position: 'absolute', top: 0, left: 0, right: 0,
+                height: '2.5px',
+                background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                opacity: 0.5
+              }} />
                 <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 16px' }}>
                   <div style={{
-                    position: 'absolute', inset: '-4px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
-                    opacity: 0.4
-                  }} />
+                  position: 'absolute', inset: '-4px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                  opacity: 0.4
+                }} />
                   <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
                   <img
-                    src={faculty.photo}
-                    alt={faculty.name}
-                    style={{
-                      position: 'relative', zIndex: 2,
-                      width: '100px', height: '100px',
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      objectPosition: 'top center',
-                      display: 'block',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
-                    }}
-                  />
+                  src={faculty.photo}
+                  alt={faculty.name}
+                  style={{
+                    position: 'relative', zIndex: 2,
+                    width: '100px', height: '100px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    display: 'block',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                  }} />
+                
                 </div>
                 <h3 style={{
-                  color: '#f1f0ff',
-                  fontSize: '1.05rem',
-                  fontWeight: '700',
-                  margin: '0 0 6px',
-                  fontFamily: "'Space Grotesk', sans-serif"
-                }}>
+                color: '#f1f0ff',
+                fontSize: '1.05rem',
+                fontWeight: '700',
+                margin: '0 0 6px',
+                fontFamily: "'Space Grotesk', sans-serif"
+              }}>
                   {faculty.name}
                 </h3>
                 <p style={{
-                  color: 'rgba(34,211,238,0.7)',
-                  fontSize: '0.75rem',
-                  fontWeight: '600',
-                  margin: 0
-                }}>
+                color: 'rgba(34,211,238,0.7)',
+                fontSize: '0.75rem',
+                fontWeight: '600',
+                margin: 0
+              }}>
                   {faculty.role}
                 </p>
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
@@ -795,7 +795,7 @@ const Landing = () => {
           padding: '48px 28px 44px',
           position: 'relative',
           overflow: 'hidden',
-          boxShadow: '0 0 60px rgba(124,58,237,0.15), 0 0 120px rgba(124,58,237,0.05)',
+          boxShadow: '0 0 60px rgba(124,58,237,0.15), 0 0 120px rgba(124,58,237,0.05)'
         }}>
           {/* Background glow effect */}
           <div style={{
@@ -884,72 +884,72 @@ const Landing = () => {
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
           }}>
             {[
-              { name: 'Shreedhar Pattar', photo: shreedharPhoto },
-              { name: 'Tejas T R', photo: tejasPhoto },
-              { name: 'Suraj', photo: surajPhoto },
-              { name: 'Sai R Kanishka', photo: saiPhoto },
-              { name: 'Manoj Bardwaj', photo: manojPhoto },
-            ].map((organiser, i) => (
-              <div key={organiser.name} style={{
-                background: 'rgba(18,18,32,0.85)',
-                border: '1px solid rgba(168,85,247,0.15)',
-                borderRadius: '20px',
-                padding: '32px 28px 28px',
-                backdropFilter: 'blur(14px)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-                textAlign: 'center',
-                width: '170px',
-                animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
+            { name: 'Shreedhar Pattar', photo: shreedharPhoto },
+            { name: 'Tejas T R', photo: tejasPhoto },
+            { name: 'Suraj', photo: surajPhoto },
+            { name: 'Sai R Kanishka', photo: saiPhoto },
+            { name: 'Manoj Bardwaj', photo: manojPhoto }].
+            map((organiser, i) =>
+            <div key={organiser.name} style={{
+              background: 'rgba(18,18,32,0.85)',
+              border: '1px solid rgba(168,85,247,0.15)',
+              borderRadius: '20px',
+              padding: '32px 28px 28px',
+              backdropFilter: 'blur(14px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+              textAlign: 'center',
+              width: '170px',
+              animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
                 <div style={{
-                  position: 'absolute', top: 0, left: 0, right: 0,
-                  height: '2.5px',
-                  background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-                  opacity: 0.5
-                }} />
+                position: 'absolute', top: 0, left: 0, right: 0,
+                height: '2.5px',
+                background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+                opacity: 0.5
+              }} />
                 <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 16px' }}>
                   <div style={{
-                    position: 'absolute', inset: '-4px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-                    opacity: 0.4
-                  }} />
+                  position: 'absolute', inset: '-4px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+                  opacity: 0.4
+                }} />
                   <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
                   <img
-                    src={organiser.photo}
-                    alt={organiser.name}
-                    style={{
-                      position: 'relative', zIndex: 2,
-                      width: '100px', height: '100px',
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      objectPosition: 'top center',
-                      display: 'block',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
-                    }}
-                  />
+                  src={organiser.photo}
+                  alt={organiser.name}
+                  style={{
+                    position: 'relative', zIndex: 2,
+                    width: '100px', height: '100px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    display: 'block',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                  }} />
+                
                 </div>
                 <h3 style={{
-                  color: '#f1f0ff',
-                  fontSize: '1.05rem',
-                  fontWeight: '700',
-                  margin: '0 0 6px',
-                  fontFamily: "'Space Grotesk', sans-serif"
-                }}>
+                color: '#f1f0ff',
+                fontSize: '1.05rem',
+                fontWeight: '700',
+                margin: '0 0 6px',
+                fontFamily: "'Space Grotesk', sans-serif"
+              }}>
                   {organiser.name}
                 </h3>
                 <p style={{
-                  color: 'rgba(168,85,247,0.7)',
-                  fontSize: '0.75rem',
-                  fontWeight: '600',
-                  margin: 0
-                }}>
+                color: 'rgba(168,85,247,0.7)',
+                fontSize: '0.75rem',
+                fontWeight: '600',
+                margin: 0
+              }}>
                   Event Organiser
                 </p>
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
@@ -986,71 +986,71 @@ const Landing = () => {
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
           }}>
             {[
-              { name: 'Manoj S M', photo: manojSmPhoto },
-              { name: 'Raghava G V', photo: raghavaPhoto },
-              { name: 'Senthilvelan Murugan', photo: senthilPhoto },
-              { name: 'Hruthik', photo: hruthikPhoto },
-            ].map((coord, i) => (
-              <div key={coord.name} style={{
-                background: 'rgba(18,18,32,0.85)',
-                border: '1px solid rgba(34,211,238,0.15)',
-                borderRadius: '20px',
-                padding: '32px 28px 28px',
-                backdropFilter: 'blur(14px)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-                textAlign: 'center',
-                width: '190px',
-                animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
+            { name: 'Manoj S M', photo: manojSmPhoto },
+            { name: 'Raghava G V', photo: raghavaPhoto },
+            { name: 'Senthilvelan Murugan', photo: senthilPhoto },
+            { name: 'Hruthik', photo: hruthikPhoto }].
+            map((coord, i) =>
+            <div key={coord.name} style={{
+              background: 'rgba(18,18,32,0.85)',
+              border: '1px solid rgba(34,211,238,0.15)',
+              borderRadius: '20px',
+              padding: '32px 28px 28px',
+              backdropFilter: 'blur(14px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+              textAlign: 'center',
+              width: '190px',
+              animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
                 <div style={{
-                  position: 'absolute', top: 0, left: 0, right: 0,
-                  height: '2.5px',
-                  background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
-                  opacity: 0.5
-                }} />
+                position: 'absolute', top: 0, left: 0, right: 0,
+                height: '2.5px',
+                background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                opacity: 0.5
+              }} />
                 <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 16px' }}>
                   <div style={{
-                    position: 'absolute', inset: '-4px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
-                    opacity: 0.4
-                  }} />
+                  position: 'absolute', inset: '-4px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #06b6d4, #22d3ee)',
+                  opacity: 0.4
+                }} />
                   <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
                   <img
-                    src={coord.photo}
-                    alt={coord.name}
-                    style={{
-                      position: 'relative', zIndex: 2,
-                      width: '100px', height: '100px',
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      objectPosition: 'top center',
-                      display: 'block',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
-                    }}
-                  />
+                  src={coord.photo}
+                  alt={coord.name}
+                  style={{
+                    position: 'relative', zIndex: 2,
+                    width: '100px', height: '100px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    display: 'block',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                  }} />
+                
                 </div>
                 <h3 style={{
-                  color: '#f1f0ff',
-                  fontSize: '1.05rem',
-                  fontWeight: '700',
-                  margin: '0 0 6px',
-                  fontFamily: "'Space Grotesk', sans-serif"
-                }}>
+                color: '#f1f0ff',
+                fontSize: '1.05rem',
+                fontWeight: '700',
+                margin: '0 0 6px',
+                fontFamily: "'Space Grotesk', sans-serif"
+              }}>
                   {coord.name}
                 </h3>
                 <p style={{
-                  color: 'rgba(34,211,238,0.7)',
-                  fontSize: '0.75rem',
-                  fontWeight: '600',
-                  margin: 0
-                }}>
+                color: 'rgba(34,211,238,0.7)',
+                fontSize: '0.75rem',
+                fontWeight: '600',
+                margin: 0
+              }}>
                   Student Co-ordinator
                 </p>
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
