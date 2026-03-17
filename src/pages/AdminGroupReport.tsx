@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
-import { Download, Eye, CheckCircle, XCircle, Search, Check } from 'lucide-react';
+import { Download, Eye, CheckCircle, XCircle, Search, Upload } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 
 interface TeamRow {
@@ -35,6 +35,43 @@ const AdminGroupReport = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingTeam, setUploadingTeam] = useState<string | null>(null);
+
+  const handleManualUpload = (teamName: string) => {
+    setUploadingTeam(teamName);
+    fileInputRef.current?.click();
+  };
+
+  const onFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !uploadingTeam) return;
+    const safeName = uploadingTeam.replace(/[^a-zA-Z0-9]/g, '_');
+    const ext = file.name.split('.').pop() || 'jpg';
+    const path = `${safeName}/payment_${Date.now()}.${ext}`;
+
+    const { error: upErr } = await supabase.storage
+      .from('payment-screenshots')
+      .upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+
+    if (upErr) {
+      toast.error('Upload failed: ' + upErr.message);
+    } else {
+      const { error: dbErr } = await supabase
+        .from('teams')
+        .update({ payment_screenshot_url: path })
+        .eq('team_name', uploadingTeam);
+
+      if (dbErr) {
+        toast.error('Failed to save path: ' + dbErr.message);
+      } else {
+        toast.success(`Screenshot uploaded for ${uploadingTeam}`);
+        setTeams(prev => prev.map(t => t.team_name === uploadingTeam ? { ...t, payment_screenshot_url: path } : t));
+      }
+    }
+    setUploadingTeam(null);
+    e.target.value = '';
+  };
 
   useEffect(() => {
     fetchData();
@@ -310,7 +347,11 @@ const AdminGroupReport = () => {
                         <Eye size={12} /> View
                       </button>
                     ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
+                      <button onClick={() => handleManualUpload(t.team_name)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+                        style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b' }}>
+                        <Upload size={12} /> Upload
+                      </button>
                     )}
                   </td>
                   <td className="px-4 py-3 text-center">
@@ -330,6 +371,15 @@ const AdminGroupReport = () => {
           <div className="text-center py-12 text-muted-foreground">No teams found</div>
         )}
       </div>
+
+      {/* Hidden file input for manual upload */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept="image/*"
+        onChange={onFileSelected}
+      />
 
       {/* Screenshot preview modal */}
       {previewUrl && (
