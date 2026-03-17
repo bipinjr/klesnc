@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
-import { Download, Eye, CheckCircle, XCircle, Search, Check } from 'lucide-react';
+import { Download, Eye, CheckCircle, XCircle, Search, Upload } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 
 interface TeamRow {
