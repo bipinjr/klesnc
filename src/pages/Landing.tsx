@@ -421,7 +421,7 @@ const Landing = () => {
             <span style={{ color: '#86efac', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em' }}>FREE MASTERCLASS</span>
           </div>
           <p style={{ color: '#f1f0ff', fontSize: '0.92rem', fontWeight: '700', margin: '0 0 6px', fontFamily: "'Space Grotesk', sans-serif" }}>
-            Free Masterclass — On 21 March from 9 AM to 12 PM           
+            Free Masterclass — On 21 March from 9 AM to 12 PM (ONLINE)            
           </p>
           <p style={{ color: 'rgba(241,240,255,0.5)', fontSize: '0.78rem', margin: '0 0 14px', lineHeight: 1.5 }}>
             Get a head start and prepare for HackMarch 2.0. Join our WhatsApp community for updates & details.
@@ -1075,64 +1075,64 @@ const Landing = () => {
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'stretch', gap: '24px'
           }}>
             {[
-              { name: 'Harsha N', photo: harshaPhoto },
-              { name: 'Gagan C', photo: gaganPhoto }
-            ].map((member, i) =>
-              <div key={member.name} style={{
-                background: 'rgba(18,18,32,0.85)',
-                border: '1px solid rgba(236,72,153,0.15)',
-                borderRadius: '20px',
-                padding: '32px 28px 28px',
-                backdropFilter: 'blur(14px)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-                textAlign: 'center',
-                width: '190px',
-                animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
+            { name: 'Harsha N', photo: harshaPhoto },
+            { name: 'Gagan C', photo: gaganPhoto }].
+            map((member, i) =>
+            <div key={member.name} style={{
+              background: 'rgba(18,18,32,0.85)',
+              border: '1px solid rgba(236,72,153,0.15)',
+              borderRadius: '20px',
+              padding: '32px 28px 28px',
+              backdropFilter: 'blur(14px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+              textAlign: 'center',
+              width: '190px',
+              animation: `fadeSlideIn 0.5s ease ${i * 0.12}s both`,
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
                 <div style={{
-                  position: 'absolute', top: 0, left: 0, right: 0,
-                  height: '2.5px',
-                  background: 'linear-gradient(135deg, #ec4899, #f9a8d4)',
-                  opacity: 0.5
-                }} />
+                position: 'absolute', top: 0, left: 0, right: 0,
+                height: '2.5px',
+                background: 'linear-gradient(135deg, #ec4899, #f9a8d4)',
+                opacity: 0.5
+              }} />
                 <div style={{ position: 'relative', width: '100px', height: '100px', margin: '0 auto 16px' }}>
                   <div style={{
-                    position: 'absolute', inset: '-4px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #ec4899, #f9a8d4)',
-                    opacity: 0.4
-                  }} />
+                  position: 'absolute', inset: '-4px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #ec4899, #f9a8d4)',
+                  opacity: 0.4
+                }} />
                   <div style={{ position: 'absolute', inset: '-1px', borderRadius: '50%', background: '#0d0d1a' }} />
                   <img
-                    src={member.photo}
-                    alt={member.name}
-                    style={{
-                      position: 'relative', zIndex: 2,
-                      width: '100px', height: '100px',
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      objectPosition: 'top center',
-                      display: 'block',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
-                    }} />
+                  src={member.photo}
+                  alt={member.name}
+                  style={{
+                    position: 'relative', zIndex: 2,
+                    width: '100px', height: '100px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    display: 'block',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
+                  }} />
                 </div>
                 <h3 style={{
-                  color: '#f1f0ff',
-                  fontSize: '1.05rem',
-                  fontWeight: '700',
-                  margin: '0 0 6px',
-                  fontFamily: "'Space Grotesk', sans-serif"
-                }}>
+                color: '#f1f0ff',
+                fontSize: '1.05rem',
+                fontWeight: '700',
+                margin: '0 0 6px',
+                fontFamily: "'Space Grotesk', sans-serif"
+              }}>
                   {member.name}
                 </h3>
                 <p style={{
-                  color: 'rgba(236,72,153,0.7)',
-                  fontSize: '0.75rem',
-                  fontWeight: '600',
-                  margin: 0
-                }}>
+                color: 'rgba(236,72,153,0.7)',
+                fontSize: '0.75rem',
+                fontWeight: '600',
+                margin: 0
+              }}>
                   Social Media
                 </p>
               </div>
