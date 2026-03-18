@@ -876,7 +876,7 @@ const Landing = () => {
             { name: 'Tejas T R', photo: tejasPhoto },
             { name: 'Suraj', photo: surajPhoto },
             { name: 'Sai R Kanishka', photo: saiPhoto },
-            { name: 'Manoj Bardwaj', photo: manojPhoto }].
+            { name: 'Manoj Bharadwaj', photo: manojPhoto }].
             map((organiser, i) =>
             <div key={organiser.name} style={{
               background: 'rgba(18,18,32,0.85)',
