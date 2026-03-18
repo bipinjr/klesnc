@@ -130,7 +130,7 @@ const AdminGroupReport = () => {
   };
 
   const filtered = teams.filter(t => {
-    const matchSearch = !search || t.team_name.toLowerCase().includes(search.toLowerCase()) || t.college.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = !search || t.team_name.toLowerCase().includes(search.toLowerCase()) || t.college.toLowerCase().includes(search.toLowerCase()) || t.group_id.toLowerCase().includes(search.toLowerCase());
     const matchFilter = filter === 'all' || (filter === 'paid' && t.payment_verified) || (filter === 'unpaid' && !t.payment_verified);
     return matchSearch && matchFilter;
   });
