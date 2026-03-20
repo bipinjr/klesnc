@@ -168,6 +168,7 @@ export type Database = {
           college: string | null
           domain: string | null
           fully_checked_in: boolean | null
+          group_id: string | null
           id: string
           payment_screenshot_url: string | null
           payment_verified: boolean | null
@@ -179,6 +180,7 @@ export type Database = {
           college?: string | null
           domain?: string | null
           fully_checked_in?: boolean | null
+          group_id?: string | null
           id?: string
           payment_screenshot_url?: string | null
           payment_verified?: boolean | null
@@ -190,6 +192,7 @@ export type Database = {
           college?: string | null
           domain?: string | null
           fully_checked_in?: boolean | null
+          group_id?: string | null
           id?: string
           payment_screenshot_url?: string | null
           payment_verified?: boolean | null
