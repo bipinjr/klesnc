@@ -86,18 +86,11 @@ const AdminGroupReport = () => {
 
     if (!teamsData || !partsData) { setLoading(false); return; }
 
-    // Sort by registered_at ascending to assign DEV IDs in order
-    const sortedTeams = [...teamsData].sort((a: any, b: any) => new Date(a.registered_at || 0).getTime() - new Date(b.registered_at || 0).getTime());
-    const devIdMap = new Map<string, string>();
-    sortedTeams.forEach((t: any, idx: number) => {
-      devIdMap.set(t.team_name, `DEV${String(idx + 1).padStart(3, '0')}`);
-    });
-
     const result: TeamRow[] = teamsData.map((t: any) => {
       const members = partsData.filter((p: any) => p.team_name === t.team_name);
       return {
         team_name: t.team_name,
-        group_id: devIdMap.get(t.team_name) || '—',
+        group_id: t.group_id || '—',
         college: t.college || '—',
         domain: t.domain || '—',
         registered_at: t.registered_at,
