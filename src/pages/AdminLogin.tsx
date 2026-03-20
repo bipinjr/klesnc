@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import kleLogo from '@/assets/kle-logo.jpeg';
+import hackmarchLogo from '@/assets/hackmarch-logo.png';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -119,7 +120,10 @@ const AdminLogin = () => {
           >
             ← Back to Home
           </button>
-          <p className="mt-8 text-xs text-muted-foreground/50 text-center">© {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.</p>
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <img src={hackmarchLogo} alt="HackMarch Logo" className="w-10 h-auto" />
+            <p className="text-xs text-muted-foreground/50 text-center">© {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.</p>
+          </div>
         </div>
       </div>
     </div>
