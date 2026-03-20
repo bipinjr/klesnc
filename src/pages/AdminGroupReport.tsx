@@ -165,24 +165,31 @@ const AdminGroupReport = () => {
   };
 
   const exportCSV = () => {
-    const rows: any[] = [];
-    filtered.forEach(t => {
-      t.members.forEach(m => {
-        rows.push({
-          'Group ID': t.group_id,
-          'Team Name': t.team_name, 'College': t.college, 'Domain': t.domain,
-          'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleString() : '—',
-           'Payment Verified': t.payment_verified ? 'Yes' : 'No',
-           'Transaction ID': t.transaction_id || '—',
-           'Payment Screenshot': t.payment_screenshot_url || '—',
-          'Team Fully Checked In': t.fully_checked_in ? 'Yes' : 'No',
-          'Member Name': m.name, 'Email': m.email, 'Phone': m.phone,
-          'Registration ID': m.registration_id,
-          'Team Leader': m.is_team_leader ? 'Yes' : 'No',
-          'Present': m.is_present ? 'Yes' : 'No',
-          'Checked In At': m.checked_in_at ? new Date(m.checked_in_at).toLocaleString() : '—',
-        });
-      });
+    const maxMembers = Math.max(...filtered.map(t => t.members.length), 0);
+    const rows = filtered.map(t => {
+      const row: Record<string, string> = {
+        'Group ID': t.group_id,
+        'Team Name': t.team_name,
+        'College': t.college,
+        'Domain': t.domain,
+        'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—',
+        'Payment Verified': t.payment_verified ? 'Yes' : 'No',
+        'Transaction ID': t.transaction_id || '—',
+        'Team Fully Checked In': t.fully_checked_in ? 'Yes' : 'No',
+        'Member Count': String(t.member_count),
+        'Checked In Count': String(t.checked_in_count),
+      };
+      for (let i = 0; i < maxMembers; i++) {
+        const m = t.members[i];
+        const n = i + 1;
+        row[`Member${n}_Name`] = m?.name || '';
+        row[`Member${n}_Email`] = m?.email || '';
+        row[`Member${n}_Phone`] = m?.phone || '';
+        row[`Member${n}_KleHack_ID`] = m?.registration_id || '';
+        row[`Member${n}_Leader`] = m ? (m.is_team_leader ? 'Yes' : 'No') : '';
+        row[`Member${n}_Present`] = m ? (m.is_present ? 'Yes' : 'No') : '';
+      }
+      return row;
     });
     const csv = Papa.unparse(rows);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -192,7 +199,7 @@ const AdminGroupReport = () => {
     a.download = `HackMarch_Groups_Report_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Exported ${rows.length} rows from ${filtered.length} teams`);
+    toast.success(`Exported ${filtered.length} teams`);
   };
 
   const totalPaid = teams.filter(t => t.payment_verified).length;
