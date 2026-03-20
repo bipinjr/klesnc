@@ -165,38 +165,27 @@ const AdminGroupReport = () => {
   };
 
   const exportCSV = () => {
-    const maxMembers = Math.max(...filtered.map(t => t.members.length), 0);
-    const rows = filtered.map(t => {
-      const row: Record<string, string> = {
-        'Group ID': t.group_id,
-        'Team Name': t.team_name,
-        'College': t.college,
-        'Domain': t.domain,
-        'Registered At': t.registered_at ? new Date(t.registered_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—',
-        'Payment Verified': t.payment_verified ? 'Yes' : 'No',
-        'Transaction ID': t.transaction_id || '—',
-        'Team Fully Checked In': t.fully_checked_in ? 'Yes' : 'No',
-        'Member Count': String(t.member_count),
-        'Checked In Count': String(t.checked_in_count),
-      };
-      for (let i = 0; i < maxMembers; i++) {
-        const m = t.members[i];
-        const n = i + 1;
-        row[`Member${n}_Name`] = m?.name || '';
-        row[`Member${n}_Email`] = m?.email || '';
-        row[`Member${n}_Phone`] = m?.phone || '';
-        row[`Member${n}_KleHack_ID`] = m?.registration_id || '';
-        row[`Member${n}_Leader`] = m ? (m.is_team_leader ? 'Yes' : 'No') : '';
-        row[`Member${n}_Present`] = m ? (m.is_present ? 'Yes' : 'No') : '';
-      }
-      return row;
+    const rows: Record<string, string>[] = [];
+    filtered.forEach((t, tIdx) => {
+      t.members.forEach((m, mIdx) => {
+        const row: Record<string, string> = {
+          'SL.NO': mIdx === 0 ? String(tIdx + 1) : '',
+          'Team ID': mIdx === 0 ? (t.group_id || '') : '',
+          'Team Name': mIdx === 0 ? t.team_name : '',
+          'College Name': mIdx === 0 ? (t.college || '') : '',
+          'Members Name': m.name || '',
+          'Member Email Id': m.email || '',
+          'Members Ph No': m.phone || '',
+        };
+        rows.push(row);
+      });
     });
     const csv = Papa.unparse(rows);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `HackMarch_Groups_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `HackMarch_Attendance_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success(`Exported ${filtered.length} teams`);
