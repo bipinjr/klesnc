@@ -80,7 +80,7 @@ const AdminGroupReport = () => {
 
   const fetchData = async () => {
     const [{ data: teamsData }, { data: partsData }] = await Promise.all([
-      supabase.from('teams').select('*').order('registered_at', { ascending: false }),
+      supabase.from('teams').select('*').order('registered_at', { ascending: true }),
       supabase.from('participants').select('name, email, phone, registration_id, is_team_leader, is_present, checked_in_at, team_name').order('team_member_number'),
     ]);
 
