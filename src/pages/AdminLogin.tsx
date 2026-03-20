@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import kleLogo from '@/assets/kle-logo.jpeg';
+import hackmarchLogo from '@/assets/hackmarch-logo.png';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
