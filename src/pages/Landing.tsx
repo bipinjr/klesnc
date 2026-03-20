@@ -8,6 +8,7 @@ import bipinPhoto from '@/assets/team/bipin.jpg';
 import darshanPhoto from '@/assets/team/darshan.jpg';
 import kaushalPhoto from '@/assets/team/kaushal.jpg';
 import kleLogo from '@/assets/kle-logo.jpeg';
+import hackmarchLogo from '@/assets/hackmarch-logo.png';
 import EventInfoSection from '@/components/EventInfoSection';
 import certisuredLogo from '@/assets/sponsors/certisured.png';
 import builderThinkingLogo from '@/assets/sponsors/builderthinking.png';
@@ -1132,9 +1133,12 @@ const Landing = () => {
         </div>
       </div>
 
-      <p style={{ color: 'rgba(241,240,255,0.25)', fontSize: '0.75rem', marginTop: '32px', textAlign: 'center', paddingBottom: '40px' }}>
-        © {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.
-      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', marginTop: '32px', paddingBottom: '40px' }}>
+        <img src={hackmarchLogo} alt="HackMarch Logo" style={{ width: '40px', height: 'auto' }} />
+        <p style={{ color: 'rgba(241,240,255,0.25)', fontSize: '0.75rem', textAlign: 'center' }}>
+          © {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.
+        </p>
+      </div>
     </div>);
 
 };
