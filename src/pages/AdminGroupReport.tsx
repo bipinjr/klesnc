@@ -183,7 +183,8 @@ const AdminGroupReport = () => {
         rows.push(row);
       });
     });
-    const csv = Papa.unparse(rows);
+    const columns = ['SL.NO', 'Team ID', 'Team Name', 'College Name', 'Members Name', 'Member Email Id', 'Members Ph No', 'Payment Transaction ID', 'Present', 'Present Timing'];
+    const csv = Papa.unparse({ fields: columns, data: rows.map(r => columns.map(c => r[c] || '')) });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
