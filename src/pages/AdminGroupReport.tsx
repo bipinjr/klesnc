@@ -176,6 +176,9 @@ const AdminGroupReport = () => {
           'Members Name': m.name || '',
           'Member Email Id': m.email || '',
           'Members Ph No': m.phone || '',
+          'Payment Transaction ID': mIdx === 0 ? (t.transaction_id || '') : '',
+          'Present': '',
+          'Present Timing': '',
         };
         rows.push(row);
       });
