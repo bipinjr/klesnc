@@ -148,6 +148,19 @@ const AdminUpload = () => {
 
   const handleImport = async () => {
     if (csvData.length === 0) return;
+
+    // Validate team sizes (min 2, max 4)
+    const teamMemberCounts = new Map<string, number>();
+    csvData.forEach(r => {
+      if (r.team_name) teamMemberCounts.set(r.team_name, (teamMemberCounts.get(r.team_name) || 0) + 1);
+    });
+    const invalidTeams = Array.from(teamMemberCounts.entries()).filter(([, count]) => count < 2 || count > 4);
+    if (invalidTeams.length > 0) {
+      const names = invalidTeams.map(([name, count]) => `${name} (${count})`).join(', ');
+      toast.error(`Teams must have 2–4 members. Invalid: ${names}`);
+      return;
+    }
+
     setImporting(true);
     const total = csvData.length;
     let inserted = 0, skipped = 0;
