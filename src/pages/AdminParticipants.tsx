@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Search, Download, Trash2 } from 'lucide-react';
+import { Search, Download, Trash2, Upload, UserPlus, Camera } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { resolvePhotoUrls } from '@/lib/storage';
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
   AlertDialogDescription, AlertDialogFooter, AlertDialogCancel
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
+} from '@/components/ui/dialog';
 
 interface Participant {
   id: string; name: string; team_name: string; team_id: string; is_team_leader: boolean;
