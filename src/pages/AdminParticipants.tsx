@@ -32,12 +32,29 @@ const AdminParticipants = () => {
   const [deleting, setDeleting] = useState(false);
   const [deleteProgress, setDeleteProgress] = useState({ current: 0, total: 0 });
 
+  // Photo upload state
+  const [photoUploadTarget, setPhotoUploadTarget] = useState<Participant | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  // Add member to team state
+  const [showAddMember, setShowAddMember] = useState(false);
+  const [addMemberTeam, setAddMemberTeam] = useState('');
+  const [newMember, setNewMember] = useState({ name: '', email: '', phone: '', college: '' });
+  const [newMemberPhoto, setNewMemberPhoto] = useState<File | null>(null);
+  const [newMemberPhotoPreview, setNewMemberPhotoPreview] = useState('');
+  const [addingMember, setAddingMember] = useState(false);
+  const newMemberPhotoRef = useRef<HTMLInputElement>(null);
+
+  // Get unique team names for the add member dropdown
+  const teamNames = [...new Set(participants.map(p => p.team_name))].sort();
+
   const fetchParticipants = async () => {
     const { data } = await supabase.from('participants').select('*').order('team_name').order('team_member_number');
-    // Resolve photo URLs (bucket is private)
     const resolved = await resolvePhotoUrls(data || []);
     setParticipants(resolved as Participant[]);
-    // Clear selection on refresh
     setSelectedIds(new Set());
   };
 
