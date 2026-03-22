@@ -538,7 +538,8 @@ const RegisterForm = () => {
                   onChange={(e) => e.target.files?.[0] && handleMemberPhoto(idx, e.target.files[0])} />
                     </label>
                     <div className="text-xs text-muted-foreground">
-                      <p>Clear passport-size photo of your face</p>
+                      <p>Upload a clear photo of your face with a plain/simple background</p>
+                      <p>Avoid group photos, filters, or busy backgrounds</p>
                       <p>Used for face recognition check-in at event</p>
                       <p>Max 5MB · JPG, PNG, WEBP</p>
                     </div>
