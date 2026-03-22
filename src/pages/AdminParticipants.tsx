@@ -608,6 +608,141 @@ const AdminParticipants = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Photo Upload Dialog */}
+      <Dialog open={!!photoUploadTarget} onOpenChange={(open) => { if (!open) { setPhotoUploadTarget(null); setPhotoFile(null); setPhotoPreview(''); } }}>
+        <DialogContent className="glass-bright border-primary/30 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">
+              📸 {photoUploadTarget?.photo_url && photoUploadTarget.photo_url !== '/placeholder.svg' ? 'Replace' : 'Upload'} Photo — {photoUploadTarget?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Team: {photoUploadTarget?.team_name} · {photoUploadTarget?.registration_id}</p>
+            
+            <div
+              onClick={() => photoInputRef.current?.click()}
+              className="border-2 border-dashed border-border rounded-xl p-6 text-center cursor-pointer hover:border-primary/50 transition-colors"
+            >
+              {photoPreview ? (
+                <img src={photoPreview} className="w-24 h-24 rounded-full object-cover mx-auto mb-2 border-2 border-primary/40" />
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-muted/30 flex items-center justify-center mx-auto mb-2">
+                  <Camera size={24} className="text-muted-foreground" />
+                </div>
+              )}
+              <p className="text-sm text-muted-foreground">{photoPreview ? 'Click to change' : 'Click to select photo'}</p>
+              <p className="text-xs text-muted-foreground mt-1">Clear face, simple background, JPG/PNG under 5MB</p>
+            </div>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) { toast.error('Photo must be under 5MB'); return; }
+                setPhotoFile(file);
+                setPhotoPreview(URL.createObjectURL(file));
+              }}
+            />
+          </div>
+          <DialogFooter>
+            <button
+              onClick={() => { setPhotoUploadTarget(null); setPhotoFile(null); setPhotoPreview(''); }}
+              className="px-4 py-2 rounded-xl border border-border text-muted-foreground text-sm"
+            >Cancel</button>
+            <button
+              onClick={handlePhotoUpload}
+              disabled={!photoFile || uploading}
+              className="px-4 py-2 rounded-xl gradient-purple-bg text-primary-foreground text-sm font-semibold btn-glow disabled:opacity-50"
+            >
+              {uploading ? '⏳ Uploading...' : '📸 Upload & Process Face'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Member to Team Dialog */}
+      <Dialog open={showAddMember} onOpenChange={(open) => { if (!open) { setShowAddMember(false); setNewMember({ name: '', email: '', phone: '', college: '' }); setNewMemberPhoto(null); setNewMemberPhotoPreview(''); } }}>
+        <DialogContent className="glass-bright border-primary/30 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">👤 Add Member to Existing Team</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Select Team *</label>
+              <select
+                value={addMemberTeam}
+                onChange={(e) => setAddMemberTeam(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm"
+              >
+                <option value="">Choose a team...</option>
+                {teamNames.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Name *</label>
+              <input value={newMember.name} onChange={(e) => setNewMember(p => ({ ...p, name: e.target.value }))} placeholder="Member name" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1">Email</label>
+                <input value={newMember.email} onChange={(e) => setNewMember(p => ({ ...p, email: e.target.value }))} placeholder="Email" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1">Phone</label>
+                <input value={newMember.phone} onChange={(e) => setNewMember(p => ({ ...p, phone: e.target.value }))} placeholder="Phone" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">College (leave blank to use team's college)</label>
+              <input value={newMember.college} onChange={(e) => setNewMember(p => ({ ...p, college: e.target.value }))} placeholder="College name" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Photo</label>
+              <div
+                onClick={() => newMemberPhotoRef.current?.click()}
+                className="border-2 border-dashed border-border rounded-xl p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
+              >
+                {newMemberPhotoPreview ? (
+                  <img src={newMemberPhotoPreview} className="w-16 h-16 rounded-full object-cover mx-auto mb-1 border-2 border-primary/40" />
+                ) : (
+                  <Camera size={20} className="text-muted-foreground mx-auto mb-1" />
+                )}
+                <p className="text-xs text-muted-foreground">{newMemberPhotoPreview ? 'Click to change' : 'Click to upload photo'}</p>
+              </div>
+              <input
+                ref={newMemberPhotoRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 5 * 1024 * 1024) { toast.error('Photo must be under 5MB'); return; }
+                  setNewMemberPhoto(file);
+                  setNewMemberPhotoPreview(URL.createObjectURL(file));
+                }}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <button
+              onClick={() => { setShowAddMember(false); setNewMember({ name: '', email: '', phone: '', college: '' }); setNewMemberPhoto(null); setNewMemberPhotoPreview(''); }}
+              className="px-4 py-2 rounded-xl border border-border text-muted-foreground text-sm"
+            >Cancel</button>
+            <button
+              onClick={handleAddMember}
+              disabled={!addMemberTeam || !newMember.name.trim() || addingMember}
+              className="px-4 py-2 rounded-xl gradient-purple-bg text-primary-foreground text-sm font-semibold btn-glow disabled:opacity-50"
+            >
+              {addingMember ? '⏳ Adding...' : '➕ Add Member'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
