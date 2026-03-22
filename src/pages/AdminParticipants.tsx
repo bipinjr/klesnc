@@ -171,6 +171,151 @@ const AdminParticipants = () => {
     fetchParticipants();
   };
 
+  // Photo upload handler
+  const handlePhotoUpload = async () => {
+    if (!photoUploadTarget || !photoFile) return;
+    setUploading(true);
+    try {
+      const ext = photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const safeName = photoUploadTarget.team_name.replace(/[^a-zA-Z0-9]/g, '_');
+      const photoPath = `${safeName}/${Date.now()}_member${photoUploadTarget.team_member_number}.${ext}`;
+      
+      const { error: uploadErr } = await supabase.storage
+        .from('participant-photos')
+        .upload(photoPath, photoFile, { contentType: photoFile.type, upsert: true });
+      
+      if (uploadErr) throw uploadErr;
+      
+      await supabase.from('participants').update({ photo_url: photoPath }).eq('id', photoUploadTarget.id);
+      
+      // Try to process face descriptor
+      try {
+        const faceapi = await import('@vladmandic/face-api');
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+        if (!faceapi.nets.ssdMobilenetv1.isLoaded) {
+          await Promise.all([
+            faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+          ]);
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = URL.createObjectURL(photoFile);
+        await new Promise(r => { img.onload = r; });
+        const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+        if (det) {
+          await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', photoUploadTarget.id);
+          toast.success('✅ Photo uploaded & face registered!');
+        } else {
+          toast.success('📸 Photo uploaded (no face detected — try a clearer photo for face check-in)');
+        }
+      } catch {
+        toast.success('📸 Photo uploaded (face processing skipped)');
+      }
+      
+      // Clear sessionStorage face descriptor cache
+      sessionStorage.removeItem('hm_face_descriptors_v2');
+      sessionStorage.removeItem('hm_face_descriptors_ts');
+      
+      setPhotoUploadTarget(null);
+      setPhotoFile(null);
+      setPhotoPreview('');
+      fetchParticipants();
+    } catch (err: any) {
+      toast.error('Upload failed: ' + err.message);
+    }
+    setUploading(false);
+  };
+
+  // Add member to existing team handler
+  const handleAddMember = async () => {
+    if (!addMemberTeam || !newMember.name.trim()) return;
+    setAddingMember(true);
+    try {
+      // Get team info
+      const { data: teamData } = await supabase.from('teams').select('*').eq('team_name', addMemberTeam).single();
+      if (!teamData) { toast.error('Team not found'); setAddingMember(false); return; }
+      
+      // Get current max member number for this team
+      const { data: existingMembers } = await supabase.from('participants')
+        .select('team_member_number').eq('team_name', addMemberTeam).order('team_member_number', { ascending: false }).limit(1);
+      const nextNumber = (existingMembers?.[0]?.team_member_number || 0) + 1;
+      
+      if (nextNumber > 6) { toast.error('Team already has maximum members'); setAddingMember(false); return; }
+      
+      // Upload photo if provided
+      let photoUrl: string | null = null;
+      if (newMemberPhoto) {
+        const ext = newMemberPhoto.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const safeName = addMemberTeam.replace(/[^a-zA-Z0-9]/g, '_');
+        const photoPath = `${safeName}/${Date.now()}_member${nextNumber}.${ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('participant-photos')
+          .upload(photoPath, newMemberPhoto, { contentType: newMemberPhoto.type, upsert: true });
+        if (!uploadErr) photoUrl = photoPath;
+      }
+      
+      // Get next registration ID
+      const { data: regIdData } = await supabase.rpc('next_registration_id');
+      const regId = (regIdData as string) || `KLEHACK_${Date.now()}`;
+      
+      // Insert participant
+      const { error: insertErr } = await supabase.from('participants').insert({
+        team_id: teamData.id,
+        team_name: addMemberTeam,
+        team_member_number: nextNumber,
+        is_team_leader: false,
+        name: newMember.name.trim(),
+        email: newMember.email.trim() || null,
+        phone: newMember.phone.trim() || null,
+        college: newMember.college.trim() || teamData.college,
+        domain: teamData.domain,
+        registration_id: regId,
+        photo_url: photoUrl,
+        is_present: false,
+      } as any);
+      
+      if (insertErr) throw insertErr;
+      
+      // Process face if photo provided
+      if (newMemberPhoto) {
+        try {
+          const faceapi = await import('@vladmandic/face-api');
+          const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+          if (!faceapi.nets.ssdMobilenetv1.isLoaded) {
+            await Promise.all([
+              faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+              faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+              faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+            ]);
+          }
+          const img = new Image();
+          img.src = URL.createObjectURL(newMemberPhoto);
+          await new Promise(r => { img.onload = r; });
+          const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+          if (det) {
+            await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('registration_id', regId);
+          }
+        } catch { /* skip face */ }
+      }
+      
+      sessionStorage.removeItem('hm_face_descriptors_v2');
+      sessionStorage.removeItem('hm_face_descriptors_ts');
+      
+      toast.success(`✅ ${newMember.name} added to ${addMemberTeam} (${regId})`);
+      setShowAddMember(false);
+      setNewMember({ name: '', email: '', phone: '', college: '' });
+      setNewMemberPhoto(null);
+      setNewMemberPhotoPreview('');
+      setAddMemberTeam('');
+      fetchParticipants();
+    } catch (err: any) {
+      toast.error('Failed to add member: ' + err.message);
+    }
+    setAddingMember(false);
+  };
+
   const exportCSV = () => {
     const headers = 'Name,Team,Role,College,Reg ID,Status,Check-in Time\n';
     const rows = participants.map(p => `"${p.name}","${p.team_name}","${p.is_team_leader ? 'Leader' : 'Member'}","${p.college}","${p.registration_id}","${p.is_present ? 'Present' : 'Absent'}","${p.checked_in_at || ''}"`).join('\n');
@@ -186,9 +331,14 @@ const AdminParticipants = () => {
     <div style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-display font-bold text-foreground">Manage Participants</h1>
-        <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
-          <Download size={16} /> Export CSV
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setShowAddMember(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl gradient-purple-bg text-primary-foreground transition-all text-sm font-semibold btn-glow">
+            <UserPlus size={16} /> Add to Team
+          </button>
+          <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+            <Download size={16} /> Export CSV
+          </button>
+        </div>
       </div>
 
       {/* Controls */}
