@@ -403,7 +403,14 @@ const AdminParticipants = () => {
                       />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
-                    <td className="px-4 py-3"><img src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" /></td>
+                    <td className="px-4 py-3">
+                      <div className="relative group cursor-pointer" onClick={() => setPhotoUploadTarget(p)}>
+                        <img src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" />
+                        <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Upload size={12} className="text-white" />
+                        </div>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{p.team_name}</td>
                     <td className="px-4 py-3">{p.is_team_leader ? <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full">👑</span> : '👤'}</td>
