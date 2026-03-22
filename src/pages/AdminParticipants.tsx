@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Search, Download, Trash2 } from 'lucide-react';
+import { Search, Download, Trash2, Upload, UserPlus, Camera } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { resolvePhotoUrls } from '@/lib/storage';
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
   AlertDialogDescription, AlertDialogFooter, AlertDialogCancel
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
+} from '@/components/ui/dialog';
 
 interface Participant {
   id: string; name: string; team_name: string; team_id: string; is_team_leader: boolean;
@@ -29,12 +32,29 @@ const AdminParticipants = () => {
   const [deleting, setDeleting] = useState(false);
   const [deleteProgress, setDeleteProgress] = useState({ current: 0, total: 0 });
 
+  // Photo upload state
+  const [photoUploadTarget, setPhotoUploadTarget] = useState<Participant | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  // Add member to team state
+  const [showAddMember, setShowAddMember] = useState(false);
+  const [addMemberTeam, setAddMemberTeam] = useState('');
+  const [newMember, setNewMember] = useState({ name: '', email: '', phone: '', college: '' });
+  const [newMemberPhoto, setNewMemberPhoto] = useState<File | null>(null);
+  const [newMemberPhotoPreview, setNewMemberPhotoPreview] = useState('');
+  const [addingMember, setAddingMember] = useState(false);
+  const newMemberPhotoRef = useRef<HTMLInputElement>(null);
+
+  // Get unique team names for the add member dropdown
+  const teamNames = [...new Set(participants.map(p => p.team_name))].sort();
+
   const fetchParticipants = async () => {
     const { data } = await supabase.from('participants').select('*').order('team_name').order('team_member_number');
-    // Resolve photo URLs (bucket is private)
     const resolved = await resolvePhotoUrls(data || []);
     setParticipants(resolved as Participant[]);
-    // Clear selection on refresh
     setSelectedIds(new Set());
   };
 
@@ -151,6 +171,151 @@ const AdminParticipants = () => {
     fetchParticipants();
   };
 
+  // Photo upload handler
+  const handlePhotoUpload = async () => {
+    if (!photoUploadTarget || !photoFile) return;
+    setUploading(true);
+    try {
+      const ext = photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const safeName = photoUploadTarget.team_name.replace(/[^a-zA-Z0-9]/g, '_');
+      const photoPath = `${safeName}/${Date.now()}_member${photoUploadTarget.team_member_number}.${ext}`;
+      
+      const { error: uploadErr } = await supabase.storage
+        .from('participant-photos')
+        .upload(photoPath, photoFile, { contentType: photoFile.type, upsert: true });
+      
+      if (uploadErr) throw uploadErr;
+      
+      await supabase.from('participants').update({ photo_url: photoPath }).eq('id', photoUploadTarget.id);
+      
+      // Try to process face descriptor
+      try {
+        const faceapi = await import('@vladmandic/face-api');
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+        if (!faceapi.nets.ssdMobilenetv1.isLoaded) {
+          await Promise.all([
+            faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+          ]);
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = URL.createObjectURL(photoFile);
+        await new Promise(r => { img.onload = r; });
+        const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+        if (det) {
+          await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('id', photoUploadTarget.id);
+          toast.success('✅ Photo uploaded & face registered!');
+        } else {
+          toast.success('📸 Photo uploaded (no face detected — try a clearer photo for face check-in)');
+        }
+      } catch {
+        toast.success('📸 Photo uploaded (face processing skipped)');
+      }
+      
+      // Clear sessionStorage face descriptor cache
+      sessionStorage.removeItem('hm_face_descriptors_v2');
+      sessionStorage.removeItem('hm_face_descriptors_ts');
+      
+      setPhotoUploadTarget(null);
+      setPhotoFile(null);
+      setPhotoPreview('');
+      fetchParticipants();
+    } catch (err: any) {
+      toast.error('Upload failed: ' + err.message);
+    }
+    setUploading(false);
+  };
+
+  // Add member to existing team handler
+  const handleAddMember = async () => {
+    if (!addMemberTeam || !newMember.name.trim()) return;
+    setAddingMember(true);
+    try {
+      // Get team info
+      const { data: teamData } = await supabase.from('teams').select('*').eq('team_name', addMemberTeam).single();
+      if (!teamData) { toast.error('Team not found'); setAddingMember(false); return; }
+      
+      // Get current max member number for this team
+      const { data: existingMembers } = await supabase.from('participants')
+        .select('team_member_number').eq('team_name', addMemberTeam).order('team_member_number', { ascending: false }).limit(1);
+      const nextNumber = (existingMembers?.[0]?.team_member_number || 0) + 1;
+      
+      if (nextNumber > 6) { toast.error('Team already has maximum members'); setAddingMember(false); return; }
+      
+      // Upload photo if provided
+      let photoUrl: string | null = null;
+      if (newMemberPhoto) {
+        const ext = newMemberPhoto.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const safeName = addMemberTeam.replace(/[^a-zA-Z0-9]/g, '_');
+        const photoPath = `${safeName}/${Date.now()}_member${nextNumber}.${ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('participant-photos')
+          .upload(photoPath, newMemberPhoto, { contentType: newMemberPhoto.type, upsert: true });
+        if (!uploadErr) photoUrl = photoPath;
+      }
+      
+      // Get next registration ID
+      const { data: regIdData } = await supabase.rpc('next_registration_id');
+      const regId = (regIdData as string) || `KLEHACK_${Date.now()}`;
+      
+      // Insert participant
+      const { error: insertErr } = await supabase.from('participants').insert({
+        team_id: teamData.id,
+        team_name: addMemberTeam,
+        team_member_number: nextNumber,
+        is_team_leader: false,
+        name: newMember.name.trim(),
+        email: newMember.email.trim() || null,
+        phone: newMember.phone.trim() || null,
+        college: newMember.college.trim() || teamData.college,
+        domain: teamData.domain,
+        registration_id: regId,
+        photo_url: photoUrl,
+        is_present: false,
+      } as any);
+      
+      if (insertErr) throw insertErr;
+      
+      // Process face if photo provided
+      if (newMemberPhoto) {
+        try {
+          const faceapi = await import('@vladmandic/face-api');
+          const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+          if (!faceapi.nets.ssdMobilenetv1.isLoaded) {
+            await Promise.all([
+              faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+              faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+              faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+            ]);
+          }
+          const img = new Image();
+          img.src = URL.createObjectURL(newMemberPhoto);
+          await new Promise(r => { img.onload = r; });
+          const det = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+          if (det) {
+            await supabase.from('participants').update({ face_descriptor: Array.from(det.descriptor) as any }).eq('registration_id', regId);
+          }
+        } catch { /* skip face */ }
+      }
+      
+      sessionStorage.removeItem('hm_face_descriptors_v2');
+      sessionStorage.removeItem('hm_face_descriptors_ts');
+      
+      toast.success(`✅ ${newMember.name} added to ${addMemberTeam} (${regId})`);
+      setShowAddMember(false);
+      setNewMember({ name: '', email: '', phone: '', college: '' });
+      setNewMemberPhoto(null);
+      setNewMemberPhotoPreview('');
+      setAddMemberTeam('');
+      fetchParticipants();
+    } catch (err: any) {
+      toast.error('Failed to add member: ' + err.message);
+    }
+    setAddingMember(false);
+  };
+
   const exportCSV = () => {
     const headers = 'Name,Team,Role,College,Reg ID,Status,Check-in Time\n';
     const rows = participants.map(p => `"${p.name}","${p.team_name}","${p.is_team_leader ? 'Leader' : 'Member'}","${p.college}","${p.registration_id}","${p.is_present ? 'Present' : 'Absent'}","${p.checked_in_at || ''}"`).join('\n');
@@ -166,9 +331,14 @@ const AdminParticipants = () => {
     <div style={{ animation: 'fadeSlideIn 0.4s ease-out' }}>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-display font-bold text-foreground">Manage Participants</h1>
-        <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
-          <Download size={16} /> Export CSV
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setShowAddMember(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl gradient-purple-bg text-primary-foreground transition-all text-sm font-semibold btn-glow">
+            <UserPlus size={16} /> Add to Team
+          </button>
+          <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-muted-foreground hover:text-foreground transition-all text-sm">
+            <Download size={16} /> Export CSV
+          </button>
+        </div>
       </div>
 
       {/* Controls */}
@@ -233,7 +403,14 @@ const AdminParticipants = () => {
                       />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
-                    <td className="px-4 py-3"><img src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" /></td>
+                    <td className="px-4 py-3">
+                      <div className="relative group cursor-pointer" onClick={() => setPhotoUploadTarget(p)}>
+                        <img src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" />
+                        <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Upload size={12} className="text-white" />
+                        </div>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{p.team_name}</td>
                     <td className="px-4 py-3">{p.is_team_leader ? <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full">👑</span> : '👤'}</td>
@@ -431,6 +608,141 @@ const AdminParticipants = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Photo Upload Dialog */}
+      <Dialog open={!!photoUploadTarget} onOpenChange={(open) => { if (!open) { setPhotoUploadTarget(null); setPhotoFile(null); setPhotoPreview(''); } }}>
+        <DialogContent className="glass-bright border-primary/30 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">
+              📸 {photoUploadTarget?.photo_url && photoUploadTarget.photo_url !== '/placeholder.svg' ? 'Replace' : 'Upload'} Photo — {photoUploadTarget?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Team: {photoUploadTarget?.team_name} · {photoUploadTarget?.registration_id}</p>
+            
+            <div
+              onClick={() => photoInputRef.current?.click()}
+              className="border-2 border-dashed border-border rounded-xl p-6 text-center cursor-pointer hover:border-primary/50 transition-colors"
+            >
+              {photoPreview ? (
+                <img src={photoPreview} className="w-24 h-24 rounded-full object-cover mx-auto mb-2 border-2 border-primary/40" />
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-muted/30 flex items-center justify-center mx-auto mb-2">
+                  <Camera size={24} className="text-muted-foreground" />
+                </div>
+              )}
+              <p className="text-sm text-muted-foreground">{photoPreview ? 'Click to change' : 'Click to select photo'}</p>
+              <p className="text-xs text-muted-foreground mt-1">Clear face, simple background, JPG/PNG under 5MB</p>
+            </div>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) { toast.error('Photo must be under 5MB'); return; }
+                setPhotoFile(file);
+                setPhotoPreview(URL.createObjectURL(file));
+              }}
+            />
+          </div>
+          <DialogFooter>
+            <button
+              onClick={() => { setPhotoUploadTarget(null); setPhotoFile(null); setPhotoPreview(''); }}
+              className="px-4 py-2 rounded-xl border border-border text-muted-foreground text-sm"
+            >Cancel</button>
+            <button
+              onClick={handlePhotoUpload}
+              disabled={!photoFile || uploading}
+              className="px-4 py-2 rounded-xl gradient-purple-bg text-primary-foreground text-sm font-semibold btn-glow disabled:opacity-50"
+            >
+              {uploading ? '⏳ Uploading...' : '📸 Upload & Process Face'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Member to Team Dialog */}
+      <Dialog open={showAddMember} onOpenChange={(open) => { if (!open) { setShowAddMember(false); setNewMember({ name: '', email: '', phone: '', college: '' }); setNewMemberPhoto(null); setNewMemberPhotoPreview(''); } }}>
+        <DialogContent className="glass-bright border-primary/30 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">👤 Add Member to Existing Team</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Select Team *</label>
+              <select
+                value={addMemberTeam}
+                onChange={(e) => setAddMemberTeam(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm"
+              >
+                <option value="">Choose a team...</option>
+                {teamNames.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Name *</label>
+              <input value={newMember.name} onChange={(e) => setNewMember(p => ({ ...p, name: e.target.value }))} placeholder="Member name" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1">Email</label>
+                <input value={newMember.email} onChange={(e) => setNewMember(p => ({ ...p, email: e.target.value }))} placeholder="Email" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1">Phone</label>
+                <input value={newMember.phone} onChange={(e) => setNewMember(p => ({ ...p, phone: e.target.value }))} placeholder="Phone" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">College (leave blank to use team's college)</label>
+              <input value={newMember.college} onChange={(e) => setNewMember(p => ({ ...p, college: e.target.value }))} placeholder="College name" className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus-purple text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground block mb-1">Photo</label>
+              <div
+                onClick={() => newMemberPhotoRef.current?.click()}
+                className="border-2 border-dashed border-border rounded-xl p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
+              >
+                {newMemberPhotoPreview ? (
+                  <img src={newMemberPhotoPreview} className="w-16 h-16 rounded-full object-cover mx-auto mb-1 border-2 border-primary/40" />
+                ) : (
+                  <Camera size={20} className="text-muted-foreground mx-auto mb-1" />
+                )}
+                <p className="text-xs text-muted-foreground">{newMemberPhotoPreview ? 'Click to change' : 'Click to upload photo'}</p>
+              </div>
+              <input
+                ref={newMemberPhotoRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 5 * 1024 * 1024) { toast.error('Photo must be under 5MB'); return; }
+                  setNewMemberPhoto(file);
+                  setNewMemberPhotoPreview(URL.createObjectURL(file));
+                }}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <button
+              onClick={() => { setShowAddMember(false); setNewMember({ name: '', email: '', phone: '', college: '' }); setNewMemberPhoto(null); setNewMemberPhotoPreview(''); }}
+              className="px-4 py-2 rounded-xl border border-border text-muted-foreground text-sm"
+            >Cancel</button>
+            <button
+              onClick={handleAddMember}
+              disabled={!addMemberTeam || !newMember.name.trim() || addingMember}
+              className="px-4 py-2 rounded-xl gradient-purple-bg text-primary-foreground text-sm font-semibold btn-glow disabled:opacity-50"
+            >
+              {addingMember ? '⏳ Adding...' : '➕ Add Member'}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
