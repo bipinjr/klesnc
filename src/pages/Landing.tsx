@@ -420,7 +420,7 @@ const Landing = () => {
             <span style={{ color: '#86efac', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.1em' }}>FREE MASTERCLASS</span>
           </div>
           <p style={{ color: '#f1f0ff', fontSize: '0.92rem', fontWeight: '700', margin: '0 0 6px', fontFamily: "'Space Grotesk', sans-serif" }}>
-            Free Masterclass — On 21 March from 9 AM to 12 PM (ONLINE)            
+            Free Masterclass — On 24 March from 6 PM to 8 PM (ONLINE)            
           </p>
           <p style={{ color: 'rgba(241,240,255,0.5)', fontSize: '0.78rem', margin: '0 0 14px', lineHeight: 1.5 }}>
             Get a head start and prepare for HackMarch 2.0. Join our WhatsApp community for updates & details.
