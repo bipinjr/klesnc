@@ -86,7 +86,14 @@ const AdminGroupReport = () => {
 
     if (!teamsData || !partsData) { setLoading(false); return; }
 
-    const result: TeamRow[] = teamsData.map((t: any) => {
+    // Sort teams by group_id sequence number
+    const sortedTeams = [...teamsData].sort((a: any, b: any) => {
+      const numA = parseInt((a.group_id || '').replace(/\D/g, '')) || Infinity;
+      const numB = parseInt((b.group_id || '').replace(/\D/g, '')) || Infinity;
+      return numA - numB;
+    });
+
+    const result: TeamRow[] = sortedTeams.map((t: any) => {
       const members = partsData.filter((p: any) => p.team_name === t.team_name);
       return {
         team_name: t.team_name,
@@ -177,13 +184,14 @@ const AdminGroupReport = () => {
           'Member Email Id': m.email || '',
           'Members Ph No': m.phone || '',
           'Payment Transaction ID': mIdx === 0 ? (t.transaction_id || '') : '',
+          'Payment Status': mIdx === 0 ? (t.payment_verified ? 'Verified' : 'Pending') : '',
           'Present': '',
           'Present Timing': '',
         };
         rows.push(row);
       });
     });
-    const columns = ['SL.NO', 'Team ID', 'Team Name', 'College Name', 'Members Name', 'Member Email Id', 'Members Ph No', 'Payment Transaction ID', 'Present', 'Present Timing'];
+    const columns = ['SL.NO', 'Team ID', 'Team Name', 'College Name', 'Members Name', 'Member Email Id', 'Members Ph No', 'Payment Transaction ID', 'Payment Status', 'Present', 'Present Timing'];
     const csv = Papa.unparse({ fields: columns, data: rows.map(r => columns.map(c => r[c] || '')) });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
