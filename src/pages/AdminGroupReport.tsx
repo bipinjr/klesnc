@@ -86,14 +86,8 @@ const AdminGroupReport = () => {
 
     if (!teamsData || !partsData) { setLoading(false); return; }
 
-    // Sort teams by group_id sequence number
-    const sortedTeams = [...teamsData].sort((a: any, b: any) => {
-      const numA = parseInt((a.group_id || '').replace(/\D/g, '')) || Infinity;
-      const numB = parseInt((b.group_id || '').replace(/\D/g, '')) || Infinity;
-      return numA - numB;
-    });
-
-    const result: TeamRow[] = sortedTeams.map((t: any) => {
+    // Teams already sorted by registered_at; use that order for display
+    const result: TeamRow[] = teamsData.map((t: any) => {
       const members = partsData.filter((p: any) => p.team_name === t.team_name);
       return {
         team_name: t.team_name,
