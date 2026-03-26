@@ -1,23 +1,23 @@
 const RULES = [
-'Teams must consist of 2–4 members',
-'Teams must bring their laptops and necessary equipment',
-'Use of open source libraries and APIs is allowed',
-'Projects must be original and developed during the hackathon',
-'Pre-built projects will be disqualified',
-'Hackathon has a strict deadline for submission',
-'No refunds once registration fee is paid',
-'Every team will be given a unique ID for submission',
-'Cross-college teams are allowed',
-'All participants must carry a valid College ID Card .',
-'Entry will not be permitted without valid ID documents',
-'Organizers have the right to disqualify any team for misconduct'];
+  'Teams must consist of 2–4 members',
+  'Teams must bring their laptops and necessary equipment',
+  'Use of open source libraries and APIs is allowed',
+  'Projects must be original, and enhancements are done during the hackathon',
+  'Pre-built projects will be allowed and reviewed ',
+  'Hackathon has a strict deadline for submission',
+  'No refunds once registration fee is paid',
+  'Every team will be given a unique ID for submission',
+  'Cross-college teams are allowed',
+  'All participants must carry a valid College ID Card .',
+  'Entry will not be permitted without valid ID documents',
+  'Organizers have the right to disqualify any team for misconduct'];
 
 
 const HACKATHON_INFO = [
   { icon: '🚀', text: 'As part of the 8-hour hackathon, you are elected to build an Agentic AI solution for a proposed business problem. Problems come from real-world issues across different industries. 3 different problems will be chosen — all simple and equal in difficulty. Your true test is in understanding the problem and researching a solution using AI tools like ChatGPT.' },
-  { icon: '🛠️', text: 'Almost all problems share a common tech stack. Be well versed with: Frontend creation, Backend connection, Database integration (MongoDB or Supabase), VSCode & GitHub for submitting final solutions, and a fair understanding of popular LLM models and how to integrate them into your workflows.' },
+  { icon: '🛠️', text: 'Almost all problems share a common tech stack. Be well versed with: Frontend creation, Backend connection, Database integration (MongoDB or Supabase), JSON & GitHub for submitting final solutions, and a fair understanding of popular LLM models and how to integrate them into your workflows.' },
   { icon: '🤖', text: 'You are also expected to know how to build AI agents — most business processes will require intelligent execution via agents. The LLM models you choose may come from your own experience.' },
-  { icon: '🌐', text: 'You will be given access to high-speed internet and may use any AI assistant models of your choice to build the solution.' },
+  { icon: '🌐', text: 'You will be given access to the internet and may use any AI assistant models of your choice to build the solution.' },
   { icon: '⚖️', text: 'We value simple solutions that actually work over complex, beautiful solutions that don\'t. Judgement will be made by external examiners from the companies who proposed the problems.' },
 ];
 
@@ -27,22 +27,22 @@ const FAQ_ITEMS = [
 
 
 const AGENDA = [
-{ time: '08:00 – 10:00 AM', icon: '🎤', title: 'Registration & Welcome', desc: 'Welcome address and introduction to the Hackathon' },
-{ time: '10:00 – 10:30 AM', icon: '💬', title: 'Q&A and Technical Support', desc: 'Real-time assistance for problem-related and technical queries' },
-{ time: '10:30 – 11:00 AM', icon: '☕', title: 'Networking & Refreshments', desc: 'Break time! Network with other participants' },
-{ time: '11:00 AM – 6:00 PM', icon: '⚡', title: 'HackMarch is LIVE!', desc: 'Hackathon is live — collaborate, code, and conquer' },
-{ time: '6:00 PM', icon: '📤', title: 'Project Submission', desc: 'Submissions close at 6:00 PM sharp' },
-{ time: '6:00 – 7:00 PM', icon: '🔍', title: 'Code Review & Judging', desc: 'All submissions reviewed — get ready for awards!' },
-{ time: '7:00 – 8:00 PM', icon: '🏆', title: 'And the Winners Are… 🎉', desc: 'Announcing the hackathon champions!' }];
+  { time: '08:00 – 9:00 AM', icon: '🎤', title: 'Registration & Welcome', desc: 'Welcome address and introduction to the Hackathon' },
+  { time: '9:00 – 11:00 AM', icon: '💬', title: 'Initial Evaluation ', desc: 'Reviewing The Models ' },
+  { time: '11:00– 5:30 PM', icon: '☕', title: 'Hack & Improve Phase ', desc: 'Model Enhancements' },
+  { time: '5:00 PM – 6:30 PM', icon: '⚡', title: 'Final Evaluation', desc: "Model's Final Evaluation " },
+  { time: '6:30 PM - 7:00', icon: '📤', title: 'Valedictory and Prize Announcement ', desc: 'Announcing the hackathon champions!' },
+  { time: '7:00 – 8:00 PM', icon: '🔍', title: 'Live Band ', desc: 'Live Music Performance by Vijay Narendra Collective' },
+  { time: ' 8:00 PM', icon: '🏆', title: 'End of HACKMARCH2.0', desc: '' }];
 
 
 const NOTES = [
-'🪪 Carry valid college ID — mandatory for entry',
-'💻 Bring your own laptop and required equipment',
-'⏰ Strict 6:00 PM submission deadline — no extensions',
-'🆔 Use your unique team ID for all submissions',
-'🚫 No refunds after registration fee is paid',
-'🤝 Cross-college teams are welcome'];
+  '🪪 Carry valid college ID — mandatory for entry',
+  '💻 Bring your own laptop and required equipment',
+  '⏰ Strict 6:00 PM submission deadline — no extensions',
+  '🆔 Use your unique team ID for all submissions',
+  '🚫 No refunds after registration fee is paid',
+  '🤝 Cross-college teams are welcome'];
 
 
 const cardStyle: React.CSSProperties = {
