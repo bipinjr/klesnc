@@ -39,7 +39,7 @@ const AGENDA = [
 const NOTES = [
   '🪪 Carry valid college ID — mandatory for entry',
   '💻 Bring your own laptop and required equipment',
-  '⏰ Strict 6:00 PM submission deadline — no extensions',
+  '⏰ Strict 5:00 PM submission deadline — no extensions',
   '🆔 Use your unique team ID for all submissions',
   '🚫 No refunds after registration fee is paid',
   '🤝 Cross-college teams are welcome'];
