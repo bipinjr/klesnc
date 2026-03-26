@@ -618,7 +618,7 @@ const Landing = () => {
           </a>
         </div>
 
-        {/* Problem Statements Banner */}
+        {/* Guidelines & Schedule Banner */}
         <div
           style={{
             margin: "16px auto 0",
@@ -633,15 +633,19 @@ const Landing = () => {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "8px" }}>
-            <span style={{ fontSize: "1.2rem" }}>📄</span>
+            <span style={{ fontSize: "1.2rem" }}>📋</span>
             <span style={{ color: "#86efac", fontSize: "0.75rem", fontWeight: "700", letterSpacing: "0.1em" }}>
-              PROBLEM STATEMENTS
+              HACKMARCH 2.0 – STUDENT GUIDELINES & SCHEDULE
             </span>
           </div>
           <p style={{ color: "#f1f0ff", fontSize: "0.92rem", fontWeight: "700", margin: "0 0 6px", fontFamily: "'Space Grotesk', sans-serif" }}>
-            Access curated problem statements and resources.
+            Access the complete guidelines and schedule for HackMarch 2.0.
           </p>
           <p style={{ color: "rgba(241,240,255,0.5)", fontSize: "0.78rem", margin: "0 0 14px", lineHeight: 1.5 }}>
+            Review important dates, rules, and timeline information.
+          </p>
+          {/* spacer removed - desc already included above */}
+          <
             Explore and download problem sets for HackMarch 2.0.
           </p>
           <a
@@ -682,7 +686,7 @@ const Landing = () => {
           </a>
         </div>
 
-        {/* Problem Statements Banner */}
+        {/* Guidelines & Schedule Banner 2 */}
         <div
           style={{
             margin: "16px auto 0",
@@ -699,9 +703,9 @@ const Landing = () => {
           <div
             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "8px" }}
           >
-            <span style={{ fontSize: "1.2rem" }}>📂</span>
+            <span style={{ fontSize: "1.2rem" }}>📋</span>
             <span style={{ color: "#86efac", fontSize: "0.75rem", fontWeight: "700", letterSpacing: "0.1em" }}>
-              PROBLEM STATEMENTS
+              HACKMARCH 2.0 – STUDENT GUIDELINES & SCHEDULE
             </span>
           </div>
           <p
@@ -713,9 +717,10 @@ const Landing = () => {
               fontFamily: "'Space Grotesk', sans-serif",
             }}
           >
-            Access curated problem statements and resources.
+            Access the complete guidelines and schedule for HackMarch 2.0.
           </p>
           <p style={{ color: "rgba(241,240,255,0.5)", fontSize: "0.78rem", margin: "0 0 14px", lineHeight: 1.5 }}>
+            Review important dates, rules, and timeline information.
             Explore and download problem sets for HackMarch 2.0.
           </p>
           <a
@@ -752,7 +757,7 @@ const Landing = () => {
               <line x1="16" y1="17" x2="8" y2="17" />
               <polyline points="10 9 9 9 8 9" />
             </svg>
-            View Problem Statements
+            View Guidelines & Schedule
           </a>
         </div>
 
