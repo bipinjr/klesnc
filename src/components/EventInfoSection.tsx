@@ -28,7 +28,7 @@ const FAQ_ITEMS = [
 
 const AGENDA = [
   { time: '08:00 – 9:00 AM', icon: '🎤', title: 'Registration & Welcome', desc: 'Welcome address and introduction to the Hackathon' },
-  { time: '9:00 – 11:00 AM', icon: '💬', title: 'Initial Evaluation ', desc: 'Reviewing The Models ' },
+  { time: '9:30 – 11:00 AM', icon: '💬', title: 'Initial Evaluation ', desc: 'Reviewing The Models ' },
   { time: '11:00– 5:30 PM', icon: '☕', title: 'Hack & Improve Phase ', desc: 'Model Enhancements' },
   { time: '5:30 PM – 6:30 PM', icon: '⚡', title: 'Final Evaluation', desc: "Model's Final Evaluation " },
   { time: '6:30 PM - 7:00', icon: '📤', title: 'Valedictory and Prize Announcement ', desc: 'Announcing the hackathon champions!' },
