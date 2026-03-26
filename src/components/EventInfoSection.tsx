@@ -8,7 +8,7 @@ const RULES = [
 'No refunds once registration fee is paid',
 'Every team will be given a unique ID for submission',
 'Cross-college teams are allowed',
-'All participants must carry a valid college ID and Aadhaar card',
+'All participants must carry a valid College ID Card .',
 'Entry will not be permitted without valid ID documents',
 'Organizers have the right to disqualify any team for misconduct'];
 
