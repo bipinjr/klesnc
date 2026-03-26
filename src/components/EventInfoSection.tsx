@@ -3,7 +3,7 @@ const RULES = [
   'Teams must bring their laptops and necessary equipment',
   'Use of open source libraries and APIs is allowed',
   'Projects must be original, and enhancements are done during the hackathon',
-  'Pre-built projects will be allowed and reviewed ',
+  'Spot Registration Is Available!',
   'Hackathon has a strict deadline for submission',
   'No refunds once registration fee is paid',
   'Every team will be given a unique ID for submission',
