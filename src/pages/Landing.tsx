@@ -644,10 +644,6 @@ const Landing = () => {
           <p style={{ color: "rgba(241,240,255,0.5)", fontSize: "0.78rem", margin: "0 0 14px", lineHeight: 1.5 }}>
             Review important dates, rules, and timeline information.
           </p>
-          {/* spacer removed - desc already included above */}
-          <
-            Explore and download problem sets for HackMarch 2.0.
-          </p>
           <a
             href="https://drive.google.com/drive/folders/1pcoKK2Z9fVKH2aLs8sbaR7qtuyzJh4V7?usp=sharing"
             target="_blank"
@@ -682,7 +678,7 @@ const Landing = () => {
               <line x1="16" y1="17" x2="8" y2="17" />
               <polyline points="10 9 9 9 8 9" />
             </svg>
-            View Problem Statements
+            View Guidelines & Schedule
           </a>
         </div>
 
