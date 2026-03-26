@@ -7,7 +7,7 @@ import lohithPhoto from "@/assets/team/lohith.png";
 import bipinPhoto from "@/assets/team/bipin.jpg";
 import darshanPhoto from "@/assets/team/darshan.jpg";
 import kaushalPhoto from "@/assets/team/kaushal.jpg";
-import kleLogo from "@/assets/kle-logo.jpeg";
+import kleLogo from "@/assets/kle-logo-new.png";
 import hackmarchLogo from "@/assets/hackmarch-logo.png";
 import EventInfoSection from "@/components/EventInfoSection";
 import certisuredLogo from "@/assets/sponsors/certisured.png";
