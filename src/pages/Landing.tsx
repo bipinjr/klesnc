@@ -485,7 +485,7 @@ const Landing = () => {
             />
 
             <div style={{ textAlign: "left" }}>
-              <div style={{ color: "#f1f0ff", fontSize: "0.9rem", fontWeight: "700", lineHeight: 1.2 }}>KLE BCA</div>
+              <div style={{ color: "#f1f0ff", fontSize: "0.9rem", fontWeight: "700", lineHeight: 1.2 }}>KLE 'S Nijalingappa College</div>
               <div style={{ color: "rgba(241,240,255,0.4)", fontSize: "0.72rem", fontWeight: "500" }}>
                 S.Nijalingappa College, Bengaluru
               </div>
