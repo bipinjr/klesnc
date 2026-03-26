@@ -30,7 +30,7 @@ const AGENDA = [
   { time: '08:00 – 9:00 AM', icon: '🎤', title: 'Registration & Welcome', desc: 'Welcome address and introduction to the Hackathon' },
   { time: '9:00 – 11:00 AM', icon: '💬', title: 'Initial Evaluation ', desc: 'Reviewing The Models ' },
   { time: '11:00– 5:30 PM', icon: '☕', title: 'Hack & Improve Phase ', desc: 'Model Enhancements' },
-  { time: '5:00 PM – 6:30 PM', icon: '⚡', title: 'Final Evaluation', desc: "Model's Final Evaluation " },
+  { time: '5:30 PM – 6:30 PM', icon: '⚡', title: 'Final Evaluation', desc: "Model's Final Evaluation " },
   { time: '6:30 PM - 7:00', icon: '📤', title: 'Valedictory and Prize Announcement ', desc: 'Announcing the hackathon champions!' },
   { time: '7:00 – 8:00 PM', icon: '🔍', title: 'Live Band ', desc: 'Live Music Performance by Vijay Narendra Collective' },
   { time: ' 8:00 PM', icon: '🏆', title: 'End of HACKMARCH2.0', desc: '' }];
