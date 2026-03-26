@@ -717,7 +717,6 @@ const Landing = () => {
           </p>
           <p style={{ color: "rgba(241,240,255,0.5)", fontSize: "0.78rem", margin: "0 0 14px", lineHeight: 1.5 }}>
             Review important dates, rules, and timeline information.
-            Explore and download problem sets for HackMarch 2.0.
           </p>
           <a
             href="https://drive.google.com/file/d/1JYR560C1Mt-2d_f1hyktqF7IYh1ZbPkL/view?usp=drive_link"
