@@ -618,7 +618,66 @@ const Landing = () => {
           </a>
         </div>
 
-        {/* Problem Statements Banner */}
+        {/* Masterclass Recorded Videos Banner */}
+        <div
+          style={{
+            margin: "16px auto 0",
+            maxWidth: "560px",
+            background: "linear-gradient(135deg, rgba(34,197,94,0.12), rgba(16,185,129,0.08))",
+            border: "1px solid rgba(34,197,94,0.3)",
+            borderRadius: "16px",
+            padding: "18px 24px",
+            textAlign: "center",
+            backdropFilter: "blur(10px)",
+            animation: "fadeSlideIn 1.3s ease-out",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "8px" }}>
+            <span style={{ fontSize: "1.2rem" }}>🎬</span>
+            <span style={{ color: "#86efac", fontSize: "0.75rem", fontWeight: "700", letterSpacing: "0.1em" }}>
+              MASTERCLASS RECORDED VIDEOS
+            </span>
+          </div>
+          <p style={{ color: "#f1f0ff", fontSize: "0.92rem", fontWeight: "700", margin: "0 0 6px", fontFamily: "'Space Grotesk', sans-serif" }}>
+            Watch the recorded sessions anytime.
+          </p>
+          <p style={{ color: "rgba(241,240,255,0.5)", fontSize: "0.78rem", margin: "0 0 14px", lineHeight: 1.5 }}>
+            Access all masterclass recordings from HackMarch 2.0 at your own pace.
+          </p>
+          <a
+            href="https://drive.google.com/drive/folders/1yPO4c9i8crlbSYLukpVCELtTWl2Ib0EX?usp=sharing"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              background: "rgba(74,222,128,0.15)",
+              border: "1px solid rgba(74,222,128,0.4)",
+              borderRadius: "999px",
+              padding: "9px 22px",
+              color: "#4ade80",
+              fontSize: "0.82rem",
+              fontWeight: "700",
+              textDecoration: "none",
+              transition: "all 0.2s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "rgba(74,222,128,0.25)";
+              e.currentTarget.style.transform = "translateY(-1px)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "rgba(74,222,128,0.15)";
+              e.currentTarget.style.transform = "translateY(0)";
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            View Recorded Videos
+          </a>
+        </div>
+
         <div
           style={{
             margin: "16px auto 0",
