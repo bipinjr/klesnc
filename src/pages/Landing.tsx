@@ -704,7 +704,7 @@ const Landing = () => {
             Explore and download problem sets for HackMarch 2.0.
           </p>
           <a
-            href="https://drive.google.com/file/d/1JYR560C1Mt-2d_f1hyktqF7IYh1ZbPkL/view?usp=drive_link"
+            href="https://drive.google.com/drive/folders/1pcoKK2Z9fVKH2aLs8sbaR7qtuyzJh4V7?usp=sharing"
             target="_blank"
             rel="noopener noreferrer"
             style={{
