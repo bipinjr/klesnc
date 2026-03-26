@@ -70,8 +70,6 @@ const RegisterLanding = () => {
 
         {/* Live stats */}
         <div className="flex justify-center gap-6 mt-8 text-sm text-muted-foreground">
-          <span>{stats.teams} teams registered</span>
-          <span>·</span>
           <span>{stats.participants} participants</span>
         </div>
       </div>
