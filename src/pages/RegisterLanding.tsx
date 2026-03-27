@@ -42,8 +42,8 @@ const RegisterLanding = () => {
         {/* CTA */}
         <div className="flex items-center justify-center gap-4 mb-4 flex-wrap">
           <button
-            onClick={() => navigate('/register/form')}
-            className="px-10 py-4 rounded-xl font-bold text-lg text-primary-foreground gradient-purple-bg btn-glow transition-all hover:scale-105"
+            disabled
+            className="px-10 py-4 rounded-xl font-bold text-lg text-primary-foreground gradient-purple-bg btn-glow transition-all opacity-50 cursor-not-allowed"
           >
             🚀 Register Your Team
           </button>
