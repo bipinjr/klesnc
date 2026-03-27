@@ -40,12 +40,17 @@ const RegisterLanding = () => {
         </div>
 
         {/* CTA */}
-        <button
-          onClick={() => navigate('/register/form')}
-          className="px-10 py-4 rounded-xl font-bold text-lg text-primary-foreground gradient-purple-bg btn-glow transition-all hover:scale-105 mb-4"
-        >
-          Register Your Team →
-        </button>
+        <div className="flex items-center justify-center gap-4 mb-4 flex-wrap">
+          <button
+            onClick={() => navigate('/register/form')}
+            className="px-10 py-4 rounded-xl font-bold text-lg text-primary-foreground gradient-purple-bg btn-glow transition-all hover:scale-105"
+          >
+            🚀 Register Your Team
+          </button>
+          <span className="text-sm text-red-400 font-semibold border border-red-400/30 bg-red-400/10 px-4 py-2 rounded-full">
+            🔒 Online Registration is Officially Closed
+          </span>
+        </div>
         <div>
           <button onClick={() => navigate('/register/track')} className="text-sm text-muted-foreground hover:text-primary transition-colors mt-3 underline-offset-4 hover:underline">
             Already registered? Track your registration →
