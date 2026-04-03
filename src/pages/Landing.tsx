@@ -362,89 +362,18 @@ const Landing = () => {
           </a>
         </div>
 
-        {/* Countdown Timer */}
-        {timeLeft && (
-          <div className="mb-5" style={{ animation: "fadeSlideIn 0.95s ease-out" }}>
-            {timeLeft.isLive ? (
-              <div
-                className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl"
-                style={{
-                  background: "rgba(16,185,129,0.1)",
-                  border: "1px solid rgba(16,185,129,0.3)",
-                  animation: "livePulse 3s ease-in-out infinite",
-                }}
-              >
-                <div
-                  className="w-2.5 h-2.5 rounded-full bg-success"
-                  style={{ animation: "pulse-glow 2s ease-in-out infinite" }}
-                />
-                <span className="text-base font-display font-bold text-success">HackMarch 2.0 is LIVE NOW!</span>
-                <div
-                  className="w-2.5 h-2.5 rounded-full bg-success"
-                  style={{ animation: "pulse-glow 2s ease-in-out infinite" }}
-                />
-              </div>
-            ) : (
-              <div>
-                <div
-                  style={{
-                    fontSize: "0.7rem",
-                    color: "hsl(var(--muted-foreground))",
-                    fontWeight: 600,
-                    letterSpacing: "0.12em",
-                    marginBottom: "10px",
-                  }}
-                >
-                  HACKMARCH 2.0 BEGINS IN
-                </div>
-                <div className="flex justify-center items-center gap-1">
-                  {[
-                    { value: timeLeft.days, label: "DAYS" },
-                    { value: timeLeft.hours, label: "HOURS" },
-                    { value: timeLeft.minutes, label: "MINUTES" },
-                    { value: timeLeft.seconds, label: "SECONDS" },
-                  ].map(({ value, label }, i) => (
-                    <div key={label} className="flex items-center">
-                      <div
-                        className="glass rounded-lg px-3 py-2 min-w-[58px]"
-                        style={{ borderTop: "2px solid hsl(var(--primary))" }}
-                      >
-                        <div
-                          style={{ fontSize: "clamp(1.2rem, 3vw, 1.6rem)" }}
-                          className="font-display font-bold text-foreground"
-                        >
-                          {String(value).padStart(2, "0")}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "0.5rem",
-                            color: "hsl(var(--muted-foreground))",
-                            fontWeight: 600,
-                            letterSpacing: "0.1em",
-                            marginTop: "2px",
-                          }}
-                        >
-                          {label}
-                        </div>
-                      </div>
-                      {i < 3 && (
-                        <span
-                          className="text-lg font-bold text-primary mx-0.5"
-                          style={{ animation: "colonBlink 1s ease-in-out infinite" }}
-                        >
-                          :
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div style={{ fontSize: "0.72rem", color: "hsl(var(--muted-foreground))", marginTop: "10px" }}>
-                  28 March 2026 • BCA - KLE S.Nijalingappa College • 8 Hours
-                </div>
-              </div>
-            )}
+        {/* Event Ended Notice */}
+        <div className="mb-5" style={{ animation: "fadeSlideIn 0.95s ease-out" }}>
+          <div
+            className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl"
+            style={{
+              background: "rgba(168,85,247,0.1)",
+              border: "1px solid rgba(168,85,247,0.3)",
+            }}
+          >
+            <span className="text-base font-display font-bold text-primary">🎉 HackMarch 2.0 has successfully concluded!</span>
           </div>
-        )}
+        </div>
 
         {/* College Logo + Venue */}
         <div
