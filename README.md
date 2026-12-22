@@ -4,6 +4,8 @@ The official platform for **HackMarch 2.0**, the hackathon held at K.L.E. Societ
 
 **Live:** [klesnc.online](https://klesnc.online)
 
+![HackMarch 2.0 registration home page](docs/screenshot.webp)
+
 ## Features
 
 - **Team registration:** registration form, confirmation page and a page to track registration status
