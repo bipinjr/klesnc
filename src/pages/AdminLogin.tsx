@@ -22,7 +22,11 @@ const AdminLogin = () => {
       setLoading(false);
       setShake(true);
       setTimeout(() => setShake(false), 500);
-      toast.error('Invalid credentials');
+      toast.error(
+        error.name === 'AuthRetryableFetchError'
+          ? "Couldn't reach the sign-in service. Please try again later."
+          : 'Invalid credentials'
+      );
       return;
     }
     // Check admin role

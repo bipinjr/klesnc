@@ -8,16 +8,27 @@ const RegisterTrack = () => {
   const [members, setMembers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleSearch = async () => {
     if (!query.trim()) return;
     setLoading(true);
     setSearched(true);
+    setFailed(false);
 
     // Try by registration ID first
-    const { data: byReg } = await supabase.rpc('get_public_participants' as any, {
+    const { data: byReg, error: regError } = await supabase.rpc('get_public_participants' as any, {
       p_registration_id: query.trim().toUpperCase(),
     });
+
+    // The records could not be reached: say so instead of "no registration found"
+    if (regError) {
+      setTeam(null);
+      setMembers([]);
+      setFailed(true);
+      setLoading(false);
+      return;
+    }
 
     if (byReg && (byReg as any[]).length > 0) {
       const teamName = (byReg as any[])[0].team_name;
@@ -111,7 +122,9 @@ const RegisterTrack = () => {
 
         {searched && !loading && !team && (
           <div className="glass rounded-xl p-6 text-center text-muted-foreground text-sm">
-            No registration found. Check your Registration ID or Team Name.
+            {failed
+              ? "We couldn't reach the registration records just now. Please try again later."
+              : 'No registration found. Check your Registration ID or Team Name.'}
           </div>
         )}
 
