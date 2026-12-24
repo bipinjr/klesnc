@@ -87,8 +87,14 @@ const AdminTeams = () => {
   }, []);
 
   const togglePayment = async (teamName: string, current: boolean) => {
-    await supabase.from('teams').update({ payment_verified: !current }).eq('team_name', teamName);
-    setTeams(teams.map(t => t.team_name === teamName ? { ...t, payment_verified: !current } : t));
+    const show = (verified: boolean) =>
+      setTeams(all => all.map(t => (t.team_name === teamName ? { ...t, payment_verified: verified } : t)));
+    show(!current); // instant; put back if the save fails
+    const { data, error } = await supabase.from('teams').update({ payment_verified: !current }).eq('team_name', teamName).select('id');
+    if (error || !data?.length) {
+      show(current);
+      toast.error(`Couldn't save that: ${error?.message ?? 'nothing was changed'}`);
+    }
   };
 
   const downloadBattleCard = async (teamName: string) => {
@@ -216,7 +222,7 @@ const AdminTeams = () => {
                         <div className="space-y-2">
                           {t.members.sort((a, b) => a.team_member_number - b.team_member_number).map((m, i) => (
                             <div key={m.id} className={`flex items-center gap-4 p-3 rounded-lg bg-muted/10 ${sectionStyles[Math.min(i, 3)]}`}>
-                              <img src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
+                              <img loading="lazy" src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
                               <div className="flex-1">
                                 <div className="text-sm font-medium text-foreground">{m.is_team_leader && '👑 '}{m.name}</div>
                                 <div className="text-xs text-muted-foreground">{m.college} · {m.registration_id}</div>

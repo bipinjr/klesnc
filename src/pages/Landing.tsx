@@ -3,36 +3,36 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ParticleCanvas from "@/components/ParticleCanvas";
 import { useCountdown } from "@/hooks/useCountdown";
-import lohithPhoto from "@/assets/team/lohith.png";
-import bipinPhoto from "@/assets/team/bipin.jpg";
-import darshanPhoto from "@/assets/team/darshan.jpg";
-import kaushalPhoto from "@/assets/team/kaushal.jpg";
+import lohithPhoto from "@/assets/team/lohith.webp";
+import bipinPhoto from "@/assets/team/bipin.webp";
+import darshanPhoto from "@/assets/team/darshan.webp";
+import kaushalPhoto from "@/assets/team/kaushal.webp";
 import kleLogo from "@/assets/kle-logo-new.png";
 import hackmarchLogo from "@/assets/hackmarch-logo.png";
 import EventInfoSection from "@/components/EventInfoSection";
 import certisuredLogo from "@/assets/sponsors/certisured.png";
 import builderThinkingLogo from "@/assets/sponsors/builderthinking.png";
 import goodAiLogo from "@/assets/sponsors/goodai.png";
-import kleSocietyLogo from "@/assets/sponsors/kle-society.png";
+import kleSocietyLogo from "@/assets/sponsors/kle-society.webp";
 import naacLogo from "@/assets/sponsors/naac.png";
 import kleMcaLogo from "@/assets/sponsors/kle-mca.png";
 import kleBcaLogo from "@/assets/sponsors/kle-bca.webp";
-import preethaPhoto from "@/assets/team/preetha.png";
-import suhasPhoto from "@/assets/team/suhas.png";
-import swethaPhoto from "@/assets/team/swetha.png";
-import sharadaPhoto from "@/assets/team/sharada.png";
-import shreedharPhoto from "@/assets/team/shreedhar.png";
-import tejasPhoto from "@/assets/team/tejas.png";
-import surajPhoto from "@/assets/team/suraj.png";
-import saiPhoto from "@/assets/team/sai.png";
-import manojPhoto from "@/assets/team/manoj.png";
-import manojSmPhoto from "@/assets/team/manoj-sm.png";
-import raghavaPhoto from "@/assets/team/raghava.png";
-import senthilPhoto from "@/assets/team/senthil.png";
-import hruthikPhoto from "@/assets/team/hruthik.png";
-import principalPhoto from "@/assets/team/principal.jpg";
-import harshaPhoto from "@/assets/team/harsha.png";
-import gaganPhoto from "@/assets/team/gagan.png";
+import preethaPhoto from "@/assets/team/preetha.webp";
+import suhasPhoto from "@/assets/team/suhas.webp";
+import swethaPhoto from "@/assets/team/swetha.webp";
+import sharadaPhoto from "@/assets/team/sharada.webp";
+import shreedharPhoto from "@/assets/team/shreedhar.webp";
+import tejasPhoto from "@/assets/team/tejas.webp";
+import surajPhoto from "@/assets/team/suraj.webp";
+import saiPhoto from "@/assets/team/sai.webp";
+import manojPhoto from "@/assets/team/manoj.webp";
+import manojSmPhoto from "@/assets/team/manoj-sm.webp";
+import raghavaPhoto from "@/assets/team/raghava.webp";
+import senthilPhoto from "@/assets/team/senthil.webp";
+import hruthikPhoto from "@/assets/team/hruthik.webp";
+import principalPhoto from "@/assets/team/principal.webp";
+import harshaPhoto from "@/assets/team/harsha.webp";
+import gaganPhoto from "@/assets/team/gagan.webp";
 
 const TEAM_MEMBERS = [
   {
@@ -139,6 +139,7 @@ function MemberCard({ member, index }: { member: TeamMember; index: number }) {
         />
         <div style={{ position: "absolute", inset: "-1px", borderRadius: "50%", background: "#0d0d1a" }} />
         <img
+          loading="lazy"
           src={member.photo}
           alt={member.name}
           style={{
@@ -835,7 +836,7 @@ const Landing = () => {
                   backdropFilter: "blur(8px)",
                 }}
               >
-                <img src={logo.src} alt={logo.alt} style={{ height: logo.h, width: "auto", objectFit: "contain" }} />
+                <img loading="lazy" src={logo.src} alt={logo.alt} style={{ height: logo.h, width: "auto", objectFit: "contain" }} />
               </div>
             ))}
           </div>
@@ -909,6 +910,7 @@ const Landing = () => {
                 }}
               >
                 <img
+                  loading="lazy"
                   src={sponsor.src}
                   alt={sponsor.alt}
                   style={{ height: sponsor.h, width: "auto", objectFit: "contain" }}
@@ -1003,6 +1005,7 @@ const Landing = () => {
                 />
                 <div style={{ position: "absolute", inset: "-1px", borderRadius: "50%", background: "#0d0d1a" }} />
                 <img
+                  loading="lazy"
                   src={principalPhoto}
                   alt="Dr. Arunkumar B. Sonappanavar"
                   style={{
@@ -1151,6 +1154,7 @@ const Landing = () => {
                   />
                   <div style={{ position: "absolute", inset: "-1px", borderRadius: "50%", background: "#0d0d1a" }} />
                   <img
+                    loading="lazy"
                     src={faculty.photo}
                     alt={faculty.name}
                     style={{
@@ -1278,6 +1282,7 @@ const Landing = () => {
                   />
                   <div style={{ position: "absolute", inset: "-1px", borderRadius: "50%", background: "#0d0d1a" }} />
                   <img
+                    loading="lazy"
                     src={organiser.photo}
                     alt={organiser.name}
                     style={{
@@ -1531,6 +1536,7 @@ const Landing = () => {
                   />
                   <div style={{ position: "absolute", inset: "-1px", borderRadius: "50%", background: "#0d0d1a" }} />
                   <img
+                    loading="lazy"
                     src={coord.photo}
                     alt={coord.name}
                     style={{
@@ -1666,6 +1672,7 @@ const Landing = () => {
                   />
                   <div style={{ position: "absolute", inset: "-1px", borderRadius: "50%", background: "#0d0d1a" }} />
                   <img
+                    loading="lazy"
                     src={member.photo}
                     alt={member.name}
                     style={{
@@ -1718,7 +1725,7 @@ const Landing = () => {
           paddingBottom: "40px",
         }}
       >
-        <img src={hackmarchLogo} alt="HackMarch Logo" style={{ width: "40px", height: "auto" }} />
+        <img loading="lazy" src={hackmarchLogo} alt="HackMarch Logo" style={{ width: "40px", height: "auto" }} />
         <p style={{ color: "rgba(241,240,255,0.25)", fontSize: "0.75rem", textAlign: "center" }}>
           © {new Date().getFullYear()} KLE S.Nijalingappa College, BCA. All rights reserved.
         </p>
