@@ -153,11 +153,24 @@ const AdminParticipants = () => {
     fetchParticipants();
   };
 
-  const markPresent = async (id: string) => {
-    await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('id', id);
-    toast.success('Marked present');
-    fetchParticipants();
+  // Shows the change at once, and puts back exactly these rows if the save fails.
+  const savePresent = async (column: 'id' | 'team_name', value: string, done: string) => {
+    const change = { is_present: true, checked_in_at: new Date().toISOString() };
+    const before = new Map(participants.filter(p => p[column] === value).map(p => [p.id, p]));
+    setParticipants(all => all.map(p => (before.has(p.id) ? { ...p, ...change } : p)));
+    const { data, error } = await supabase.from('participants').update(change).eq(column, value).select('id');
+    if (error || !data?.length) {
+      setParticipants(all => all.map(p => {
+        const old = before.get(p.id);
+        return old ? { ...p, is_present: old.is_present, checked_in_at: old.checked_in_at } : p;
+      }));
+      toast.error(`Couldn't save that: ${error?.message ?? 'nothing was changed'}`);
+      return;
+    }
+    toast.success(done);
   };
+
+  const markPresent = (id: string) => savePresent('id', id, 'Marked present');
 
   const deleteParticipant = async (id: string) => {
     await supabase.from('participants').delete().eq('id', id);
@@ -165,11 +178,8 @@ const AdminParticipants = () => {
     fetchParticipants();
   };
 
-  const markTeamPresent = async (teamName: string) => {
-    await supabase.from('participants').update({ is_present: true, checked_in_at: new Date().toISOString() }).eq('team_name', teamName);
-    toast.success(`All members of ${teamName} marked present`);
-    fetchParticipants();
-  };
+  const markTeamPresent = (teamName: string) =>
+    savePresent('team_name', teamName, `All members of ${teamName} marked present`);
 
   // Photo upload handler
   const handlePhotoUpload = async () => {
@@ -405,7 +415,7 @@ const AdminParticipants = () => {
                     <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
                     <td className="px-4 py-3">
                       <div className="relative group cursor-pointer" onClick={() => setPhotoUploadTarget(p)}>
-                        <img src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" />
+                        <img loading="lazy" src={p.photo_url || '/placeholder.svg'} className="w-8 h-8 rounded-full object-cover border border-border" />
                         <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                           <Upload size={12} className="text-white" />
                         </div>
@@ -465,7 +475,7 @@ const AdminParticipants = () => {
               <div className="px-5 pb-5 space-y-2" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
                 {members.sort((a, b) => a.team_member_number - b.team_member_number).map((m, i) => (
                   <div key={m.id} className={`flex items-center gap-4 p-3 rounded-lg bg-muted/10 ${sectionStyles[Math.min(i, 3)]}`}>
-                    <img src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
+                    <img loading="lazy" src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
                     <div className="flex-1">
                       <div className="text-sm font-medium text-foreground">{m.is_team_leader && '👑 '}{m.name}</div>
                       <div className="text-xs text-muted-foreground">{m.college} · {m.registration_id}</div>
@@ -503,7 +513,7 @@ const AdminParticipants = () => {
               <div className="px-5 pb-5 space-y-2" style={{ animation: 'fadeSlideIn 0.3s ease-out' }}>
                 {members.sort((a, b) => a.team_name.localeCompare(b.team_name) || a.team_member_number - b.team_member_number).map((m) => (
                   <div key={m.id} className="flex items-center gap-4 p-3 rounded-lg bg-muted/10">
-                    <img src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
+                    <img loading="lazy" src={m.photo_url || '/placeholder.svg'} className="w-10 h-10 rounded-full object-cover border border-border" />
                     <div className="flex-1">
                       <div className="text-sm font-medium text-foreground">{m.is_team_leader && '👑 '}{m.name}</div>
                       <div className="text-xs text-muted-foreground">{m.team_name} · {m.registration_id}</div>

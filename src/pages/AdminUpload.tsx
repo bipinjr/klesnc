@@ -167,9 +167,14 @@ const AdminUpload = () => {
 
     // Collect unique teams
     const uniqueTeams = [...new Set(csvData.map(r => r.team_name).filter(Boolean))];
-    for (const tn of uniqueTeams) {
-      const college = csvData.find(r => r.team_name === tn)?.college || '';
-      await supabase.from('teams').upsert({ team_name: tn, college }, { onConflict: 'team_name' });
+    const { error: teamsError } = await supabase.from('teams').upsert(
+      uniqueTeams.map(tn => ({ team_name: tn, college: csvData.find(r => r.team_name === tn)?.college || '' })),
+      { onConflict: 'team_name' },
+    );
+    if (teamsError) {
+      toast.error(`Couldn't save the teams, so nothing was imported: ${teamsError.message}`);
+      setImporting(false);
+      return;
     }
     // Get all team ids
     const { data: teamRows } = await supabase.from('teams').select('id,team_name');

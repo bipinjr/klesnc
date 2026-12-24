@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import lohithPhoto from '@/assets/team/lohith.png';
-import bipinPhoto from '@/assets/team/bipin.jpg';
-import darshanPhoto from '@/assets/team/darshan.jpg';
-import kaushalPhoto from '@/assets/team/kaushal.jpg';
+import lohithPhoto from '@/assets/team/lohith.webp';
+import bipinPhoto from '@/assets/team/bipin.webp';
+import darshanPhoto from '@/assets/team/darshan.webp';
+import kaushalPhoto from '@/assets/team/kaushal.webp';
 
 const TEAM_MEMBERS = [
   {

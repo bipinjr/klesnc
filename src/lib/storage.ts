@@ -28,12 +28,33 @@ export async function getSignedPhotoUrl(photoUrl: string | null): Promise<string
   return photoUrl;
 }
 
+// Signed URLs already issued, so a screen that refreshes itself (Arrivals does every 10 seconds) neither asks for
+// new ones nor downloads the same photos again. A new photo always gets a new path, so an entry can't go stale.
+const REUSE_MS = 50 * 60 * 1000; // links last an hour; stop reusing them 10 minutes before that
+const MAX_PER_CALL = 200;
+const signed = new Map<string, { url: string; until: number }>();
+
 /**
- * Resolve photo_url for an array of participants to signed URLs.
+ * Resolve photo_url for an array of participants to signed URLs, all in one request instead of one per photo.
  */
 export async function resolvePhotoUrls<T extends { photo_url?: string | null }>(items: T[]): Promise<T[]> {
-  return Promise.all(items.map(async (item) => ({
-    ...item,
-    photo_url: await getSignedPhotoUrl(item.photo_url ?? null),
-  })));
+  const now = Date.now();
+  const pathOf = (item: T) => (item.photo_url ? extractStoragePath(item.photo_url, 'participant-photos') : null);
+  const missing = [...new Set(items.map(pathOf))].filter(
+    (path): path is string => !!path && (signed.get(path)?.until ?? 0) <= now,
+  );
+  for (let i = 0; i < missing.length; i += MAX_PER_CALL) {
+    const { data } = await supabase.storage
+      .from('participant-photos')
+      .createSignedUrls(missing.slice(i, i + MAX_PER_CALL), 3600);
+    data?.forEach((d) => {
+      if (d.path && d.signedUrl) signed.set(d.path, { url: d.signedUrl, until: now + REUSE_MS });
+    });
+  }
+  return items.map((item) => {
+    const path = pathOf(item);
+    // No photo or an unsigned one shows the placeholder; an external link (e.g. Google Drive) is used as it is.
+    const url = path ? signed.get(path)?.url : item.photo_url;
+    return { ...item, photo_url: url || '/placeholder.svg' };
+  });
 }
